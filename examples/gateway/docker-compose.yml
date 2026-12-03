@@ -21,7 +21,7 @@ services:
       retries: 20
 
   opa:
-    image: openpolicyagent/opa:1.22.4-static@sha256:12cecac5a174368f7d3f09d3a19d040ebe0c91d576e520335ae7a985a26e39d3
+    image: openpolicyagent/opa:1.23.0-static@sha256:5eda3af02ff7b2c5f12bbf893a5bdebfde3adb8d6338e7fcf1f37d90b819e88d
     command: ["run", "--server", "--addr=0.0.0.0:8181", "--log-level=error", "--ignore=*_test.rego", "/policies"]
     volumes: ["./policies:/policies:ro"]
 
@@ -29,7 +29,7 @@ services:
   # to any Ollama or vLLM endpoint and skip this profile. Local: docker compose --profile local-llm up -d
   # Pinned to a release and its multi-arch digest, like the Dockerfile's base images.
   ollama:
-    image: ollama/ollama:0.40.16@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592
+    image: ollama/ollama:0.40.18@sha256:1cabd20e1762a7a8444bf4a7110b346d923cd77ab6c97c984434140638c913ec
     profiles: [local-llm]
     volumes: [ollama:/root/.ollama]
 
@@ -37,7 +37,7 @@ services:
   # chat model by name (gemma4:e2b in policies/data.json). On a small machine, RAMPART_LOCAL_MODEL
   # names a smaller model to pull instead, copied to that name (`ollama cp`) so the policy admits it.
   ollama-pull:
-    image: ollama/ollama:0.40.16@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592
+    image: ollama/ollama:0.40.18@sha256:1cabd20e1762a7a8444bf4a7110b346d923cd77ab6c97c984434140638c913ec
     profiles: [local-llm]
     depends_on: [ollama]
     environment:
