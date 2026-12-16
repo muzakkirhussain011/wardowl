@@ -90,17 +90,21 @@ def build_pipeline(retriever):
 
 def demo(store, retriever_class):
     # For an existing store with embeddings and permissions, skip these sample writes.
-    store.write_documents([
-        Document(content="Grade 5 pays $90k.", embedding=[1.0, 0.0], meta={"allowed_groups": ["hr"]}),
-        Document(content="Ask HR about pay bands.", embedding=[0.8, 0.6], meta={"allowed_groups": ["*"]}),
-    ])
+    store.write_documents(
+        [
+            Document(content="Grade 5 pays $90k.", embedding=[1.0, 0.0], meta={"allowed_groups": ["hr"]}),
+            Document(content="Ask HR about pay bands.", embedding=[0.8, 0.6], meta={"allowed_groups": ["*"]}),
+        ]
+    )
     pipe = build_pipeline(retriever_class(document_store=store))
     question = "What does grade 5 pay?"
     for user in (Subject("Bob", groups=["engineering"]), Subject("Alice", groups=["hr"])):
-        result = pipe.run({
-            "search": {"query": question, "query_embedding": [1.0, 0.0], "subject": user},
-            "prompt": {"question": question},
-        })
+        result = pipe.run(
+            {
+                "search": {"query": question, "query_embedding": [1.0, 0.0], "subject": user},
+                "prompt": {"question": question},
+            }
+        )
         print(type(store).__name__, user.id, result["prompt"]["prompt"])
 
 

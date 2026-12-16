@@ -1,5 +1,5 @@
 ---
-description: How to upgrade wardowl from 3.1 to 3.2, from 3.0 to 3.1, from 2.1 to 3.0, and from needtoknow 1.x to wardowl 2.0. Covers each change that can break existing code, and what to change.
+description: How to upgrade wardowl to 3.3 and migrate from earlier releases, including needtoknow 1.x.
 ---
 
 # Upgrading
@@ -7,6 +7,16 @@ description: How to upgrade wardowl from 3.1 to 3.2, from 3.0 to 3.1, from 2.1 t
 A major version can change behaviour that code written for the one before relies on; a minor
 version adds features, and can refuse wrong input sooner. This page lists those changes, newest
 first, with what to change. The full list of changes is in the [changelog](changelog.md).
+
+## From 3.2 to 3.3
+
+Refresh your lockfile if you use any of these extras. The new minimums are pymongo 4.18.3
+for `mongodb`, llama-index-core 0.13 for `llamaindex`, opentelemetry-api 1.45.2 for `otel`
+and PyJWT 2.15 for `server`. The retrieval API and storage layouts are unchanged.
+
+The optional [Haystack adapter](integrations/haystack.md#use-an-existing-haystack-document-store)
+can reuse an existing embedding retriever. It checks permissions after retrieval in the
+application. Keep your native backend if you require filters inside the database.
 
 ## From 3.1 to 3.2
 
