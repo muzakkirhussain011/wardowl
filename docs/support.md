@@ -39,7 +39,7 @@ and as of November 2026 it is not: CI tests that backend against a scripted stan
 |---|---|---|---|
 | PostgreSQL with pgvector | PostgreSQL 17, `pgvector/pgvector:pg17` | psycopg 3.3.6 | `psycopg>=3.2` |
 | Chroma | in-process client 1.5.9 (no server) | chromadb 1.5.9 | `chromadb>=1.5` |
-| Elasticsearch | 9.5.5 | elasticsearch 9.5.1 | `elasticsearch>=8.12` |
+| Elasticsearch | 9.5.5 | elasticsearch 9.6.0 | `elasticsearch>=8.12` |
 | OpenSearch | 3.9.0 | opensearch-py 3.2.0 | `opensearch-py>=2.4` |
 | Qdrant | 1.19.2 | qdrant-client 1.20.0 | `qdrant-client>=1.15` |
 | Milvus | 3.0.2 standalone | pymilvus 3.0.4 | `pymilvus>=2.6.2` |
@@ -47,7 +47,7 @@ and as of November 2026 it is not: CI tests that backend against a scripted stan
 | Weaviate | 1.39.12 | weaviate-client 4.25.1 | `weaviate-client>=4.16` |
 | Redis (Query Engine) | 8.10.2 | redis 8.2.0 | `redis>=5` |
 | LanceDB | embedded 0.42.1 | lancedb 0.42.1 | `lancedb>=0.40` |
-| FAISS | in process | faiss-cpu 1.16.0 | `faiss-cpu>=1.15` |
+| FAISS | in process | faiss-cpu 1.16.1 | `faiss-cpu>=1.15` |
 | Vespa | 8.763.13 | httpx 0.28.1 | `httpx>=0.27` |
 | Apache Cassandra | 5.0.9 | cassandra-driver 3.30.1 | `cassandra-driver>=3.29` |
 | Pinecone | none in CI without the secret; a scripted stand-in for API 2026-07 | httpx 0.28.1 | `httpx>=0.27` |
@@ -70,11 +70,11 @@ The HTTP authorizers use only the standard library to reach these services; the 
 
 | Package | Version tested | Declared |
 |---|---|---|
-| langchain-core | 1.9.0 | `langchain-core>=1.3.3` |
+| langchain-core | 1.9.3 | `langchain-core>=1.3.3` |
 | llama-index-core | 0.14.26 | `llama-index-core>=0.13` |
 | haystack-ai | 3.5.0 | `haystack-ai>=2.12` |
 | mcp (the MCP Python SDK) | 2.3.0 | `mcp>=2.3` |
-| opentelemetry-api | 1.45.3 | `opentelemetry-api>=1.45.2` |
+| opentelemetry-api | 1.46.1 | `opentelemetry-api>=1.45.2` |
 
 ## Caching and deployment
 

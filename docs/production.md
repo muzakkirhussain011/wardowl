@@ -72,6 +72,10 @@ fails. Each item links to the page with the details.
   longest a revoked permission keeps granting access. ([Operations](operations.md#permission-caching))
 - [ ] With several replicas, the shared cache has a `signing_key` and a Redis reachable only by the
   application. ([Security model](security.md#what-it-relies-on))
+- [ ] Test revocation on every replica while requests are in flight. After one replica calls
+  `invalidate()`, another can still use its local decision for up to `local_ttl`. If every
+  request starting after a committed change must see that change, use an uncached check
+  against an authoritative, up-to-date source and account for identity and metadata sync delays.
 
 **Observability**
 
@@ -92,6 +96,13 @@ fails. Each item links to the page with the details.
 - [ ] The version is pinned, and the release's signatures are verified as
   [SECURITY.md](https://github.com/muzakkirhussain011/wardowl/blob/main/SECURITY.md#verifying-a-release)
   describes.
+- [ ] Review the packages in your deployment lockfile, including transitive dependencies.
+  As of December 16, 2026, the Chroma, Milvus and LangChain stacks in the test lock
+  include orjson 3.13.0, which has open advisories
+  ([4403](https://osv.dev/PYSEC-2026-4403), [4404](https://osv.dev/PYSEC-2026-4404),
+  [4405](https://osv.dev/PYSEC-2026-4405), [4406](https://osv.dev/PYSEC-2026-4406)).
+  Install only the extras you use. Where unpatched dependencies are prohibited, choose
+  a stack without orjson until a fixed version is available and tested.
 - [ ] Capacity is measured on your own data with the load harness in `benchmarks/`
   ([Benchmarks](benchmarks.md#reproduce-it)). In ours, over a million chunks, one 4-CPU machine
   shared by PostgreSQL and the load generator peaked at 131 requests a second.
