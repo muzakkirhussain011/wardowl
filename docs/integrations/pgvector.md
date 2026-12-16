@@ -141,7 +141,7 @@ until enough rows pass, or until a limit stops them. The backend turns them on f
 |---|---|
 | `"relaxed_order"` (default) | Keeps scanning; results can be slightly out of order, so the backend re-sorts them by distance |
 | `"strict_order"` | Keeps scanning in exact distance order; slower |
-| `None` | Off, as before pgvector 0.8: an index scan returns at most `hnsw.ef_search` rows, with or without a filter |
+| `None` | Leaves the server setting unchanged. HNSW iterative scans default to off on pgvector 0.8 and on from 1.0. When off, an index scan can stop at `hnsw.ef_search` rows before filtering. |
 
 Results are ordered by distance, then by id, so equal scores come back in a stable order. Scores
 are cosine similarity, `1 - cosine distance`.

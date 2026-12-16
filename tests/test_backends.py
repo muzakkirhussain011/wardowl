@@ -926,7 +926,9 @@ def test_pgvector_repairs_a_result_its_index_cut_short(pgvector_pool):
         def _settings(self, exact=False):
             if exact:
                 return super()._settings(exact)
-            names = ("enable_seqscan", "enable_bitmapscan", "enable_sort")
+            # pgvector 1.0 changed the HNSW default. Force the short scan this test needs
+            # without changing the server or the connection returned to the pool.
+            names = ("enable_seqscan", "enable_bitmapscan", "enable_sort", "hnsw.iterative_scan")
             return [*super()._settings(exact), *(sql.SQL(f"SET LOCAL {name} = off") for name in names)]
 
     create_schema(pgvector_pool, EMBED.dim, table="wo_short", hnsw=True)
