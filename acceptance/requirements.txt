@@ -4247,9 +4247,9 @@ validators==0.36.0 \
     --hash=sha256:92ad9ed00bbed320b784cec0ea90b213cf08904cf605b3d0852cfa4108e32a2c \
     --hash=sha256:c52ad00435e385b95fa4d6dd3081cb20c0660e7fd07b214523c8584dd2edba34
     # via weaviate-client
-wardowl==3.2.0 \
-    --hash=sha256:0a6aa0a4876e7e392121a4fa3b72f2eac3817299639ceac56cacbd35b17a35fc \
-    --hash=sha256:97ba32c3b6e7c2db755a6148591a6f5ef7fa58fd6aaf356f2dfc3bf8f2dc9375
+wardowl==3.3.0 \
+    --hash=sha256:0bb1420d0e799f5e277bbaa285dc3f5ea41ad9004d5d252663db46127b15289b \
+    --hash=sha256:e973d27d00443408fc4ecc31723ffa937ca83eaa0e9a1e6ec97454bf3a45905d
     # via -r acceptance/requirements.in
 watchfiles==1.3.0 \
     --hash=sha256:000b9688fc8133037a8b075c8ebf98f32844ff8964dda61e85c1db547dafc441 \
