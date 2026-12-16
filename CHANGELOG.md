@@ -34,6 +34,9 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- `wardowl.haystack.HaystackEmbeddingBackend` wraps an existing Haystack embedding retriever.
+  The application checks candidates before passing permitted documents to the prompt.
+  The Haystack guide demonstrates the same pipeline with in-memory and Qdrant stores.
 - CI's test job, which installs every extra and starts every service, fails when a test or a test
   module skips itself (L5 in the readiness review). Each suite that needs a store, a permission
   service or an extra skips without it, and the job counted skips nowhere: a lost extra or a

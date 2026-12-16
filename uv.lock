@@ -5370,6 +5370,19 @@ wheels = [
 ]
 
 [[package]]
+name = "qdrant-haystack"
+version = "15.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "haystack-ai" },
+    { name = "qdrant-client" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2e/5f/c03aaa69d6a0f714d246b25a97705b3b45b9842b68ea42a5fac8ec3fd103/qdrant_haystack-15.0.1.tar.gz", hash = "sha256:ebeb1259b5a1caf90596551093372073f1bc6f69e02c0e7efb5a8082c7228974", size = 59378, upload-time = "2026-12-08T21:30:48.584Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/72/23/9df925f940d756b18fa4012917c0fb32dd9fe6e7ebd409ea61337a47f801/qdrant_haystack-15.0.1-py3-none-any.whl", hash = "sha256:9465cd496b8bb34a383aaf07b42debfb732cbe2780d08d9eb7d7241946649f22", size = 37285, upload-time = "2026-12-08T21:30:47.374Z" },
+]
+
+[[package]]
 name = "readme-renderer"
 version = "46.0"
 source = { registry = "https://pypi.org/simple" }
@@ -6774,6 +6787,7 @@ integration = [
     { name = "opensearch-py", extra = ["async"] },
     { name = "opentelemetry-sdk" },
     { name = "pgvector" },
+    { name = "qdrant-haystack" },
 ]
 release = [
     { name = "cyclonedx-bom" },
@@ -6830,6 +6844,7 @@ integration = [
     { name = "opensearch-py", extras = ["async"], specifier = ">=2.4" },
     { name = "opentelemetry-sdk", specifier = ">=1.30" },
     { name = "pgvector", specifier = ">=0.3" },
+    { name = "qdrant-haystack", specifier = ">=15.0.1" },
 ]
 release = [
     { name = "cyclonedx-bom", specifier = "==9.0.0" },
