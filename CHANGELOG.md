@@ -6,8 +6,12 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-16
+
 ### Security
 
+- Updated filelock from 4.2.4 to 4.6.1 in the development and acceptance locks to pick up
+  upstream security fixes. This transitive dependency is used by the test environments.
 - Four extras need newer clients (L40 in the readiness review): `mongodb` pymongo 4.18.3 or later
   (it allowed 4.13, and versions before 4.18.3 have published advisories, three of them high: an
   out-of-bounds read in BSON decoding, GHSA-98qm-wvgf-w4cf, an out-of-bounds write in BSON encoding,
@@ -34,6 +38,9 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- `wardowl.haystack.HaystackEmbeddingBackend` wraps an existing Haystack embedding retriever.
+  The application checks candidates before passing permitted documents to the prompt.
+  The Haystack guide demonstrates the same pipeline with in-memory and Qdrant stores.
 - CI's test job, which installs every extra and starts every service, fails when a test or a test
   module skips itself (L5 in the readiness review). Each suite that needs a store, a permission
   service or an extra skips without it, and the job counted skips nowhere: a lost extra or a
@@ -2193,7 +2200,9 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.2.0...v3.3.0
+[3.2.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/muzakkirhussain011/wardowl/compare/v2.1.1...v3.0.0
 [2.1.1]: https://github.com/muzakkirhussain011/wardowl/compare/v2.1.0...v2.1.1

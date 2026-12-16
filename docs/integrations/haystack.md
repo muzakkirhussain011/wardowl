@@ -39,6 +39,97 @@ for subject in (Subject("bob", groups=["engineering"]), Subject("alice", groups=
 In an application, use the authenticated session to construct the subject for each run. Connect
 `retriever.documents` to the component that builds the prompt.
 
+## Use an existing Haystack document store
+
+New in 3.3. Pass the store's **embedding retriever** to `HaystackEmbeddingBackend`.
+The store still owns indexing and similarity search. Wardowl checks the ranked candidates
+and gives `PromptBuilder` only the documents the authenticated user may read.
+
+If you already indexed the documents with embeddings and permissions, pass your retriever to
+`build_pipeline` below. The example uses trusted `allowed_groups` metadata. A missing ACL grants
+nothing. For a multi-tenant index, combine the ACL with
+[tenant isolation](../combining.md) and provide the authenticated tenant on every request.
+
+**Where the check runs.** The application receives candidates before authorization. Use a trusted
+retriever and keep raw candidates out of logs, traces and any parallel path to the prompt.
+If filtering must run inside the store, use a native wardowl backend such as
+[Qdrant](qdrant.md) with its documented collection layout.
+
+### Run the same pipeline with two stores
+
+Install both integrations for this example. Fixed vectors keep the example local and rank
+the HR document first for both users. The two calls at the end switch the store and retriever.
+With `top_k=1`, Bob receives the next permitted result and Alice receives the HR document.
+
+```bash
+python -m pip install "wardowl[haystack]>=3.3" "qdrant-haystack==15.0.1"
+```
+
+```python
+from haystack import Document, Pipeline
+from haystack.components.builders import PromptBuilder
+from haystack.components.retrievers import InMemoryEmbeddingRetriever
+from haystack.document_stores.in_memory import InMemoryDocumentStore
+from haystack_integrations.components.retrievers.qdrant import QdrantEmbeddingRetriever
+from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
+
+from wardowl import MetadataACLAuthorizer, PermissionedRetriever, Subject
+from wardowl.haystack import HaystackEmbeddingBackend, WardowlRetriever
+
+
+def build_pipeline(retriever):
+    backend = HaystackEmbeddingBackend(retriever)
+    search = PermissionedRetriever(backend, MetadataACLAuthorizer())
+    pipe = Pipeline()
+    pipe.add_component("search", WardowlRetriever(search, top_k=1))
+    template = "{{ question }} {% for doc in documents %}{{ doc.content }}{% endfor %}"
+    pipe.add_component("prompt", PromptBuilder(template=template, required_variables=["question", "documents"]))
+    pipe.connect("search.documents", "prompt.documents")
+    return pipe
+
+
+def demo(store, retriever_class):
+    # For an existing store with embeddings and permissions, skip these sample writes.
+    store.write_documents(
+        [
+            Document(content="Grade 5 pays $90k.", embedding=[1.0, 0.0], meta={"allowed_groups": ["hr"]}),
+            Document(content="Ask HR about pay bands.", embedding=[0.8, 0.6], meta={"allowed_groups": ["*"]}),
+        ]
+    )
+    pipe = build_pipeline(retriever_class(document_store=store))
+    question = "What does grade 5 pay?"
+    for user in (Subject("Bob", groups=["engineering"]), Subject("Alice", groups=["hr"])):
+        result = pipe.run(
+            {
+                "search": {"query": question, "query_embedding": [1.0, 0.0], "subject": user},
+                "prompt": {"question": question},
+            }
+        )
+        print(type(store).__name__, user.id, result["prompt"]["prompt"])
+
+
+demo(InMemoryDocumentStore(), InMemoryEmbeddingRetriever)
+demo(QdrantDocumentStore(location=":memory:", embedding_dim=2, progress_bar=False), QdrantEmbeddingRetriever)
+```
+
+```text
+InMemoryDocumentStore Bob What does grade 5 pay? Ask HR about pay bands.
+InMemoryDocumentStore Alice What does grade 5 pay? Grade 5 pays $90k.
+QdrantDocumentStore Bob What does grade 5 pay? Ask HR about pay bands.
+QdrantDocumentStore Alice What does grade 5 pay? Grade 5 pays $90k.
+```
+
+Use the same embedding model for queries and documents. Connect
+`embedder.embedding` to `search.query_embedding` or pass an `embed` function to
+`HaystackEmbeddingBackend`. A supplied vector takes precedence.
+
+The adapter calls the retriever's synchronous `run(query_embedding=..., top_k=...)`.
+It expects scored text documents in best-first order with unique, stable IDs and trusted
+metadata. Async pipelines run this search in a worker thread. Ensure the client is safe
+to use there. The adapter supports post-filtering only. Wardowl may request more candidates
+than the final `top_k` and search again up to `max_candidates`. Monitor `complete` for shortfalls
+and measure recall for users with limited access, especially if the store caps results.
+
 ## The subject is a run input
 
 One pipeline serves every user: the application passes the authenticated user as `subject` on

@@ -34,15 +34,62 @@ The components hold live connections, so a pipeline containing one cannot be ser
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Collection, Mapping
+from numbers import Real
 from typing import Any
 
 from haystack import Document, component
 
+from wardowl.filters import Filter
 from wardowl.retriever import PermissionedRetriever, RetrievalResult
-from wardowl.types import Query, Subject
+from wardowl.types import Embed, Hit, Query, Subject
 
-__all__ = ["BoundWardowlRetriever", "WardowlRetriever"]
+__all__ = ["BoundWardowlRetriever", "HaystackEmbeddingBackend", "WardowlRetriever"]
+
+
+class HaystackEmbeddingBackend:
+    """Use an existing Haystack embedding retriever as a wardowl search backend.
+
+    Pass a retriever whose synchronous `run(query_embedding=..., top_k=...)` returns
+    scored text documents, highest score first. Give the query vector to
+    `WardowlRetriever` as `query_embedding` or supply an `embed` function here.
+    The asynchronous path uses the same retriever in a worker thread.
+
+    Permission checks run in the application after retrieval. Use only trusted
+    retrievers and stores, including their logging and tracing. The documents'
+    original IDs and metadata must identify the resources being authorized.
+    """
+
+    supports_filters = False
+
+    def __init__(self, retriever: Any, embed: Embed | None = None) -> None:
+        if not callable(getattr(retriever, "run", None)):
+            raise TypeError("expected a Haystack embedding retriever with a run method")
+        self.retriever = retriever
+        self.embed = embed
+
+    def search(self, query: str | Query, k: int, filter: Filter | None = None) -> list[Hit]:
+        """Return up to k candidates to PermissionedRetriever for authorization."""
+        if filter is not None:
+            raise ValueError("HaystackEmbeddingBackend requires post-filtering")
+        if k < 1:
+            return []
+        vector = Query.of(query).embedded(self.embed)
+        docs = self.retriever.run(query_embedding=vector, top_k=k)["documents"]
+        if not isinstance(docs, list) or len(docs) > k:
+            raise ValueError("expected a list of at most k Haystack documents")
+        hits: list[Hit] = []
+        for doc in docs:
+            if not isinstance(doc, Document) or not isinstance(doc.id, str) or not doc.id:
+                raise ValueError("expected a Haystack document with a non-empty string id")
+            if not isinstance(doc.content, str) or not isinstance(doc.meta, Mapping):
+                raise ValueError("expected text content and document metadata")
+            score: Any = doc.score  # third-party retrievers can return non-Python real scalars
+            if isinstance(score, bool) or not isinstance(score, Real) or not math.isfinite(score):
+                raise ValueError("expected a finite document score")
+            hits.append(Hit(doc.id, doc.content, float(score), doc.meta))
+        return hits
 
 
 def _query(text: str, embedding: list[float] | None) -> str | Query:

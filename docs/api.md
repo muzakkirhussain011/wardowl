@@ -321,6 +321,9 @@ An observer is any callable that takes a `RetrievalEvent`. One that also defines
 
 .. autoclass:: wardowl.llamaindex.LlamaIndexBackend
 
+.. autoclass:: wardowl.haystack.HaystackEmbeddingBackend
+   :members: search
+
 .. autoclass:: wardowl.haystack.WardowlRetriever
    :members: run, run_async
 
