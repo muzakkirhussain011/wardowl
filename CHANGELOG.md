@@ -10,6 +10,8 @@ All notable changes are recorded here. The format follows
 
 ### Security
 
+- Updated filelock from 4.2.4 to 4.6.1 in the development and acceptance locks to pick up
+  upstream security fixes. This transitive dependency is used by the test environments.
 - Four extras need newer clients (L40 in the readiness review): `mongodb` pymongo 4.18.3 or later
   (it allowed 4.13, and versions before 4.18.3 have published advisories, three of them high: an
   out-of-bounds read in BSON decoding, GHSA-98qm-wvgf-w4cf, an out-of-bounds write in BSON encoding,
