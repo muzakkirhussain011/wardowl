@@ -74,7 +74,12 @@ def _page_context(app: Sphinx, pagename: str, templatename: str, context: dict[s
 
 def _url(app: Sphinx, pagename: str) -> str:
     base = app.config.html_baseurl.rstrip("/") + "/"
-    return base if pagename == app.config.root_doc else f"{base}{pagename}.html"
+    if pagename == app.config.root_doc:
+        return base
+    # Shibuya uses the directory URL as the canonical link for nested index pages.
+    if pagename.endswith("/index"):
+        return base + pagename.removesuffix("index")
+    return f"{base}{pagename}.html"
 
 
 def _last_changes(srcdir: Path) -> dict[Path, str]:
