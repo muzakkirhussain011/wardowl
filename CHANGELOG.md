@@ -6,6 +6,12 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- HTTP authorizers now reject a response if the request deadline or the shared
+  `total_timeout` has expired when the final read completes. This covers direct
+  and proxied requests, including a delayed return from a socket read.
+
 ## [3.3.0] - 2026-12-16
 
 ### Security

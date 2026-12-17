@@ -151,20 +151,42 @@ def test_timeouts_client_errors_bad_answers_and_redirects_are_not_retried(server
     assert len(server.requests) == 1
 
 
-def test_the_urllib_path_used_behind_a_proxy_behaves_the_same(server):
-    def client(timeout=0.2):
-        c = JsonClient(server.url, service="test", timeout=timeout, headers={}, max_response_bytes=1000)
-        c._proxied = True  # as if a proxy applied; without proxy variables urllib connects directly
-        return c
+def _proxy_client(server, timeout=2):
+    client = JsonClient(server.url, service="test", timeout=timeout, headers={}, max_response_bytes=1000)
+    client._proxied = True  # as if a proxy applied; without proxy variables urllib connects directly
+    return client
 
+
+def test_the_urllib_path_retries_a_transient_failure(server):
     payload = {"input": {"subject": {"id": "bob", "groups": ["eng"]}, "resources": []}}
-    assert client(2).post_json("/x", payload, "test") == {"result": []}  # the deadline covers the retry too
+    assert _proxy_client(server).post_json("/x", payload, "test") == {"result": []}
     server.script = ["503"]
-    assert client(2).post_json("/x", payload, "test") == {"result": []}
-    for fault in ["302", "400", "slow", "drip", "big", "big-chunked"]:
-        server.script = [fault]
-        with pytest.raises(AuthorizationError):
-            client().post_json("/x", payload, "test")
+    assert _proxy_client(server).post_json("/x", payload, "test") == {"result": []}
+    assert len(server.requests) == 3
+
+
+@pytest.mark.parametrize(
+    ("fault", "message"),
+    [
+        ("302", "returned HTTP 302"),
+        ("400", "returned HTTP 400"),
+        ("slow", "timed out"),
+        ("drip", "timed out"),
+        ("big", "more than 1000 bytes"),
+        ("big-chunked", "more than 1000 bytes"),
+    ],
+)
+def test_the_urllib_path_rejects_faults_without_retrying(server, fault, message):
+    payload = {"input": {"subject": {"id": "bob", "groups": ["eng"]}, "resources": []}}
+    server.script = [fault]
+    client = _proxy_client(server, timeout=0.2 if fault in {"slow", "drip"} else 2)
+    with pytest.raises(AuthorizationError, match=message):
+        client.post_json("/x", payload, "test")
+    assert len(server.requests) == 1
+
+
+def test_the_urllib_path_requires_tls_for_https(server):
+    payload = {"input": {"subject": {"id": "bob", "groups": ["eng"]}, "resources": []}}
     tls = JsonClient(server.url.replace("http://", "https://"), service="test", timeout=1, headers={}, retries=0)
     tls._proxied = True
     with pytest.raises(AuthorizationError):  # the test server speaks no TLS
@@ -238,6 +260,31 @@ def test_total_timeout_must_be_a_positive_number_of_seconds():
     deadline = client.deadline()
     assert deadline is not None
     assert before + 5 <= deadline <= time.monotonic() + 5
+
+
+@pytest.mark.parametrize("proxied", [False, True])
+@pytest.mark.parametrize("shared", [False, True])
+def test_a_response_completed_after_the_deadline_is_refused(server, monkeypatch, proxied, shared):
+    # A socket can become readable before its timeout while the caller resumes too late.
+    clock = [0.0]
+    monkeypatch.setattr(_http, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=time.sleep))
+    breaker = CircuitBreaker(failures=1)
+    client = JsonClient(server.url, service="test", timeout=2, headers={}, breaker=breaker)
+    client._proxied = proxied
+    read = client._read
+
+    def late_read(response):
+        raw = read(response)
+        clock[0] = 1.5 if shared else 2.5
+        return raw
+
+    monkeypatch.setattr(client, "_read", late_read)
+    payload = {"input": {"subject": {"id": "bob", "groups": ["eng"]}, "resources": []}}
+    with pytest.raises(AuthorizationError, match="total_timeout ran out" if shared else "timed out after") as exc:
+        client.post_json("/x", payload, "test", deadline=1.0 if shared else None)
+    assert isinstance(exc.value.__cause__, TimeoutError)
+    assert len(server.requests) == 1
+    assert breaker.is_open == (not shared)
 
 
 def test_total_timeout_ends_the_request_in_flight_and_sends_nothing_after_it(server):
