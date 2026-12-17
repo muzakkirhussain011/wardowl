@@ -354,6 +354,8 @@ class JsonClient:
                 last: BaseException | None = None  # the exception behind the failure, kept as its cause
                 try:
                     status, raw = self._send(path, body, deadline)
+                    # A socket may be ready in time even when the caller resumes after the deadline.
+                    _left(deadline)
                 except TimeoutError as exc:
                     if shared:
                         cut_short = True
