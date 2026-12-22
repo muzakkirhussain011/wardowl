@@ -1,11 +1,13 @@
-"""Command line: `rampart serve`, `rampart ingest <dir>`, `rampart new-key`, `rampart hash-key <key>`,
+"""Command line: `rampart serve`, `rampart ingest <dir>`, `rampart new-key`, `rampart hash-key`,
 `rampart key-hashing`, `rampart verify-audit`."""
 
 from __future__ import annotations
 
 import argparse
+import getpass
 import secrets
 import sys
+import warnings
 from pathlib import Path
 
 import yaml
@@ -36,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     ingest.add_argument("path", type=Path)
     sub.add_parser("new-key", help="print a new random API key and the key_hmac to store for it")
     hk = sub.add_parser("hash-key", help="print the key_hmac to store for an API key you already have")
-    hk.add_argument("key")
+    hk.add_argument("key", nargs="?", help="omit to read the API key privately from the terminal")
     sub.add_parser("key-hashing", help="print a new key secret and the key_hashing block for a new principals file")
     sub.add_parser("verify-audit", help="verify the audit hash chain")
     args = parser.parse_args(argv)
@@ -50,9 +52,23 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(f"rampart: {exc}", file=sys.stderr)
             return 2
-        key = secrets.token_urlsafe(32) if args.command == "new-key" else args.key
         if args.command == "new-key":
+            key = secrets.token_urlsafe(32)
             print(f"api key:  {key}    (give it to its owner; it is stored nowhere)")
+        else:
+            key = args.key
+            if key is None:
+                # Never fall back to echoed input when a terminal cannot hide the key.
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", getpass.GetPassWarning)
+                    try:
+                        key = getpass.getpass("Existing random API key: ")
+                    except (EOFError, OSError, getpass.GetPassWarning):
+                        print("rampart: a private terminal is required for the key prompt", file=sys.stderr)
+                        return 2
+            if not key or (not hashing.is_demo and len(key) < 32):
+                print("rampart: use a random API key from `rampart new-key`", file=sys.stderr)
+                return 2
         print(f"key_hmac: {hashing.digest(key)}")
         return 0
 

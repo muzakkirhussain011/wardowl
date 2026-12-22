@@ -4,7 +4,7 @@
 # keys are listed in the README and hashed under a secret published in rampart/identity.py, so the
 # gateway accepts this file only with RAMPART_DEMO=1. For a real deployment, start a new file with
 # `rampart key-hashing` (a new secret), give each user a key from `rampart new-key` (or hash one you
-# have with `rampart hash-key <key>`), and mount the file into the container at run time.
+# have at the `rampart hash-key` prompt), and mount the file into the container at run time.
 key_hashing:
   scheme: hmac-sha256
   secret_id: ff523d8fa9da0f2b
