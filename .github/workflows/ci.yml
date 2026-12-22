@@ -39,6 +39,11 @@ jobs:
       - run: ruff format --diff .
       - name: Every pip install is pinned by hash
         run: python .github/scripts/check_pinned_installs.py
+      - name: Check security constraints and optional dependency isolation
+        run: |
+          uv export --frozen --all-extras --no-extra chroma --no-extra llamaindex --no-emit-project --no-hashes \
+            -o "$RUNNER_TEMP/isolated.txt" > /dev/null
+          python .github/scripts/check_security_constraints.py "$RUNNER_TEMP/isolated.txt"
 
   typecheck:
     runs-on: ubuntu-latest
@@ -357,7 +362,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.12", cache: pip }
+        with: { python-version: "3.13", cache: pip }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.13.1", enable-cache: false }
       - name: Install from uv.lock, by hash
