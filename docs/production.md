@@ -96,13 +96,18 @@ fails. Each item links to the page with the details.
 - [ ] The version is pinned, and the release's signatures are verified as
   [SECURITY.md](https://github.com/muzakkirhussain011/wardowl/blob/main/SECURITY.md#verifying-a-release)
   describes.
-- [ ] Review the packages in your deployment lockfile, including transitive dependencies.
-  As of December 16, 2026, the Chroma, Milvus and LangChain stacks in the test lock
-  include orjson 3.13.0, which has open advisories
-  ([4403](https://osv.dev/PYSEC-2026-4403), [4404](https://osv.dev/PYSEC-2026-4404),
-  [4405](https://osv.dev/PYSEC-2026-4405), [4406](https://osv.dev/PYSEC-2026-4406)).
-  Install only the extras you use. Where unpatched dependencies are prohibited, choose
-  a stack without orjson until a fixed version is available and tested.
+- [ ] Install only the extras you use and audit your application's own lockfile.
+  Wardowl's test locks do not constrain a separate installation from PyPI. As of
+  December 22, 2026, the test locks use pymilvus 3.0.5 and langsmith 0.18.0 to keep
+  orjson out of the Milvus and LangChain integrations.
+- [ ] If you require a deployment free of known unpatched dependencies, omit Chroma
+  and LlamaIndex for now. Chroma still requires orjson. The test locks use 3.11.9 to
+  avoid [CVE-2026-111186](https://github.com/advisories/GHSA-gxwc-9pfr-x84p).
+  That version still has [serialization](https://github.com/advisories/GHSA-x24x-6cph-g679)
+  and decoding advisories ([object keys](https://github.com/advisories/GHSA-8w9h-qcf8-jg86),
+  [memoryviews](https://github.com/advisories/GHSA-xx49-6mph-j9xm)). LlamaIndex pulls in
+  [Pillow](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). Check the resolved packages
+  again after every update, including packages introduced by other parts of your application.
 - [ ] Capacity is measured on your own data with the load harness in `benchmarks/`
   ([Benchmarks](benchmarks.md#reproduce-it)). In ours, over a million chunks, one 4-CPU machine
   shared by PostgreSQL and the load generator peaked at 131 requests a second.

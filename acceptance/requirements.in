@@ -2,6 +2,7 @@
 # Compiled with hashes into requirements.txt:
 #   uv pip compile acceptance/requirements.in --generate-hashes --python-version 3.12 \
 #     --python-platform x86_64-manylinux_2_28 -o acceptance/requirements.txt
+-c constraints.txt
 wardowl[pgvector,chroma,elasticsearch,opensearch,qdrant,milvus,mongodb,weaviate,redis,lancedb,langchain,llamaindex,haystack,mcp,otel,cedar,faiss,casbin,vespa,pinecone,cassandra,server]
 fastembed
 opentelemetry-sdk

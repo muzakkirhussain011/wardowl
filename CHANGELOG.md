@@ -6,6 +6,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Excluded orjson versions affected by CVE-2026-111186 from both test locks.
+  Updated the Milvus and LangChain clients so only Chroma still pulls in orjson.
+  Version 3.11.9 remains affected by other advisories. See the production checklist.
+- Updated Docutils to 0.23.2 for CVE-2026-144966 and CVE-2026-144963. Building the
+  documentation now requires Python 3.13 or later. Runtime Python support is unchanged.
+- The example gateway rejects duplicate and malformed API key digests during startup.
+  `rampart hash-key` can read a key at a private prompt. Importing a key under a production
+  secret now requires at least 32 characters. Use `rampart new-key` for random keys.
+
 ### Fixed
 
 - HTTP authorizers now reject a response if the request deadline or the shared

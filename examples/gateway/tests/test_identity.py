@@ -1,3 +1,4 @@
+import getpass
 import time
 from pathlib import Path
 
@@ -31,6 +32,25 @@ def test_keys_are_stored_as_hmac_digests_under_the_servers_secret():
     assert DEMO_KEY_SECRET.hex() not in PRINCIPALS.read_text(encoding="utf-8")
     # The same key under another secret matches nothing.
     assert KeyHashing.generate().digest("demo-key-bob") not in stored.values()
+
+
+@pytest.mark.parametrize("value", [None, 42, "a" * 63, "g" * 64, "f" * 64 + " "])
+def test_malformed_key_digest_is_refused(tmp_path, value):
+    raw = yaml.safe_load(PRINCIPALS.read_text(encoding="utf-8"))
+    raw["principals"][0]["key_hmac"] = value
+    path = tmp_path / "principals.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="key_hmac"):
+        PrincipalDirectory.from_yaml(path, DEMO)
+
+
+def test_one_key_cannot_identify_two_principals(tmp_path):
+    raw = yaml.safe_load(PRINCIPALS.read_text(encoding="utf-8"))
+    raw["principals"][1]["key_hmac"] = raw["principals"][0]["key_hmac"].upper()
+    path = tmp_path / "principals.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate key_hmac"):
+        PrincipalDirectory.from_yaml(path, DEMO)
 
 
 def test_checking_a_made_up_key_is_cheap():
@@ -121,11 +141,36 @@ def test_the_cli_hashes_under_the_gateways_secret(capsys, demo_settings):
     assert fresh != DEMO and yaml.safe_load(out.split("\n\n", 1)[1]) == {"key_hashing": fresh.to_config()}
 
 
+def test_production_import_rejects_short_keys_and_supports_private_input(capsys, monkeypatch, demo_settings):
+    hashing = KeyHashing.generate()
+    monkeypatch.setenv("RAMPART_DEMO", "0")
+    monkeypatch.setenv("RAMPART_KEY_SECRET", hashing.secret.hex())
+    get_settings.cache_clear()
+    assert main(["hash-key", "demo-key-bob"]) == 2
+    failure = capsys.readouterr()
+    assert not failure.out and "demo-key-bob" not in failure.err
+    assert main(["new-key"]) == 0
+    key = capsys.readouterr().out.splitlines()[0].split()[2]
+    monkeypatch.setattr("getpass.getpass", lambda prompt: key)
+    assert main(["hash-key"]) == 0
+    assert capsys.readouterr().out.split() == ["key_hmac:", hashing.digest(key)]
+
+
 def test_the_cli_will_not_hash_without_a_secret(capsys, monkeypatch, demo_settings):
     monkeypatch.setenv("RAMPART_DEMO", "0")
     get_settings.cache_clear()
     assert main(["hash-key", "demo-key-bob"]) == 2
     assert "RAMPART_KEY_SECRET" in capsys.readouterr().err
+
+
+def test_key_prompt_refuses_echoed_input(capsys, monkeypatch, demo_settings):
+    def no_private_input(prompt):
+        raise getpass.GetPassWarning("cannot control echo")
+
+    monkeypatch.setattr("getpass.getpass", no_private_input)
+    assert main(["hash-key"]) == 2
+    failure = capsys.readouterr()
+    assert not failure.out and "private terminal" in failure.err
 
 
 def test_serve_checks_the_credentials_and_serves_metrics_on_their_own_port(monkeypatch, demo_settings):

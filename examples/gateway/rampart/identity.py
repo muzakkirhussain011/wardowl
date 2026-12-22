@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 import secrets
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -131,6 +132,12 @@ class PrincipalDirectory:
         for item in raw.get("principals", []):
             if "key_hmac" not in item:
                 raise ValueError(f"{item.get('user_id')!r} has no key_hmac; hash its key with `rampart hash-key`")
+            value = item["key_hmac"]
+            if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", value):
+                raise ValueError("key_hmac must be a 64-character hexadecimal digest")
+            digest = value.lower()
+            if digest in entries:
+                raise ValueError("duplicate key_hmac in principals file; issue a separate API key to each principal")
             clearance = item.get("clearance", "internal")
             if clearance not in SENSITIVITY_LEVELS:
                 raise ValueError(f"unknown clearance {clearance!r} for {item.get('user_id')}")
@@ -143,7 +150,7 @@ class PrincipalDirectory:
                 roles=tuple(item.get("roles", [])),
                 disabled=bool(item.get("disabled", False)),
             )
-            entries[str(item["key_hmac"]).lower()] = principal
+            entries[digest] = principal
         return cls(entries, hashing)
 
     def authenticate(self, api_key: str | None) -> Principal | None:

@@ -1,0 +1,5 @@
+# Only restrict transitive dependencies. Do not install them for unrelated integrations.
+# orjson 3.11.9 avoids CVE-2026-111186 but is still affected by other advisories.
+orjson>=3.11.9,!=3.12.*,!=3.13.0
+pymilvus>=3.0.5
+langsmith>=0.18.0

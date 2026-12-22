@@ -141,6 +141,13 @@ block of a new principals file, give each user a key from `rampart new-key`, and
 at `/app/config/principals.yaml` in place of the demo's (`docker-compose.yml`). The image holds no
 principals file.
 
+Use a separate randomly generated key per principal. Require TLS at the ingress because the
+dashboard's Basic password field carries the API key. Never enroll a human password. To import an existing random key, run
+`rampart hash-key` without arguments and enter it at the prompt to keep it out of shell history.
+Outside the published demo, the import command rejects keys shorter than 32 characters. Length
+alone cannot establish randomness. Rotate short or human-chosen keys with `rampart new-key`.
+The gateway rejects malformed and duplicate key digests when loading a principals file.
+
 | User | Team / department | Clearance | Can read |
 |---|---|---|---|
 | `bob` | platform / engineering | internal | handbook, vendor FAQ, IT runbooks |
@@ -226,7 +233,7 @@ not a stream.
 | `GET /dashboard` | `auditor`, `admin` | HTML overview (HTTP Basic; audited) |
 | `GET /metrics` on port 9464 | scraper, internal network | Prometheus metrics (`rampart_requests_total`, `rampart_policy_denials_total`, `rampart_pii_masked_total`, `rampart_chunks_quarantined_total`, `rampart_acl_violations_total`, `rampart_tokens_total`, `rampart_stage_seconds`), served apart from the API. Denials of every action (questions, ingests, audit reads, disabled accounts) are counted by a fixed reason code, such as `model_not_approved` or `ingest_not_allowed`. |
 
-CLI: `rampart serve`, `rampart ingest <dir>`, `rampart new-key`, `rampart hash-key <key>`, `rampart key-hashing`,
+CLI: `rampart serve`, `rampart ingest <dir>`, `rampart new-key`, `rampart hash-key`, `rampart key-hashing`,
 `rampart verify-audit`.
 
 Questions are at most 4,000 characters; `/v1/chat/completions` takes at most 20 messages of at
