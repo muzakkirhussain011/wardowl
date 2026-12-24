@@ -120,6 +120,10 @@ class _Search:
     filter: Filter | None
 
 
+class _Rankings(_Search):
+    """Fetch independent candidate lists for authorization before rank fusion."""
+
+
 @dataclass(frozen=True)
 class _Check:
     hits: list[Hit]
@@ -389,13 +393,27 @@ class PermissionedRetriever:
             f = yield _FilterFor()
             if f is None and self.strategy == "prefilter":
                 raise ValueError("strategy='prefilter' needs an authorizer that returns a filter")
-        if f is not None:
+        from wardowl.fusion import RankFusion
+
+        if f is not None and not isinstance(self.backend, RankFusion):
             return (yield from self._prefilter(query, k, f))
         scope: Filter | None = None
-        if self.backend.supports_filters and hasattr(self.authorizer, "scope_for"):
+        if f is None and self.backend.supports_filters and hasattr(self.authorizer, "scope_for"):
             # A necessary condition without the full answer (for example the subject's tenant):
             # post-filtering then searches only inside it, and still checks every candidate.
             scope = yield _ScopeFor()
+        if isinstance(self.backend, RankFusion):
+            return (
+                yield from self.backend._permitted(
+                    query,
+                    k,
+                    f,
+                    scope,
+                    recheck=self.recheck,
+                    overfetch=self.overfetch,
+                    limit=self.max_candidates,
+                )
+            )
         return (yield from self._postfilter(query, k, scope))
 
     def _prefilter(self, query: str | Query, k: int, f: Filter) -> _Plan:
@@ -458,6 +476,9 @@ class PermissionedRetriever:
             raise AuthorizationError(f"redaction failed: {exc}") from exc
 
     def _run(self, op: _Op, subject: Subject) -> Any:
+        if isinstance(op, _Rankings):
+            fusion: Any = self.backend
+            return fusion._rankings(op.query, op.k, op.filter)
         if isinstance(op, _Search):
             return self.backend.search(op.query, op.k, op.filter)
         if isinstance(op, _Rerank):
@@ -477,6 +498,9 @@ class PermissionedRetriever:
             raise AuthorizationError(f"authorizer failed: {exc}") from exc
 
     async def _arun(self, op: _Op, subject: Subject) -> Any:
+        if isinstance(op, _Rankings):
+            fusion: Any = self.backend
+            return await fusion._arankings(op.query, op.k, op.filter)
         if isinstance(op, _Search):
             asearch = getattr(self.backend, "asearch", None)
             if asearch is not None:
