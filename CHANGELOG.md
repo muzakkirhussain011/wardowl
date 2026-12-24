@@ -6,6 +6,13 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.1.2]
+
+### Security
+
+- Hybrid retrieval now authorizes each search source's candidates before combining
+  rankings. This applies to both filtered searches and automatic fallback.
+
 ## [2.1.1] - 2026-11-13
 
 A security release for 2.1. It carries two fixes from the main branch and nothing else: Chroma no
@@ -1298,7 +1305,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/muzakkirhussain011/wardowl/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/muzakkirhussain011/wardowl/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.0...v2.0.1

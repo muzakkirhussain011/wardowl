@@ -2,8 +2,9 @@
 
 Keyword search finds exact terms, product codes and names that embeddings blur; vector search
 finds meaning that shares no words with the query. Most production RAG combines both.
-`RankFusion` does that while keeping permission-aware retrieval exact: it is a backend that
-searches several backends with the same permission filter and fuses their rankings.
+Use `RankFusion` directly as the backend of `PermissionedRetriever`. The retriever checks
+candidates from each source before combining their rankings. A direct call to
+`RankFusion.search` or `asearch` has no subject and performs no authorization.
 
 ```python
 from wardowl import PermissionedRetriever, RankFusion
@@ -48,11 +49,13 @@ keyword = PgVectorBackend(pool, None, mode="keyword", text_search="english")
 retriever = PermissionedRetriever(RankFusion(vector, keyword), authorizer)
 ```
 
-Every backend applies the permission filter inside its keyword search, so only permitted chunks come
-back. Their order is another matter: BM25 weighs each term by statistics over the whole index or
-collection, chunks the subject may not read included, on every backend above except PostgreSQL,
-whose `ts_rank_cd` uses no such statistics. Do not show keyword scores to end users, or give each
-tenant its own keyword index ([threat model](threat-model.md), T17).
+### Shared indexes and privacy
+
+Only permitted candidates earn ranks during fusion. A bounded search can still miss a
+permitted document if other results occupy the candidate window. BM25 statistics, approximate
+search, timings and result counts can also depend on the rest of the index. Hiding scores
+alone leaves the ordering visible. Where this matters, use separate indexes for each
+permission domain and keep diagnostic counts private.
 
 ## How results are fused
 
@@ -65,19 +68,21 @@ score(chunk) = sum over backends that returned it of  weight / (rank_constant + 
 
 - `weights` (one per backend, default 1) favour one kind of search.
 - `rank_constant` (default 60) damps the advantage of the very top ranks.
-- `depth` is how many results each backend is asked for (default: the `k` requested). Asking for
-  more lets a chunk ranked lower in one search be lifted by the other.
+- `depth` sets the target number of permitted hits per source and defaults to the requested k.
+  Post-filtering can fetch more candidates to fill each ranking. The retriever shares
+  `max_candidates` across distinct chunk IDs from all sources.
 
 `aretrieve` searches the backends concurrently.
 
 ## Why fused results stay permitted
 
-- Every backend receives the filter the retriever passes, so with pre-filtering each fused chunk
-  was selected by a backend that applied the permission filter, and the retriever re-checks the
-  results as it does for any backend.
-- Filters are used only when every backend supports them; otherwise the retriever post-filters the
-  fused results, checking each candidate.
-- A chunk that two backends return with **different metadata** is left out and logged on the
+- With a full filter the retriever sends it to every backend and checks the candidates again
+  before scoring. With `recheck=False` it evaluates the filter locally.
+- Without a full filter the retriever checks candidates against the authorizer before assigning
+  ranks. This includes automatic fallback and searches restricted by a partial scope.
+- Use one `RankFusion` over the individual sources. Nesting fusion backends would combine
+  rankings before authorization, so the retriever rejects it.
+- A chunk returned with **different text or metadata** is left out and logged on the
   `wardowl` logger. That happens when one index has not caught up with a permission change: the
   chunk's permissions are uncertain, so it is not returned with whichever version came first.
   Monitor the warning; it means your indexes have drifted apart.
