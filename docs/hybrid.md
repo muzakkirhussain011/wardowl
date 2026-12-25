@@ -49,7 +49,7 @@ keyword = PgVectorBackend(pool, None, mode="keyword", text_search="english")
 retriever = PermissionedRetriever(RankFusion(vector, keyword), authorizer)
 ```
 
-### Shared indexes and privacy
+## Shared indexes and privacy
 
 Only permitted candidates earn ranks during fusion. A bounded search can still miss a
 permitted document if other results occupy the candidate window. BM25 statistics, approximate
