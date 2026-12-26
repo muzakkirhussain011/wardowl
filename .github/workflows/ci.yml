@@ -148,12 +148,31 @@ jobs:
       - name: Start Vespa and deploy the example application
         run: |
           docker run -d --name vespa --hostname vespa-container -p 8090:8080 -p 19071:19071 vespaengine/vespa:8.763.13
-          for i in $(seq 1 60); do curl -sf http://127.0.0.1:19071/state/v1/health | grep -q '"up"' && break; sleep 2; done
-          (cd examples/vespa/app && zip -qr - .) | curl -sf --header Content-Type:application/zip --data-binary @- \
-            http://127.0.0.1:19071/application/v2/tenant/default/prepareandactivate || { docker logs --tail 80 vespa; exit 1; }
+          wait_for_vespa() {
+            local deadline=$((SECONDS + $1))
+            shift
+            until "$@"; do
+              if (( SECONDS >= deadline )); then return 1; fi
+              sleep 2
+            done
+          }
+          configuration_ready() {
+            curl -sf --max-time 4 http://127.0.0.1:19071/state/v1/health | grep -q '"up"'
+          }
+          vespa_failed() {
+            echo "::error::$1"
+            docker logs --tail 80 vespa || true
+            exit 1
+          }
+          wait_for_vespa 240 configuration_ready || vespa_failed "Vespa configuration server did not become healthy"
+          (cd examples/vespa/app && zip -qr - .) | curl -fsS --max-time 90 --header Content-Type:application/zip --data-binary @- \
+            http://127.0.0.1:19071/application/v2/tenant/default/prepareandactivate ||
+            vespa_failed "Could not activate the Vespa example application"
           probe=http://127.0.0.1:8090/document/v1/wardowl/wardowl/docid/ready
-          for i in $(seq 1 90); do curl -sf -X POST -H 'Content-Type: application/json' -d '{"fields":{}}' "$probe" && break; sleep 2; done
-          curl -sf -X DELETE "$probe" || { docker logs --tail 80 vespa; exit 1; }
+          wait_for_vespa 360 curl -sf --max-time 4 -X POST -H 'Content-Type: application/json' -d '{"fields":{}}' "$probe" ||
+            vespa_failed "Vespa did not accept the readiness document"
+          wait_for_vespa 30 curl -sf --max-time 4 -X DELETE "$probe" ||
+            vespa_failed "Could not remove the Vespa readiness document"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.13.1", enable-cache: false }
       - name: Install from uv.lock, by hash
