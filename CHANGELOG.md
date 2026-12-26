@@ -6,8 +6,12 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.3.1]
+
 ### Security
 
+- Hybrid retrieval now authorizes each search source's candidates before combining
+  rankings. This applies to both filtered searches and automatic fallback.
 - Excluded orjson versions affected by CVE-2026-111186 from both test locks.
   Updated the Milvus and LangChain clients so only Chroma still pulls in orjson.
   Version 3.11.9 remains affected by other advisories. See the production checklist.
@@ -2217,7 +2221,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.1...HEAD
+[3.3.1]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.0.0...v3.1.0

@@ -272,6 +272,10 @@ class _Count:
     """Counted for a short result, so its time counts as shortfall time; False for a recall sample."""
 
 
+class _Rankings(_Search):
+    """Fetch independent candidate lists for authorization before rank fusion."""
+
+
 @dataclass(frozen=True)
 class _Check:
     hits: list[Hit]
@@ -732,13 +736,27 @@ class PermissionedRetriever:
             f = yield _FilterFor()
             if f is None and self.strategy == "prefilter":
                 raise ValueError("strategy='prefilter' needs an authorizer that returns a filter")
-        if f is not None:
+        from wardowl.fusion import RankFusion
+
+        if f is not None and not isinstance(self.backend, RankFusion):
             return (yield from self._prefilter(query, k, f))
         scope: Filter | None = None
-        if self.backend.supports_filters and hasattr(self.authorizer, "scope_for"):
+        if f is None and self.backend.supports_filters and hasattr(self.authorizer, "scope_for"):
             # A necessary condition without the full answer (for example the subject's tenant):
             # post-filtering then searches only inside it, and still checks every candidate.
             scope = yield _ScopeFor()
+        if isinstance(self.backend, RankFusion):
+            return (
+                yield from self.backend._permitted(
+                    query,
+                    k,
+                    f,
+                    scope,
+                    recheck=self.recheck,
+                    overfetch=self.overfetch,
+                    limit=self.max_candidates,
+                )
+            )
         return (yield from self._postfilter(query, k, scope))
 
     def _exact_search(self) -> bool:
@@ -1009,6 +1027,11 @@ class PermissionedRetriever:
         raise TypeError(f"count must return a whole number of chunks or None, not {type(value).__name__}")
 
     def _run(self, op: _Op, subject: Subject) -> Any:
+        if isinstance(op, _Rankings):
+            fusion: Any = self.backend
+            with _backend_errors("search failed"):
+                rankings = fusion._rankings(op.query, op.k, op.filter)
+                return [self._replied(hits, op.k) for hits in rankings]
         if isinstance(op, _Search):
             backend, options = self._target(op)
             with _backend_errors("search failed"):
@@ -1039,6 +1062,11 @@ class PermissionedRetriever:
             raise AuthorizationError("authorizer failed") from exc
 
     async def _arun(self, op: _Op, subject: Subject) -> Any:
+        if isinstance(op, _Rankings):
+            fusion: Any = self.backend
+            with _backend_errors("search failed"):
+                rankings = await fusion._arankings(op.query, op.k, op.filter)
+                return [self._replied(hits, op.k) for hits in rankings]
         if isinstance(op, _Search):
             backend, options = self._target(op)
             asearch = getattr(backend, "asearch", None)
