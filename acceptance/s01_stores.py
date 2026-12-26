@@ -319,9 +319,9 @@ def judge(
     *,
     exact: bool,
     scoped: bool = True,
+    fused: bool = False,
 ) -> None:
-    """The checks every answer must pass, whatever the store and the strategy. `exact` says whether
-    the backend declares exact_search, `scoped` whether post-filtering searched inside AllOf's scope."""
+    """Check each answer with the backend's ranking and filter behavior."""
     for persona in PERSONAS:
         texts = [h.text for (pid, _), r in results.items() if pid == persona.id for h in r.hits]
         report.no_leaks(f"{label}: no canary reaches {persona.id}", persona, texts, world.specs)
@@ -340,7 +340,7 @@ def judge(
                 crossed.append(f"{pid} ({persona.tenant}) got {hit_id}")
             if pid == "frank" and (spec is None or spec.tenant != "northwind" or spec.kind not in PUBLIC_KINDS):
                 frank.append(hit_id)
-        problem = result_problem(result, K, strategy, exact=exact, scoped=scoped)
+        problem = result_problem(result, K, strategy, exact=exact, scoped=scoped, fused=fused)
         if problem:
             wrong.append(f"{pid} asking {question!r}: {problem}")
     report.check(f"{label}: every hit is a document its asker may read", not unreadable, short(unreadable))
@@ -348,12 +348,12 @@ def judge(
     report.check(f"{label}: mallory, in no group, gets nothing", not mallory, short(mallory))
     report.check(f"{label}: frank, a contractor, gets only public handbook pages", not frank, short(frank))
     report.check(f"{label}: at most {K} distinct hits per answer", not repeated, short(repeated))
-    # docs/concepts.md, "What a result tells you": k hits are complete; fewer are complete only when
-    # the backend declares exact_search, or post-filtering searched without a filter. An approximate
-    # search under a filter that comes back short says complete=False, and a pre-filtered one says
-    # shortfall="unknown" under the default short_results="report" (docs/upgrading.md, section 3).
-    # On an exact store every result is complete, as before 3.0, so the check keeps its name there.
-    complete = "complete" if exact else UNPROVEN
+    if fused:
+        complete = f"complete only with {K} hits"
+    elif exact or (strategy == "postfilter" and not scoped):
+        complete = "complete"
+    else:
+        complete = UNPROVEN
     report.check(f"{label}: strategy {strategy}, no violations, {complete}", not wrong, short(wrong))
 
 
@@ -535,10 +535,11 @@ def keyword_and_hybrid(report: Report, world: World, store: Store) -> None:
     # No keyword backend declares exact_search, and RankFusion never does (docs/concepts.md): a keyword
     # search ranks only the chunks that hold the query's words, so its results are often short.
     for kind, backend in (("keyword", store.keyword), ("hybrid", hybrid)):
+        fused = kind == "hybrid"
         for strategy in ("auto", "postfilter, no scope"):
             results = serve(retriever(backend, strategy))
             label, scoped = f"{store.name} {kind} {strategy}", strategy != "postfilter, no scope"
-            judge(report, world, label, results, STRATEGIES[strategy], exact=False, scoped=scoped)
+            judge(report, world, label, results, STRATEGIES[strategy], exact=False, scoped=scoped, fused=fused)
     probe_reference_codes(
         report, world, store.name, {"keyword": retriever(store.keyword, "auto"), "hybrid": retriever(hybrid, "auto")}
     )
