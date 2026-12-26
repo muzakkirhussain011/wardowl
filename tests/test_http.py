@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import os
 import socket
@@ -325,14 +326,61 @@ def test_a_probe_released_without_an_outcome_leaves_the_breaker_open_for_the_nex
     assert not breaker.is_open
 
 
-def test_timeout_bounds_the_whole_call_not_each_read(server):
-    # The answer arrives a byte every 20 ms: each read is quick, the whole would take about 2 s.
-    server.script = ["drip"]
-    started = time.monotonic()
-    with pytest.raises(AuthorizationError, match="timed out"):
-        OPAAuthorizer(server.url, timeout=0.3).check(BOB, HITS)
-    assert time.monotonic() - started < 1.0
-    assert len(server.requests) == 1  # a timeout is not retried
+def test_timeout_bounds_the_whole_call_not_each_read(monkeypatch):
+    # Advance the clock for each byte to exercise the HTTP parser and socket deadline
+    # without depending on an HTTP handler thread being scheduled within 300 ms.
+    clock = [0.0]
+    requests: list[bytes] = []
+    body = b'{"result": [true, false]}'
+    response = (
+        f"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
+    )
+
+    class DripResponse(io.BytesIO):
+        def __init__(self, connection):
+            super().__init__(response)
+            self.connection = connection
+
+        def readinto(self, buffer):
+            delay = 0.02
+            remaining = self.connection.timeout
+            clock[0] += min(delay, remaining)
+            if remaining < delay:
+                raise TimeoutError("timed out receiving the next byte")
+            return super().readinto(memoryview(buffer)[:1])
+
+    class DripConnection:
+        def __init__(self, timeout):
+            self.timeout = timeout
+
+        def settimeout(self, timeout):
+            self.timeout = timeout
+
+        def setsockopt(self, *_args):
+            pass
+
+        def makefile(self, *_args):
+            return DripResponse(self)
+
+        def sendall(self, data):
+            if data.startswith(b"POST "):
+                requests.append(data)
+
+        def close(self):
+            pass
+
+    def connect(_address, timeout, _source_address):
+        return DripConnection(timeout)
+
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setattr(_http, "_create_connection", connect)
+    monkeypatch.setattr(_http, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=time.sleep))
+
+    with pytest.raises(AuthorizationError, match="timed out") as cut:
+        OPAAuthorizer("http://127.0.0.1:1", timeout=0.3).check(BOB, HITS)
+    assert isinstance(cut.value.__cause__, TimeoutError)
+    assert clock[0] == pytest.approx(0.3)
+    assert len(requests) == 1  # a timeout is not retried
 
 
 class _FakeSocket:
