@@ -193,7 +193,10 @@ A short result is reported as complete only when it proves that nothing else mat
 declares `exact_search` (as `InMemoryBackend` does, `FaissBackend` with a flat index, and
 `QdrantBackend` with `SearchParams(exact=True)`), a count shows that no more chunks match
 ([Short results](#short-results)), or post-filtering searched without a filter, where a short
-candidate list means the store ran out.
+candidate list from a single backend means the store ran out. A [fused result](hybrid.md)
+with fewer than k hits always reports `complete=False` because its ranked inputs may be
+truncated independently.
+
 An approximate index (HNSW and similar) can stop early under a selective filter and return fewer
 hits, or none, though the user may read more; wardowl cannot tell that apart from "the user may read
 fewer than k chunks", so it reports `complete=False`. pgvector's iterative index scans, for
