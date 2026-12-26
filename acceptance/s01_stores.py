@@ -535,10 +535,11 @@ def keyword_and_hybrid(report: Report, world: World, store: Store) -> None:
     # No keyword backend declares exact_search, and RankFusion never does (docs/concepts.md): a keyword
     # search ranks only the chunks that hold the query's words, so its results are often short.
     for kind, backend in (("keyword", store.keyword), ("hybrid", hybrid)):
+        fused = kind == "hybrid"
         for strategy in ("auto", "postfilter, no scope"):
             results = serve(retriever(backend, strategy))
             label, scoped = f"{store.name} {kind} {strategy}", strategy != "postfilter, no scope"
-            judge(report, world, label, results, STRATEGIES[strategy], exact=False, scoped=scoped, fused=kind == "hybrid")
+            judge(report, world, label, results, STRATEGIES[strategy], exact=False, scoped=scoped, fused=fused)
     probe_reference_codes(
         report, world, store.name, {"keyword": retriever(store.keyword, "auto"), "hybrid": retriever(hybrid, "auto")}
     )
