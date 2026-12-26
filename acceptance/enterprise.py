@@ -414,6 +414,7 @@ def result_problem(
     *,
     exact: bool,
     scoped: bool = True,
+    fused: bool = False,
     readable: int | None = None,
 ) -> str | None:
     """What is wrong with a result's strategy, violations, `complete`, `shortfall` and `fallback`
@@ -424,7 +425,8 @@ def result_problem(
     what the store's documentation says about it: True for a backend that declares `exact_search`
     (InMemoryBackend, FaissBackend with a flat index, QdrantBackend with SearchParams(exact=True)),
     never for RankFusion. `scoped` says whether post-filtering searched inside the authorizer's
-    scope. `readable` is given for a retriever with short_results="count": how many chunks the
+    scope. `fused` identifies rank fusion, whose short results cannot prove the sources ran out.
+    `readable` is given for a retriever with short_results="count": how many chunks the
     asker may read, which is what the backend counts under the permission filter.
 
     * k hits: complete, with no shortfall and no fallback.
@@ -433,10 +435,10 @@ def result_problem(
       Otherwise, under the default short_results="report", not complete and "unknown". "report"
       and "count" run nothing more, so the fallback is None.
     * Fewer, post-filtered: no shortfall and no fallback, which describe pre-filtered searches only
-      (wardowl/retriever.py). Complete when the backend is exact or the search had no filter, where a
-      short candidate list means the store ran out; under a scope an approximate index may have
-      stopped early. This assumes post-filtering ran out of candidates before `max_candidates`
-      (1,000 by default), as it does on the scenarios' corpora, which are smaller than that.
+      (wardowl/retriever.py). A short fused result always reports incomplete. For a single backend,
+      a short result is complete when the backend is exact or the search had no filter. Under a
+      scope an approximate index may stop early. This assumes the single-backend search ran out
+      before `max_candidates` (1,000 by default), as it does on the scenarios' corpora.
     """
     hits = len(result.hits)
     state = (
@@ -449,7 +451,7 @@ def result_problem(
     if hits >= k:
         want = (True, None, None)
     elif strategy == "postfilter":
-        want = (exact or not scoped, None, None)
+        want = (not fused and (exact or not scoped), None, None)
     elif exact:
         want = (True, "exhausted", None)
     elif readable is None:
