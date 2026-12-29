@@ -14,6 +14,7 @@ import signal
 import subprocess
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import numpy as np
@@ -46,10 +47,18 @@ MODEL = {
         },
     ],
 }
-SCHEMA = """definition user {}
-definition group { relation member: user }
-definition document { relation viewer: group#member
- permission view = viewer }"""
+SCHEMA = """
+definition user {}
+
+definition group {
+	relation member: user
+}
+
+definition document {
+	relation viewer: group#member
+	permission view = viewer
+}
+"""
 
 
 class DocIds(World):
@@ -181,6 +190,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--docs", type=int, default=2000)
     p.add_argument("--seconds", type=float, default=600)
+    p.add_argument("--only", choices=["openfga", "spicedb"])
     p.add_argument("--out", default="services.json")
     a = p.parse_args()
     world, result = DocIds(a.docs, 11), {}
@@ -207,13 +217,21 @@ def main() -> None:
         ],
     }
     for name, cases in settings.items():
+        if a.only not in (None, name):
+            continue
         process = start(name)
+        engine, reason = None, ""
         for _ in range(60):
             try:
                 engine = OpenFGA() if name == "openfga" else SpiceDB()
                 break
-            except OSError:
+            except urllib.error.HTTPError as e:  # it answers, and refuses: waiting will not help
+                raise SystemExit(f"{name}: {e.code} {e.read().decode()[:1000]}") from e
+            except OSError as e:
+                reason = repr(e)
                 time.sleep(1)
+        if engine is None:
+            raise SystemExit(f"{name} did not start: {reason}")
         service = Service(world)
         tuples = [(g, "viewer", f"document:d{d}") for d, acl in enumerate(service.docs) for g in acl]
         tuples += [(u.id, "member", f"group:{g}") for u in world.users for g in u.groups]
