@@ -276,7 +276,10 @@ class LanceDBBackend:
             where = _predicate(filter)
             if where is None:
                 return []  # nothing can match
-        columns = ["id", self.content_field, self.metadata_field]
+        # The score is asked for by name: LanceDB warns on every search that does not, and says a
+        # later release will leave it out of the rows.
+        score = "_score" if self.mode == "keyword" else "_distance"
+        columns = ["id", self.content_field, self.metadata_field, score]
         if self.mode == "keyword":
             text = Query.of(query).keywords()
             if not _WORD.search(text):
