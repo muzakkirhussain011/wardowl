@@ -230,6 +230,18 @@ def test_set_metadata_never_recreates_a_deleted_chunk_nor_restores_old_text(db):
     assert [h.id for h in backend.search("text", 5, In("allowed_groups", ["*"]))] == ["b"]
 
 
+@pytest.mark.parametrize("mode", ["vector", "keyword"])
+def test_a_search_names_its_score_column(db, capfd, mode):
+    # LanceDB warns on stderr when a search leaves the column out, and will stop adding it by itself.
+    backend = LanceDBBackend(_new_table(db), EMBED, mode=mode)
+    backend.add([Document("a", "annual leave", {"allowed_groups": ["*"]})])
+    if mode == "keyword":
+        _indexed_for_keywords(backend)
+    capfd.readouterr()
+    assert [h.id for h in backend.search("leave", 1)] == ["a"]
+    assert "did not include" not in capfd.readouterr().err
+
+
 # ---- keyword search and hybrid search ----------------------------------------------------------
 
 
