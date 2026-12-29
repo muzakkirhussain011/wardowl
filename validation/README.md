@@ -1,0 +1,17 @@
+# Enterprise validation
+
+What the unit, property and acceptance tests leave open, tested with pass criteria written down before the first run
+(2026-12-29). A criterion that fails is reported as failed; it is not changed afterwards.
+
+| # | Question | Script | Passes when |
+|---|---|---|---|
+| V1 | Do permissions hold while they change under load, and the database fails? | `soak.py` phase A | No hit that no version of the permissions valid during its retrieval allows; no write with an older revision accepted; the only errors are `SearchError`; after the run the stored permissions equal the last ones written |
+| V2 | Does `invalidate()` hold under load? | `soak.py` phase B | No retrieval that starts after `invalidate()` returns uses an older answer |
+| V3 | Would V1 and V2 notice a leak? | `soak.py` controls | Each deliberately broken retriever is caught |
+| V4 | Does memory, or the number of threads or connections, grow? | `soak.py` phase C | After warm-up, resident memory grows by less than 5% over the phase; threads and connections stay constant |
+| V5 | What does wardowl add to a query, and how does latency behave at a fixed arrival rate? | `soak.py` phase D | Reported, no threshold. Latency counts from when a request was due, so queueing is included |
+| V6 | Would the tests notice a fault in the security code? | `mutation.py` | Reported as a share with its interval. Every surviving fault in `authz`, `filters`, `retriever`, `caching` and `fusion` is read and classed as harmless, or gets a test |
+| V7 | Do the oldest client versions the extras allow work? | `oldest.py` | Every adapter test that can run without a server passes |
+
+Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
+recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only pgvector is soaked.
