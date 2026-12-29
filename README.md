@@ -115,6 +115,11 @@ release after its end of life. Adapters for external systems install as optional
 started](https://muzakkirhussain011.github.io/wardowl/quickstart.html) goes from a first
 permissioned search to a real vector store.
 
+**With an AI coding tool:** [`skills/wardowl/SKILL.md`](https://github.com/muzakkirhussain011/wardowl/blob/main/skills/wardowl/SKILL.md)
+is a guide in the open [Agent Skills](https://agentskills.io) format. It tells the tool when wardowl
+fits, how to connect it and how to test that nothing leaks. Copy the `skills/wardowl` folder to where
+your tool reads skills (`.claude/skills/wardowl` for Claude Code), or give the tool the link.
+
 ## How it works
 
 <p align="center">

@@ -14,6 +14,15 @@ All notable changes are recorded here. The format follows
 - The `haystack` extra requires `haystack-ai` 2.24 or later. With earlier versions the retriever's
   `subject` input cannot be connected in a pipeline, or taken from an agent's state in a tool.
 - CI now tests every extra on the oldest client version it allows.
+### Added
+
+- `skills/wardowl/SKILL.md`, a guide for AI coding tools in the open Agent Skills format: when
+  wardowl fits, how to connect it, and a leak test for the user's own documents. CI runs its code.
+
+### Fixed
+
+- `LanceDBBackend` asks LanceDB for the distance or score by name. LanceDB logged a deprecation
+  warning on every search, and says a later release will leave the column out unless it is named.
 
 ## [3.3.1]
 
