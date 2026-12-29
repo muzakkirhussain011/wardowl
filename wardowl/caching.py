@@ -289,7 +289,9 @@ class CachingAuthorizer:
     be: by default its `max_staleness` (for `SpiceDBAuthorizer`, set by its consistency), 0 when it
     declares none. For that long after `invalidate()`, answers for the invalidated subject, or for
     everyone, are passed on but cached nowhere, so that one from before the change is not kept for
-    `ttl`. Set it for a service whose staleness the adapter cannot know: OpenFGA's check cache
+    `ttl`. Without a `shared` cache the same holds for everyone for that long after this cache is
+    created, since a change made just before, and reported to the process this one replaces, is
+    unknown here. Set it for a service whose staleness the adapter cannot know: OpenFGA's check cache
     under `MINIMIZE_LATENCY`, OPA's bundle polling, Cerbos's policy reloads. This cache's own
     `max_staleness`, for anything that wraps it, is `ttl` plus `source_staleness`.
 
@@ -345,7 +347,10 @@ class CachingAuthorizer:
         self._generation = 0
         # Until these times on this process's clock, invalidate() holds back the answers for
         # everyone, and for each subject id: the authorizer may still answer from before the change.
-        self._hold_all = -math.inf
+        # A new cache starts with such a hold: a change made just before it was created was reported
+        # to another cache, if to any, such as that of the process this one replaces. A shared
+        # cache carries the holds of the invalidations it was told of, so it needs none.
+        self._hold_all = clock() + staleness if shared is None and staleness > 0 else -math.inf
         self._holds: dict[str, float] = {}
         # The shared cache's global epoch, when this process read it, and the end of its hold (wall
         # clock); read again after local_ttl.
@@ -387,8 +392,8 @@ class CachingAuthorizer:
 
     def _start(self, subject: Subject) -> int:
         """The generation under which a call about `subject` that begins now keeps its answers:
-        `_HELD`, so that none is kept, while an `invalidate()` of the subject or of everyone holds
-        answers back."""
+        `_HELD`, so that none is kept, while an `invalidate()` of the subject or of everyone, or the
+        start of a cache that is not shared, holds answers back."""
         with self._lock:
             now = self._clock()
             if now < self._hold_all or now < self._holds.get(subject.id, -math.inf):
