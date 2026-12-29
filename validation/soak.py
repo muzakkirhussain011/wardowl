@@ -29,7 +29,6 @@ from wardowl import (
     MetadataACLAuthorizer,
     PermissionedRetriever,
     Query,
-    SearchError,
     Subject,
 )
 from wardowl.backends import StaleRevision

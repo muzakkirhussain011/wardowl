@@ -12,6 +12,8 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V5 | What does wardowl add to a query, and how does latency behave at a fixed arrival rate? | `soak.py` phase D | Reported, no threshold. Latency counts from when a request was due, so queueing is included |
 | V6 | Would the tests notice a fault in the security code? | `mutation.py` | Reported as a share with its interval. Every surviving fault in `authz`, `filters`, `retriever`, `caching` and `fusion` is read and classed as harmless, or gets a test |
 | V7 | Do the oldest client versions the extras allow work? | `oldest.py` | Every adapter test that can run without a server passes |
+| V8 | Do OpenFGA and SpiceDB, as real servers, keep permissions right while group memberships change under load, and when the server hangs or dies? | `services.py` | No leak, allowing only the staleness the authorizer declares (none for OpenFGA with higher consistency and for fully consistent SpiceDB); no error while the server is healthy or after it recovers; only `AuthorizationError` while it hangs; no answer at all once it is dead |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
-recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only pgvector is soaked.
+recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only pgvector is soaked. OpenFGA and SpiceDB
+keep their data in memory and hold 2,000 documents; V8 was added after V1 to V7 had started, before any result was seen.
