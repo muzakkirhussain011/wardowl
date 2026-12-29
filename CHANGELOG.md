@@ -6,6 +6,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-30
+
+### Security
+
+- A `CachingAuthorizer` without a shared cache, created just after a permission was revoked, could
+  keep a lagging service's answer from before the change for the whole `ttl`. This affects services
+  with a `source_staleness` above 0, such as SpiceDB with its default consistency, when a process
+  restarts within that time of a revocation. A new cache now keeps no answer for its first
+  `source_staleness` seconds. Caches that share a `RedisCache` were not affected, since the hold
+  is stored there.
+
 ## [2.0.3]
 
 ### Security
@@ -1154,7 +1165,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.3...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.4...HEAD
+[2.0.4]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/muzakkirhussain011/wardowl/compare/v2.0.0...v2.0.1
