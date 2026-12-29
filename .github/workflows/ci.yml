@@ -320,6 +320,28 @@ jobs:
           pip install --no-deps --no-build-isolation -e .
       - run: pytest -q
 
+  # The other jobs install the newest clients, from uv.lock; this one installs the oldest that
+  # pyproject.toml allows. Those are resolved here, not locked, so the job holds no secrets.
+  oldest-clients:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: test, POSTGRES_PASSWORD: test, POSTGRES_DB: test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.13.1", enable-cache: false }
+      - name: Each adapter's tests on the oldest client its extra allows
+        env: { WARDOWL_TEST_DATABASE_URL: "postgresql://test:test@localhost:5432/test" }
+        run: python .github/scripts/check_oldest_clients.py
+
   # The same library tests on macOS and Windows: wardowl is pure Python, and this checks it.
   platform:
     name: platform (${{ matrix.os }})

@@ -1,0 +1,120 @@
+"""Run each adapter's tests on the oldest client its extra allows.
+
+CI's other jobs install the newest clients, from uv.lock, so on their own they leave every minimum in
+pyproject.toml untested. Each extra gets an environment of its own here, with its own packages at their
+minimum and everything else as the resolver picks it. An extra passes only when the minimum itself was
+installed, tests ran, and none failed: a suite that skips itself has shown nothing.
+
+    python .github/scripts/check_oldest_clients.py [EXTRA ...]
+
+Needs uv. Tests that need a server skip themselves unless its WARDOWL_TEST_* variable is set.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+# Each extra's tests, and what they import beyond the extra.
+TESTS: dict[str, tuple[str, list[str]]] = {
+    "pgvector": ("test_backends.py -k pgvector", []),
+    "chroma": ("test_backends.py test_chroma_probe.py -k chroma", []),
+    "elasticsearch": ("test_search_engines.py", []),
+    "opensearch": ("test_search_engines.py", []),
+    "qdrant": ("test_qdrant.py", []),
+    "milvus": ("test_milvus.py", []),
+    "mongodb": ("test_mongodb.py", []),
+    "weaviate": ("test_weaviate.py", []),
+    "redis": ("test_redis_vector.py test_shared_cache.py", []),
+    "lancedb": ("test_lancedb.py", []),
+    "langchain": ("test_frameworks.py -k langchain", ["numpy"]),
+    "llamaindex": ("test_frameworks.py -k llama", []),
+    "haystack": ("test_haystack.py", ["docstring-parser"]),
+    "mcp": ("test_mcp.py", ["httpx"]),
+    "otel": ("test_caching_events.py", ["opentelemetry-sdk"]),
+    "cedar": ("test_cedar.py", []),
+    "faiss": ("test_faiss.py", []),
+    "casbin": ("test_casbin.py", []),
+    "vespa": ("test_vespa.py", []),
+    "pinecone": ("test_pinecone.py", []),
+    "cassandra": ("test_cassandra.py", []),
+    "server": ("test_server.py", ["httpx"]),
+}
+NOT_ADAPTERS = {"dev", "docs"}
+
+
+def minimums(requirements: list[str]) -> dict[str, str]:
+    found = (re.fullmatch(r"([\w.-]+)(?:\[[^\]]*\])?>=([\d.]+)", r) for r in requirements)
+    return {m[1].lower(): m[2] for m in found if m}
+
+
+def check(extra: str, requirements: list[str]) -> str | None:
+    """The reason the extra fails, or None."""
+    tests, more = TESTS[extra]
+    wanted = minimums(requirements)
+    if not wanted:
+        return "no minimum found in pyproject.toml"
+    with tempfile.TemporaryDirectory() as tmp:
+        python = f"{tmp}/bin/python"
+
+        def run(*command: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(command, capture_output=True, text=True)  # noqa: S603 - fixed commands
+
+        # --no-config: the project's own uv constraints would raise some of the minimums.
+        install = ("uv", "pip", "install", "--quiet", "--no-config", "--python", python)
+        # Pinned by the second install as well, so that a test tool cannot raise what is being tested.
+        steps = [
+            ("uv", "venv", "--quiet", "--no-config", "--clear", "--python", "3.12", tmp),
+            (*install, "--resolution", "lowest-direct", "-e", f".[{extra}]"),
+        ]
+        for step in steps:
+            made = run(*step)
+            if made.returncode:
+                return made.stderr[-3000:]
+        frozen = dict(
+            line.split("==") for line in run("uv", "pip", "freeze", "--python", python).stdout.split() if "==" in line
+        )
+        pins = [f"{name}=={frozen[name]}" for name in wanted if name in frozen]
+        for name, low in wanted.items():
+            if not f"{frozen.get(name, 'nothing')}.".startswith(f"{low}."):
+                return f"installed {name} {frozen.get(name)}, not the minimum {low}"
+        made = run(*install, "pytest>=8.2", "hypothesis>=6.100", *more, *pins)
+        if made.returncode:
+            return made.stderr[-3000:]
+        files, _, pick = tests.partition(" -k ")
+        done = run(
+            python, "-m", "pytest", "-q", "-rf", "--no-header", "--tb=short", "-p", "no:cacheprovider",
+            *(f"tests/{f}" for f in files.split()), *(["-k", pick] if pick else []),
+        )  # fmt: skip
+        last = (done.stdout.strip() or done.stderr.strip() or "no output").splitlines()[-1]
+        print(f"{extra}: {', '.join(pins)}: {last}", flush=True)
+        return (
+            None
+            if done.returncode == 0 and re.search(r"\d+ passed", last)
+            else done.stdout[-6000:] + done.stderr[-1000:]
+        )
+
+
+def main(chosen: list[str]) -> None:
+    extras = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]
+    if untested := set(extras) - set(TESTS) - NOT_ADAPTERS:
+        raise SystemExit(f"no tests are named here for the extras {sorted(untested)}")
+    names = chosen or list(TESTS)
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        reasons = dict(zip(names, pool.map(lambda e: check(e, extras[e]), names), strict=True))
+    failed = {name: reason for name, reason in reasons.items() if reason}
+    for name, reason in failed.items():
+        print(f"\n===== {name}\n{reason}")
+    if failed:
+        raise SystemExit(f"{len(failed)} of {len(names)} extras fail on their oldest clients: {', '.join(failed)}")
+    print(f"All {len(names)} extras pass on their oldest clients.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

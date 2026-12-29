@@ -31,3 +31,24 @@ reason = "Chroma server: code injection by a user with UPDATE_COLLECTION. wardow
 id = "PYSEC-2026-3815"
 ignoreUntil = 2027-01-15
 reason = "Chroma server: SimpleRBACAuthorizationProvider ignores tenant, database and collection. wardowl does not use Chroma's RBAC; no fixed release yet."
+
+# orjson 3.11.9, installed only by Chroma. It has these three advisories, and
+# so does the latest release, 3.13.0, which also has a fourth. Chroma calls orjson when it talks to a Chroma server, and
+# wardowl's tests start none: with orjson's functions replaced by ones that raise, the Chroma tests
+# passed on 2026-12-29, and connecting to a Chroma server raised. If you connect to a Chroma server
+# or run one, these advisories apply to you.
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4406"
+ignoreUntil = 2027-01-15
+reason = "orjson.dumps() can write past its buffer when closing nested arrays. Installed only by Chroma; wardowl's tests never call orjson; no fixed release yet."
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4403"
+ignoreUntil = 2027-01-15
+reason = "orjson.loads() can reuse the wrong object key after a hash collision. Installed only by Chroma; wardowl's tests never call orjson; no fixed release yet."
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4405"
+ignoreUntil = 2027-01-15
+reason = "use after free in orjson.loads() on a released memoryview. Installed only by Chroma; wardowl's tests never call orjson; no fixed release yet."

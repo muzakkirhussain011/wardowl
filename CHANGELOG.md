@@ -6,6 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The `qdrant` extra requires `qdrant-client` 1.19 or later. In the client's local mode
+  (`QdrantClient(":memory:")` or `path=`), a filter for the number 1 also matches `true` in earlier
+  versions. The retriever's check of every hit drops such a chunk and counts it in `violations`.
+- The `haystack` extra requires `haystack-ai` 2.24 or later. With earlier versions the retriever's
+  `subject` input cannot be connected in a pipeline, or taken from an agent's state in a tool.
+- CI now tests every extra on the oldest client version it allows.
+
 ### Added
 
 - `skills/wardowl/SKILL.md`, a guide for AI coding tools in the open Agent Skills format: when

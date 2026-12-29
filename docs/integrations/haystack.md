@@ -6,7 +6,7 @@ pip install "wardowl[haystack]"
 
 `WardowlRetriever` adds document-level access control to a Haystack RAG pipeline. It returns only
 the chunks the authenticated user may read, using any wardowl backend and authorizer.
-The extra requires `haystack-ai` 2.12 or later. CI tests the current Haystack 3 release.
+The extra requires `haystack-ai` 2.24 or later. CI tests that version and the current Haystack 3 release.
 
 ## Run a permission-aware pipeline
 
