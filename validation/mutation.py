@@ -1,6 +1,7 @@
 """Plants small faults in the code that decides who reads what, and checks that a test fails (README.md, V6).
 
     python validation/mutation.py --hours 8 --workers 4
+    python validation/mutation.py --again mutation.json --out again.json   # only what no test noticed before
 
 Run it from a checkout with every extra installed. Tests that need a server skip themselves, so the share caught here
 is a lower bound on what CI catches. Tests that fail without a fault, alone or under the same load, are left out.
@@ -131,6 +132,7 @@ def main() -> None:
     a.add_argument("--workers", type=int, default=4)
     a.add_argument("--limit", type=int)
     a.add_argument("--out", default="mutation.json")
+    a.add_argument("--again", help="the results of an earlier run: plant only the faults no test noticed there")
     args = a.parse_args()
     repo, began, tmp = Path.cwd(), time.time(), Path(tempfile.mkdtemp())
     roots = [tmp / f"w{i}" for i in range(args.workers)]
@@ -179,6 +181,11 @@ def main() -> None:
 
     todo = [(m, i, *f[:3]) for m in MODULES for i, f in enumerate(faults(ast.parse(sources[m])))]
     total = len(todo)
+    if args.again:  # a fault is known by its line and what it changes, so a line can bring back a few caught ones
+        old = json.loads(Path(args.again).read_text(encoding="utf-8"))["results"]
+        missed = {(o["module"], o["line"], o["fault"]) for o in old if o["outcome"] in ("SURVIVED", "not reached")}
+        todo = [x for x in todo if (x[0], x[2], x[4]) in missed]
+        print(f"{len(todo)} faults planted again for {len(missed)} that no test noticed", flush=True)
     random.Random(20261229).shuffle(todo)
     todo, results, lock = todo[: args.limit], [], threading.Lock()
     queue = iter(todo)
@@ -192,6 +199,8 @@ def main() -> None:
             m, number, line, last, what = item
             names = set().union(*(reached[m].get(x, []) for x in range(line, last + 1)))
             tests = usable if "" in names else [t for t in usable if t in {n.split("|")[0] for n in names}]
+            if args.again and not tests:
+                tests = usable  # a class or decorator line runs at import, which no single test is credited with
             outcome, by = "not reached", None
             if tests:
                 (r / "ids").write_text("\n".join(tests))
