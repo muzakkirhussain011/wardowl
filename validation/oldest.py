@@ -45,17 +45,28 @@ def main() -> None:
     result: dict[str, dict] = {"extras without a test here": sorted(missing)}  # type: ignore[dict-item]
     for extra, tests in TESTS.items():
         with tempfile.TemporaryDirectory() as tmp:
-            env = {**os.environ, "VIRTUAL_ENV": tmp}
+            env, python = {**os.environ, "VIRTUAL_ENV": tmp}, f"{tmp}/bin/python"  # named: Kaggle sets UV_SYSTEM_PYTHON
 
             def run(*cmd: str, env=env) -> subprocess.CompletedProcess:
                 return subprocess.run(cmd, env=env, capture_output=True, text=True)
 
             run("uv", "venv", "-q", "--clear", "--python", "3.12", tmp)
-            made = run("uv", "pip", "install", "-q", "--resolution", "lowest-direct", "-e", f".[{extra}]")
+            made = run(
+                "uv", "pip", "install", "--python", python, "-q", "--resolution", "lowest-direct", "-e", f".[{extra}]"
+            )
             more = ["pytest>=8.2", "hypothesis>=6.100", *(["opentelemetry-sdk"] if extra == "otel" else [])]
-            made2 = run("uv", "pip", "install", "-q", *more, *(["httpx"] if extra in ("server", "mcp") else []))
+            made2 = run(
+                "uv",
+                "pip",
+                "install",
+                "--python",
+                python,
+                "-q",
+                *more,
+                *(["httpx"] if extra in ("server", "mcp") else []),
+            )
             names = [re.split(r"[\[><=]", d)[0].lower() for d in declared[extra]]
-            frozen = run("uv", "pip", "freeze").stdout.lower().splitlines()
+            frozen = run("uv", "pip", "freeze", "--python", python).stdout.lower().splitlines()
             versions = [f for f in frozen if f.split("==")[0] in names]
             files, _, pick = tests.partition(" -k ")
             t = run(
