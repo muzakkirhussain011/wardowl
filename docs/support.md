@@ -42,7 +42,7 @@ and as of November 2026 it is not: CI tests that backend against a scripted stan
 | Chroma | in-process client 1.5.9 (no server) | chromadb 1.5.9 | `chromadb>=1.5` |
 | Elasticsearch | 9.5.5 | elasticsearch 9.6.1 | `elasticsearch>=8.12` |
 | OpenSearch | 3.9.0 | opensearch-py 3.2.0 | `opensearch-py>=2.4` |
-| Qdrant | 1.19.2 | qdrant-client 1.20.0 | `qdrant-client>=1.15` |
+| Qdrant | 1.19.2 | qdrant-client 1.20.0 | `qdrant-client>=1.19` |
 | Milvus | 3.0.2 standalone | pymilvus 3.0.5 | `pymilvus>=2.6.2` |
 | MongoDB Atlas Vector Search | Atlas Local 8.0.30 | pymongo 4.20.2 | `pymongo>=4.18.3` |
 | Weaviate | 1.39.12 | weaviate-client 4.25.1 | `weaviate-client>=4.16` |
@@ -73,7 +73,7 @@ The HTTP authorizers use only the standard library to reach these services; the 
 |---|---|---|
 | langchain-core | 1.9.4 | `langchain-core>=1.3.3` |
 | llama-index-core | 0.14.26 | `llama-index-core>=0.13` |
-| haystack-ai | 3.6.0 | `haystack-ai>=2.12` |
+| haystack-ai | 3.6.0 | `haystack-ai>=2.24` |
 | mcp (the MCP Python SDK) | 2.3.0 | `mcp>=2.3` |
 | opentelemetry-api | 1.46.1 | `opentelemetry-api>=1.45.2` |
 
@@ -88,8 +88,9 @@ The HTTP authorizers use only the standard library to reach these services; the 
 
 ## Not tested
 
-- **Older clients.** The extras declare the minimum versions above, but CI resolves the newest and
-  tests only those. Pin within the tested versions for production, or run the
+- **Every client version.** CI tests the newest clients against real servers, and the declared
+  minimums with the tests that need no server (pgvector's also against PostgreSQL). Versions in
+  between are not tested. Pin within the tested versions for production, or run the
   [conformance kit](extending.md#test-it-with-the-conformance-kit) against your own.
 - **Managed services**: Elastic Cloud, Amazon OpenSearch Service, Qdrant Cloud, Zilliz, MongoDB
   Atlas (the cloud service), Weaviate Cloud, Redis Cloud and the authorization vendors' hosted
