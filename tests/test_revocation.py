@@ -254,6 +254,7 @@ def test_after_invalidate_a_stale_answer_is_passed_on_but_not_cached(scope):
     source = Lagging(clock, lag=5.0)
     cache = CachingAuthorizer(source, ttl=30, clock=clock)
     assert (cache.source_staleness, cache.max_staleness) == (5.0, 35.0)
+    clock.now += 5  # past the hold a new cache starts with
     assert cache.check(BOB, DOCS_AB) == [True, False]
     source.revoke("a", "bob")
     cache.invalidate(BOB if scope == "subject" else None)
@@ -272,6 +273,51 @@ def test_after_invalidate_a_stale_answer_is_passed_on_but_not_cached(scope):
     asked = source.checks
     assert cache.check(BOB, DOCS_AB) == [False, False]
     assert source.checks == asked  # the answer given after the hold was cached
+
+
+@pytest.mark.parametrize("use_async", [False, True])
+def test_a_cache_created_just_after_a_revocation_does_not_keep_the_stale_answer(use_async):
+    # The process that was told of the revocation is replaced by one that was not.
+    def ask(cache):
+        if use_async:
+            return asyncio.run(cache.acheck(BOB, DOCS_AB)), asyncio.run(cache.afilter_for(BOB))
+        return cache.check(BOB, DOCS_AB), cache.filter_for(BOB)
+
+    clock = Clock()
+    source = Lagging(clock, lag=5.0)
+    source.revoke("a", "bob")
+    clock.now += 1
+    cache = CachingAuthorizer(source, ttl=3600, clock=clock)
+    assert ask(cache) == ([True, False], In("doc_id", ["a"]))  # the source's own delay
+    clock.now += 4.5  # the source has caught up, but the hold has not ended
+    assert ask(cache) == ([False, False], In("doc_id", []))
+    clock.now += 0.5
+    assert ask(cache) == ask(cache) == ([False, False], In("doc_id", []))
+    assert (source.checks, source.filters) == (6, 3)  # once each in the hold, then once and cached
+
+
+def test_a_replica_that_starts_during_a_hold_reads_it_from_the_shared_cache():
+    clock, shared = Clock(), Shared()
+    source = Lagging(clock, lag=5.0)
+    old = CachingAuthorizer(source, ttl=3600, shared=shared, namespace=NS, clock=clock)
+    source.revoke("a", "bob")
+    old.invalidate("bob")
+    clock.now += 1
+    new = CachingAuthorizer(source, ttl=3600, shared=shared, namespace=NS, clock=clock)
+    assert new.check(BOB, DOCS_AB) == [True, False]
+    asked = source.checks
+    new.check(ANN, DOCS_AB)
+    new.check(ANN, DOCS_AB)
+    assert source.checks == asked + 2  # nobody else is held back, so a rolling restart keeps the cache
+    clock.now += 5
+    assert new.check(BOB, DOCS_AB) == [False, False]
+
+
+def test_a_cache_over_a_current_source_keeps_answers_from_the_start():
+    source = Lagging(Clock(), lag=0.0)
+    cache = CachingAuthorizer(source, ttl=30)
+    assert cache.check(BOB, DOCS_AB) == cache.check(BOB, DOCS_AB) == [True, False]
+    assert source.checks == 2
 
 
 def test_after_invalidate_a_stale_filter_is_not_cached_either():

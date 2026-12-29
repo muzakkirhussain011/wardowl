@@ -59,7 +59,10 @@ authorizer = CachingAuthorizer(openfga, ttl=30, maxsize=100_000)
   delay you know better ([Revocation and consistency](revocation.md#bounded-staleness)). If the
   service is never staler than `source_staleness`, a revocation reported with `invalidate()` stops
   granting access within `source_staleness` in this process and within `source_staleness` plus
-  `local_ttl` in the others: the cache adds nothing to the service's own delay.
+  `local_ttl` in the others: the cache adds nothing to the service's own delay. A new cache without
+  a shared one also keeps nothing for its first `source_staleness` seconds, so a process that starts
+  just after a revocation does not keep the service's old answer for `ttl`; until then every
+  retrieval asks the service. With a shared cache, the new process reads the hold from there.
 
 It works for `retrieve` and `aretrieve`, using the wrapped authorizer's async methods when it has
 them.

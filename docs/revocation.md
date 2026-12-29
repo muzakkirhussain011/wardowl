@@ -76,7 +76,9 @@ authorizer = CachingAuthorizer(
   that when `source_staleness` is at least S. The bound after `invalidate()` is then
   `source_staleness` in that process and `source_staleness` plus `local_ttl` in the others. If
   the service is staler than `source_staleness`, an answer it gives after the hold is cached for
-  up to `ttl`, so set it from what the service documents, with a margin.
+  up to `ttl`, so set it from what the service documents, with a margin. A process that starts
+  after the call follows the same bound: without a shared cache it keeps no answer for its first
+  `source_staleness` seconds, and with one it reads the hold from there.
 
 `source_staleness` comes from the authorizer's `max_staleness` when it declares one:
 `SpiceDBAuthorizer` does, from its consistency (11 seconds, or 0 with `fullyConsistent`). For a
