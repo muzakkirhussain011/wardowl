@@ -27,6 +27,15 @@ is searchable as soon as it returns; replacing a chunk replaces the whole hash. 
 HNSW's search breadth. Scores are cosine similarity, 1 minus Redis's cosine distance. For a native
 `aretrieve`, pass `async_client=redis.asyncio.Redis(...)`; otherwise async calls run in a thread.
 
+`create_index` returns once Redis has filled the index. Redis does that by
+[scanning](https://redis.io/docs/latest/commands/ft.create/) every key the database holds, in the
+background, and a search made during the scan can miss a chunk written a moment before. The scan
+took 0.08 seconds with 1,000 other keys and 48 seconds with a million (Redis 8.10.2 on 4 virtual
+CPUs). After 5 seconds `create_index` logs a warning that it is waiting. For a large database, create
+the index in a deployment step, before the application starts. If you create it with `FT.CREATE` yourself, wait until `FT.INFO chunks` reports `indexing`
+as 0 before you write to it. A Redis user that may not run `FT.INFO` gets a logged warning instead
+of the wait.
+
 An index covers every hash whose key starts with its prefix. Two indexes on the default prefix
 therefore index each other's chunks, and two backends that write the same chunk id overwrite one
 hash. Give each index its own prefix, and pass the same prefix to its backends:
@@ -142,6 +151,7 @@ Scores are Redis's BM25 (`BM25STD`), higher for better matches. A keyword backen
 writes chunks with no vector, which keyword search finds and vector search does not.
 
 An existing index can gain the text field with `FT.ALTER chunks SCHEMA ADD content TEXT`, and Redis
-indexes the stored hashes in the background. An index created by an earlier wardowl keeps Redis's
+indexes the stored hashes in the background; until `FT.INFO chunks` reports `indexing` as 0,
+searches can miss chunks. An index created by an earlier wardowl keeps Redis's
 default stop words, so common English words in a query match nothing there. CI runs the conformance
 kit against Redis 8.10.2 in keyword mode and fused with vector search.
