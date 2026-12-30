@@ -22,6 +22,9 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- `create_index` for Redis returns once Redis has filled the index. Redis does so by scanning every key
+  the database already holds, and a search made during that scan could miss a chunk written a few
+  milliseconds before. No search returned a chunk it should not have.
 - `LanceDBBackend` asks LanceDB for the distance or score by name. LanceDB logged a deprecation
   warning on every search, and says a later release will leave the column out unless it is named.
 
