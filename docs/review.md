@@ -80,6 +80,8 @@ separate deployment with its
   service tests need an API key that CI does not have, so its backend is tested against a scripted
   stand-in for the API ([Pinecone](integrations/pinecone.md#production-notes)). Branch coverage must
   stay at 90% or more for the package and 95% or more for the code that decides access (the retriever, filters, authorizers and cache).
+- **Load and failure.** Permissions that change under load, databases killed, permission services that
+  hang, and faults planted in the code: [Validation](validation.md) gives the results, failures included.
 - **Fuzzing.** ClusterFuzzLite (Atheris) fuzzes filter parsing and the translations that write query
   text, on pull requests and weekly.
 - **Static analysis.** CodeQL on every change; ruff with the bandit rules; mypy `--strict`.

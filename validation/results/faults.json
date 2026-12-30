@@ -1,0 +1,66 @@
+{
+ "faults possible": 978,
+ "tests used": 1379,
+ "summary": {
+  "authz": {
+   "tried": 63,
+   "caught": 56,
+   "timeouts": 0,
+   "share": 0.8889,
+   "95%": [
+    0.788,
+    0.9451
+   ]
+  },
+  "filters": {
+   "tried": 58,
+   "caught": 48,
+   "timeouts": 0,
+   "share": 0.8276,
+   "95%": [
+    0.7109,
+    0.9036
+   ]
+  },
+  "retriever": {
+   "tried": 392,
+   "caught": 349,
+   "timeouts": 10,
+   "share": 0.8903,
+   "95%": [
+    0.8555,
+    0.9175
+   ]
+  },
+  "caching": {
+   "tried": 363,
+   "caught": 272,
+   "timeouts": 2,
+   "share": 0.7493,
+   "95%": [
+    0.7023,
+    0.7911
+   ]
+  },
+  "fusion": {
+   "tried": 102,
+   "caught": 85,
+   "timeouts": 2,
+   "share": 0.8333,
+   "95%": [
+    0.7492,
+    0.8933
+   ]
+  },
+  "all": {
+   "tried": 978,
+   "caught": 810,
+   "timeouts": 14,
+   "share": 0.8282,
+   "95%": [
+    0.8033,
+    0.8506
+   ]
+  }
+ }
+}

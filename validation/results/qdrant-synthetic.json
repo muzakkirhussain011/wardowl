@@ -1,0 +1,269 @@
+{
+ "just loaded": {
+  "settled": {
+   "status": "green",
+   "points": 50000,
+   "indexed": 50000,
+   "segments": 2
+  },
+  "mean share readable": 0.179,
+  "default | wardowl": {
+   "recall": 0.671,
+   "p50 ms": 5.1,
+   "by share": {
+    "5-20%": 0.624,
+    "20-50%": 0.79
+   }
+  },
+  "default | qdrant alone": {
+   "recall": 0.671,
+   "p50 ms": 4.3,
+   "by share": {
+    "5-20%": 0.624,
+    "20-50%": 0.79
+   }
+  },
+  "hnsw_ef=512 | wardowl": {
+   "recall": 0.8912,
+   "p50 ms": 6.6,
+   "by share": {
+    "5-20%": 0.876,
+    "20-50%": 0.929
+   }
+  },
+  "hnsw_ef=512 | qdrant alone": {
+   "recall": 0.8912,
+   "p50 ms": 6.1,
+   "by share": {
+    "5-20%": 0.876,
+    "20-50%": 0.929
+   }
+  },
+  "acorn | wardowl": {
+   "recall": 1.0,
+   "p50 ms": 6.1,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  },
+  "acorn | qdrant alone": {
+   "recall": 1.0,
+   "p50 ms": 5.7,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  },
+  "acorn, hnsw_ef=512 | wardowl": {
+   "recall": 1.0,
+   "p50 ms": 13.4,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  },
+  "acorn, hnsw_ef=512 | qdrant alone": {
+   "recall": 1.0,
+   "p50 ms": 12.7,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  },
+  "exact | wardowl": {
+   "recall": 1.0,
+   "p50 ms": 7.3,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  },
+  "exact | qdrant alone": {
+   "recall": 1.0,
+   "p50 ms": 6.8,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  }
+ },
+ "after 10 minutes of changes": {
+  "settled": {
+   "status": "green",
+   "points": 45420,
+   "indexed": 45415,
+   "segments": 2
+  },
+  "mean share readable": 0.163,
+  "default | wardowl": {
+   "recall": 0.3606,
+   "p50 ms": 4.7,
+   "by share": {
+    "5-20%": 0.378,
+    "20-50%": 0.254
+   }
+  },
+  "default | qdrant alone": {
+   "recall": 0.3606,
+   "p50 ms": 4.1,
+   "by share": {
+    "5-20%": 0.378,
+    "20-50%": 0.254
+   }
+  },
+  "hnsw_ef=512 | wardowl": {
+   "recall": 0.4454,
+   "p50 ms": 6.1,
+   "by share": {
+    "5-20%": 0.454,
+    "20-50%": 0.39
+   }
+  },
+  "hnsw_ef=512 | qdrant alone": {
+   "recall": 0.4454,
+   "p50 ms": 5.6,
+   "by share": {
+    "5-20%": 0.454,
+    "20-50%": 0.39
+   }
+  },
+  "acorn | wardowl": {
+   "recall": 0.787,
+   "p50 ms": 6.0,
+   "by share": {
+    "5-20%": 0.781,
+    "20-50%": 0.826
+   }
+  },
+  "acorn | qdrant alone": {
+   "recall": 0.787,
+   "p50 ms": 5.4,
+   "by share": {
+    "5-20%": 0.781,
+    "20-50%": 0.826
+   }
+  },
+  "acorn, hnsw_ef=512 | wardowl": {
+   "recall": 0.9842,
+   "p50 ms": 9.7,
+   "by share": {
+    "5-20%": 0.986,
+    "20-50%": 0.976
+   }
+  },
+  "acorn, hnsw_ef=512 | qdrant alone": {
+   "recall": 0.9842,
+   "p50 ms": 9.2,
+   "by share": {
+    "5-20%": 0.986,
+    "20-50%": 0.976
+   }
+  },
+  "exact | wardowl": {
+   "recall": 1.0,
+   "p50 ms": 6.9,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  },
+  "exact | qdrant alone": {
+   "recall": 1.0,
+   "p50 ms": 6.4,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  }
+ },
+ "after 10 more, with the server killed": {
+  "settled": {
+   "status": "green",
+   "points": 45610,
+   "indexed": 45610,
+   "segments": 2
+  },
+  "mean share readable": 0.156,
+  "default | wardowl": {
+   "recall": 0.3458,
+   "p50 ms": 5.2,
+   "by share": {
+    "5-20%": 0.349,
+    "20-50%": 0.307
+   }
+  },
+  "default | qdrant alone": {
+   "recall": 0.3458,
+   "p50 ms": 4.3,
+   "by share": {
+    "5-20%": 0.349,
+    "20-50%": 0.307
+   }
+  },
+  "hnsw_ef=512 | wardowl": {
+   "recall": 0.4602,
+   "p50 ms": 6.4,
+   "by share": {
+    "5-20%": 0.451,
+    "20-50%": 0.564
+   }
+  },
+  "hnsw_ef=512 | qdrant alone": {
+   "recall": 0.4602,
+   "p50 ms": 5.9,
+   "by share": {
+    "5-20%": 0.451,
+    "20-50%": 0.564
+   }
+  },
+  "acorn | wardowl": {
+   "recall": 0.8124,
+   "p50 ms": 6.0,
+   "by share": {
+    "5-20%": 0.812,
+    "20-50%": 0.819
+   }
+  },
+  "acorn | qdrant alone": {
+   "recall": 0.8124,
+   "p50 ms": 5.5,
+   "by share": {
+    "5-20%": 0.812,
+    "20-50%": 0.819
+   }
+  },
+  "acorn, hnsw_ef=512 | wardowl": {
+   "recall": 0.9792,
+   "p50 ms": 10.3,
+   "by share": {
+    "5-20%": 0.978,
+    "20-50%": 0.995
+   }
+  },
+  "acorn, hnsw_ef=512 | qdrant alone": {
+   "recall": 0.9792,
+   "p50 ms": 9.9,
+   "by share": {
+    "5-20%": 0.978,
+    "20-50%": 0.995
+   }
+  },
+  "exact | wardowl": {
+   "recall": 1.0,
+   "p50 ms": 7.1,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  },
+  "exact | qdrant alone": {
+   "recall": 1.0,
+   "p50 ms": 6.6,
+   "by share": {
+    "5-20%": 1.0,
+    "20-50%": 1.0
+   }
+  }
+ }
+}

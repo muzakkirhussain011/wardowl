@@ -1,0 +1,189 @@
+{
+ "spicedb: fully consistent": {
+  "steady": {
+   "retrievals": 21369,
+   "hits_checked": 212890,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 35.6,
+   "ms": {
+    "n": 21369,
+    "p50": 210.16,
+    "p95": 385.45,
+    "p99": 480.23,
+    "p99.9": 562.37
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.00014039028499227853
+  },
+  "hangs for 12 s": {
+   "retrievals": 761,
+   "hits_checked": 7563,
+   "leaks": 0,
+   "errors": {
+    "AuthorizationError": 46
+   },
+   "per_second": 21.7,
+   "ms": {
+    "n": 761,
+    "p50": 223.73,
+    "p95": 410.25,
+    "p99": 499.96,
+    "p99.9": 2017.68
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.003942181340341655
+  },
+  "afterwards": {
+   "retrievals": 670,
+   "hits_checked": 6678,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 32.8,
+   "ms": {
+    "n": 670,
+    "p50": 227.06,
+    "p95": 419.56,
+    "p99": 517.79,
+    "p99.9": 588.69
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.004477611940298508
+  },
+  "allowed staleness": 0.0,
+  "older than the retrieval": 0,
+  "writes": {
+   "changes": 9927
+  },
+  "pass": true
+ },
+ "spicedb: default consistency": {
+  "steady": {
+   "retrievals": 20456,
+   "hits_checked": 203955,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 34.1,
+   "ms": {
+    "n": 20456,
+    "p50": 216.99,
+    "p95": 423.19,
+    "p99": 527.15,
+    "p99.9": 642.31
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.00014665623777864684
+  },
+  "hangs for 12 s": {
+   "retrievals": 763,
+   "hits_checked": 7599,
+   "leaks": 0,
+   "errors": {
+    "AuthorizationError": 44
+   },
+   "per_second": 21.7,
+   "ms": {
+    "n": 763,
+    "p50": 215.84,
+    "p95": 454.42,
+    "p99": 706.25,
+    "p99.9": 2154.61
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.003931847968545216
+  },
+  "afterwards": {
+   "retrievals": 659,
+   "hits_checked": 6571,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 32.7,
+   "ms": {
+    "n": 659,
+    "p50": 223.44,
+    "p95": 461.87,
+    "p99": 548.74,
+    "p99.9": 612.49
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.004552352048558422
+  },
+  "allowed staleness": 11.0,
+  "older than the retrieval": 8991,
+  "writes": {
+   "changes": 9773
+  },
+  "pass": true
+ },
+ "spicedb: default consistency, cached and told": {
+  "steady": {
+   "retrievals": 18868,
+   "hits_checked": 188086,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 31.4,
+   "ms": {
+    "n": 18868,
+    "p50": 237.18,
+    "p95": 475.22,
+    "p99": 617.95,
+    "p99.9": 753.61
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.00015899936400254398
+  },
+  "hangs for 12 s": {
+   "retrievals": 742,
+   "hits_checked": 7411,
+   "leaks": 0,
+   "errors": {
+    "AuthorizationError": 42
+   },
+   "per_second": 21.1,
+   "ms": {
+    "n": 742,
+    "p50": 229.07,
+    "p95": 494.08,
+    "p99": 670.93,
+    "p99.9": 2055.19
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.004043126684636119
+  },
+  "afterwards": {
+   "retrievals": 639,
+   "hits_checked": 6372,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 31.8,
+   "ms": {
+    "n": 639,
+    "p50": 241.44,
+    "p95": 469.38,
+    "p99": 575.63,
+    "p99.9": 658.35
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.004694835680751174
+  },
+  "allowed staleness": 11.0,
+  "older than the retrieval": 6893,
+  "writes": {
+   "changes": 8740
+  },
+  "pass": true
+ },
+ "spicedb: killed": {
+  "retrievals": 0,
+  "hits_checked": 0,
+  "leaks": 0,
+  "errors": {
+   "AuthorizationError": 1114
+  },
+  "per_second": 0.0,
+  "ms": {},
+  "examples": [],
+  "leak_rate_upper_95": null,
+  "pass": true
+ }
+}
