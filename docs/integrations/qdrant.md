@@ -152,6 +152,22 @@ searching with `hnsw_ef=128` and without ACORN. Misses that come back as k other
 invisible to `complete`; a search that returns fewer than k says `complete=False`
 ([Concepts](../concepts.md#what-a-result-tells-you)).
 
+Changing permissions makes it worse, because Qdrant adds those edges when it builds the graph. On
+50,000 synthetic chunks whose users could read 16 to 18% of them on average, recall@10 was:
+
+| Setting | Just loaded | After 10 minutes of permission changes, replaced chunks and deletes | Median latency afterwards |
+|---|---|---|---|
+| Qdrant's defaults | 0.67 | 0.36 | 4.7 ms |
+| `hnsw_ef=512` | 0.89 | 0.45 | 6.1 ms |
+| ACORN, `max_selectivity=1.0` | 1.00 | 0.79 | 6.0 ms |
+| ACORN and `hnsw_ef=512` | 1.00 | 0.98 | 9.7 ms |
+| `exact=True` | 1.00 | 1.00 | 6.9 ms |
+
+(Qdrant 1.19.2 on 4 virtual CPUs, 500 questions, run of 2026-12-30.) Qdrant called directly with the same
+filter and settings had the same recall in every row. No search returned a chunk its user may not
+read. Real text behaves differently from synthetic vectors, so measure recall on your own chunks
+and permissions, against `exact=True`, also after permissions have been changing for a while.
+
 What helps:
 
 - **ACORN** (Qdrant 1.16 and later) explores the neighbours of filtered-out neighbours, per query,
@@ -160,6 +176,7 @@ What helps:
   estimates that the filter admits at most `max_selectivity` of the points (0.4 by default; 1.0
   means always), so set it higher for permission filters that admit a large share:
   `SearchParams(hnsw_ef=128, acorn=models.AcornSearchParams(enable=True, max_selectivity=1.0))`.
+  If permissions change often, raise `hnsw_ef` as well, as the table shows.
 - **Per-tenant graphs.** A keyword index on the tenant field with `is_tenant=True`, and the
   collection's `hnsw_config` set to `m=0` with `payload_m=16`, builds a graph per tenant and no
   global one ([Multitenancy](https://qdrant.tech/documentation/manage-data/multitenancy/)). Keep a
