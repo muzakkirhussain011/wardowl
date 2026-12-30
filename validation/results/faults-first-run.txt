@@ -1,0 +1,132 @@
+Counter({('caching', 'SURVIVED'): 71, ('retriever', 'SURVIVED'): 34, ('caching', 'not reached'): 20, ('fusion', 'SURVIVED'): 17, ('retriever', 'not reached'): 9, ('authz', 'SURVIVED'): 6, ('filters', 'not reached'): 5, ('filters', 'SURVIVED'): 5, ('authz', 'not reached'): 1})
+Counter({'caught': 796, 'SURVIVED': 133, 'not reached': 35, 'timeout': 14})
+===== authz
+64: def _shown(value: str, limit: int = 64) -> str:  <<  64 -> 65
+66: return repr(value) if len(value) <= limit else f"{value[:limit]!r}... ({len(value):,} characters)"  <<  LtE -> Lt
+230: for i, ok in zip(todo, answer, strict=True):  <<  True -> False
+250: for i, ok in zip(todo, _answer(authorizer, decisions, len(todo)), strict=True):  <<  True -> False
+288: for i, ok in zip(todo, answer, strict=True):  <<  True -> False
+309: for i, ok in zip(todo, _answer(authorizer, decisions, len(todo)), strict=True):  <<  True -> False
+330: raise ValueError("field must be non-empty")  <<  NR removed: raise ValueError('field must be non-empty')
+===== filters
+26: class In:  <<  NR True -> False
+39: raise ValueError("In() needs a field name")  <<  NR removed: raise ValueError('In() needs a field name')
+52: class And:  <<  NR True -> False
+66: class Or:  <<  NR True -> False
+93: raise TypeError(f"not a filter: {f!r}")  <<  NR removed: raise TypeError(f'not a filter: {f!r}')
+130: if not isinstance(body["field"], str) or not isinstance(body["values"], list):  <<  Or -> And
+131: raise ValueError("'in' needs a string field and a list of values")  <<  removed: raise ValueError("'in' needs a string field and a list of val
+135: raise ValueError(str(exc)) from exc  <<  removed: raise ValueError(str(exc)) from exc
+137: if not isinstance(body, list) or not body:  <<  Or -> And
+138: raise ValueError(f"'{op}' needs a non-empty list of filters")  <<  removed: raise ValueError(f"'{op}' needs a non-empty list of filters")
+===== fusion
+73: if depth is not None and depth < 1:  <<  1 -> 2 ; Lt -> LtE
+79: self.supports_filters = all(getattr(b, "supports_filters", False) for b in backends)  <<  False -> True
+85: for weight, hits in zip(self.weights, rankings, strict=True):  <<  True -> False
+94: seen.add(hit.id)  <<  removed: seen.add(hit.id)
+146: if permission is None or recheck:  <<  Or -> And
+151: allowed.update(h.id for h, ok in zip(fresh, decisions, strict=True) if ok)  <<  True -> False
+160: if permission is not None or fetch >= limit or len(first) >= limit:  <<  GtE -> Gt ; GtE -> Gt
+162: if all(len(raw) < fetch or len(ok) == depth for raw, ok in zip(rankings, clean, strict=True)):  <<  True -> False ; Or -> And
+165: if conflicts:  <<  condition negated
+166: _log.warning("wardowl RankFusion left out %d chunks whose copies disagree", len(conflicts))  <<  removed: _log.warning('wardowl RankFusion left out %d chunks whose cop
+169: return RetrievalResult(  <<  Lt -> LtE ; condition negated ; And -> Or ; IsNot -> Is
+===== retriever
+171: class RetrievalResult:  <<  NR True -> False
+247: class _FilterFor:  <<  NR True -> False
+252: class _ScopeFor:  <<  NR True -> False
+257: class _Search:  <<  NR True -> False
+268: class _Count:  <<  NR True -> False
+280: class _Check:  <<  NR True -> False
+285: class _Rerank:  <<  NR True -> False
+291: class _Redact:  <<  NR True -> False
+392: def __init__(  <<  50 -> 51 ; 1000 -> 1001
+418: if rows is not None and (isinstance(rows, bool) or not isinstance(rows, int) or rows < 1):  <<  1 -> 2
+434: raise ValueError("max_candidates must be positive")  <<  NR removed: raise ValueError('max_candidates must be positive')
+437: if rerank_depth < 1:  <<  1 -> 2 ; Lt -> LtE
+522: async def aretrieve(self, query: str | Query, subject: Subject, k: int = 5) -> RetrievalResult:  <<  5 -> 6
+547: await self._adeliver(event, succeeded=False)  <<  False -> True
+549: self._deliver(event, succeeded=False)  <<  False -> True
+677: return RetrievalEvent(  <<  False -> True ; 3 -> 4 ; Sub -> Add ; 1000 -> 1001 ; 3 -> 4 ; 3 -> 4 ; 3 -> 4 ; 1000 -> 1001 ; 1000 -> 1001 ; 0 -> 1 ; 1000 -> 1001 ; 3 -> 4 ; 1000 -> 1001 ; 0 -> 1
+791: again: list[Hit] = yield _Search(query, k, f, mode, repair=True)  <<  True -> False
+810: kept = [h for h, ok in zip(hits, decisions[: len(hits)], strict=True) if ok]  <<  True -> False
+814: return RetrievalResult(  <<  0 -> 1
+844: if self.max_exact_rows is not None and matching > self.max_exact_rows:  <<  Gt -> GtE
+864: return self.recall_sample_rate > 0 and self._supports_exact() and not self._exact_search()  <<  Gt -> GtE
+874: if random.random() >= self.recall_sample_rate:  # noqa: S311  <<  GtE -> Gt
+886: if matching > self.max_exact_rows:  <<  Gt -> GtE
+921: for hit, ok in zip(fresh, decisions, strict=True):  <<  True -> False
+928: if len(kept) >= k or short or fetch >= self.max_candidates:  <<  GtE -> Gt
+931: kept.sort(key=lambda h: h.score, reverse=True)  # stable: equal scores keep backend order  <<  removed: kept.sort(key=lambda h: h.score, reverse=True)
+1133: raise AuthorizationError(f"authorizer returned {type(value).__name__}, not a filter")  <<  removed: raise AuthorizationError(f'authorizer returned {type(value)._
+1142: walking.discard(key)  <<  removed: walking.discard(key)
+===== caching
+75: _HELD = -1  # the generation of a call that began during such a hold here: no answer of its is kept  <<  1 -> 2
+98: out.append("n")  <<  NR removed: out.append('n')
+100: out.append("t" if value else "f")  <<  condition negated ; removed: out.append('t' if value else 'f')
+102: _text(out, "i", int.__repr__(value))  <<  removed: _text(out, 'i', int.__repr__(value))
+104: _text(out, "d", float.__repr__(value))  <<  removed: _text(out, 'd', float.__repr__(value))
+108: _text(out, "b", bytes(value).hex())  <<  NR removed: _text(out, 'b', bytes(value).hex())
+111: out.append(f"m{len(pairs)}:")  <<  removed: out.append(f'm{len(pairs)}:')
+114: out.append(f"{'l' if isinstance(value, list) else 'u'}{len(value)}:")  <<  condition negated
+119: out.append(f"e{len(items)}:")  <<  removed: out.append(f'e{len(items)}:')
+122: _text(out, "x", type(value).__qualname__)  <<  NR removed: _text(out, 'x', type(value).__qualname__)
+123: _text(out, "", value.isoformat() if isinstance(value, (datetime.date, datetime.time)) else str(value))  <<  NR condition negated ; NR removed: _text(out, '', value.isoformat() if isinstance(value, (dateti
+137: h = hashlib.blake2b(digest_size=16)  <<  16 -> 17
+140: h.update(len(data).to_bytes(8, "big"))  <<  8 -> 9 ; removed: h.update(len(data).to_bytes(8, 'big'))
+213: raise TypeError(f"a shared cache returned {type(blob).__name__}, not bytes")  <<  removed: raise TypeError(f'a shared cache returned {type(blob).__name_
+225: class CacheStats:  <<  NR True -> False
+304: def __init__(  <<  100000 -> 100001
+316: if not (math.isfinite(ttl) and math.isfinite(local_ttl)) or ttl <= 0 or maxsize < 1 or local_ttl <= 0:  <<  0 -> 1 ; Lt -> LtE ; 1 -> 2
+345: self._generation = 0  <<  0 -> 1
+355: self._global_version = 0  <<  0 -> 1
+375: self._entries.move_to_end(key)  <<  removed: self._entries.move_to_end(key)
+394: if now < self._hold_all or now < self._holds.get(subject.id, -math.inf):  <<  Lt -> LtE ; Lt -> LtE
+400: if not (math.isfinite(lifetime) and lifetime > 0):  <<  Gt -> GtE ; And -> Or
+406: self._entries.move_to_end(key)  <<  removed: self._entries.move_to_end(key)
+407: while len(self._entries) > self.maxsize:  <<  Gt -> GtE
+408: self._entries.popitem(last=False)  <<  False -> True
+445: if known is not None and now - known[0] < self.local_ttl:  <<  Lt -> LtE
+486: if remaining <= 0:  <<  0 -> 1 ; LtE -> Lt
+512: raise ValueError(f"{len(blobs)} values for {len(names) + 1} keys")  <<  Add -> Sub ; 1 -> 2
+515: _log.warning("wardowl shared cache read failed; asking the authorizer", exc_info=True)  <<  True -> False ; removed: _log.warning('wardowl shared cache read failed; asking the au
+519: if now < max(global_hold, subject_hold):  <<  Lt -> LtE
+528: for key, blob in zip(keys, blobs[:-1], strict=True):  <<  True -> False
+557: _log.warning("wardowl shared cache write failed", exc_info=True)  <<  removed: _log.warning('wardowl shared cache write failed', exc_info=Tr ; True -> False
+558: self._count("shared_failures")  <<  removed: self._count('shared_failures')
+625: token = secrets.token_hex(16)  <<  16 -> 17
+626: if self.source_staleness > 0:  <<  0 -> 1
+629: lifetime = self.ttl + self.source_staleness + _EPOCH_MARGIN  <<  Add -> Sub ; Add -> Sub
+634: self._global_version += 1  <<  1 -> 2
+655: self._generation += 1  <<  1 -> 2
+661: if self.source_staleness > 0:  <<  Gt -> GtE ; 0 -> 1
+667: self._holds = {k: v for k, v in self._holds.items() if v > now}  # forget ended holds  <<  Gt -> GtE
+715: self._count("misses")  <<  removed: self._count('misses')
+722: if cached is not None or self.shared is None:  <<  Or -> And
+730: if self.shared is None or key is None:  <<  Or -> And ; condition negated ; Is -> IsNot ; Is -> IsNot
+741: self._count("misses")  <<  removed: self._count('misses')
+769: for i, (key, known) in enumerate(zip(keys, cached, strict=True)):  <<  True -> False
+777: for i, value in zip(positions, found, strict=True):  <<  True -> False
+792: for key, known in zip(keys, cached, strict=True):  <<  True -> False
+807: if self.shared is not None and wanted:  <<  And -> Or
+810: todo = [h for h, known in zip(hits, cached, strict=True) if known is None]  <<  True -> False
+822: self._count("misses")  <<  removed: self._count('misses')
+836: if self.shared is not None and wanted:  <<  And -> Or
+839: todo = [h for h, known in zip(hits, cached, strict=True) if known is None]  <<  True -> False
+842: self._count("misses", len(todo))  <<  removed: self._count('misses', len(todo))
+849: if learned and epoch is not _UNKNOWN and epoch is not _HOLD:  <<  And -> Or
+856: _SIGNATURE = 64  # hex characters of an HMAC-SHA256  <<  64 -> 65
+888: if signing_key is not None and len(signing_key) < 16:  <<  Lt -> LtE ; 16 -> 17
+899: for key, raw in zip(keys, self.client.mget(list(keys)), strict=True):  <<  NR True -> False
+900: blob = raw.encode() if isinstance(raw, str) else raw  <<  NR condition negated
+901: if blob is not None and self._key is not None:  <<  NR condition negated ; NR IsNot -> Is ; NR And -> Or ; NR IsNot -> Is
+903: if not hmac.compare_digest(signature, self._signature(key, blob)):  <<  NR condition negated
+904: _log.warning("wardowl shared cache entry %s has no valid signature; ignored", key)  <<  NR removed: _log.warning('wardowl shared cache entry %s has no valid sign
+906: values.append(blob)  <<  NR removed: values.append(blob)
+913: pipe = self.client.pipeline(transaction=False)  <<  NR False -> True
+915: pipe.set(key, self._blob(key, value), px=max(1, int(ttl * 1000)))  <<  NR removed: pipe.set(key, self._blob(key, value), px=max(1, int(ttl * 100 ; NR 1 -> 2 ; NR 1000 -> 1001
+916: pipe.execute()  <<  NR removed: pipe.execute()
+933: lifetime = max(1, int(ttl * 1000))  <<  1 -> 2
+934: now = int(time.time() * 1000)  <<  1000 -> 1001
+935: pipe = self.client.pipeline(transaction=False)  <<  False -> True
+967: for key in self.client.scan_iter(match=_glob_escape(prefix) + "*", count=1000):  <<  1000 -> 1001

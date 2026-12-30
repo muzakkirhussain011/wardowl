@@ -28,7 +28,7 @@ from wardowl.backends import StaleRevision
 class Server:
     def __init__(self, store: str, command: str) -> None:
         self.store, self.command, self.process = store, shlex.split(command), None
-        self.log = open(f"{store}-server.log", "ab")  # noqa: SIM115 (open for the whole run)
+        self.log = open(f"{store}-server.log", "ab")
 
     def start(self) -> None:
         self.process = subprocess.Popen(self.command, stdout=self.log, stderr=subprocess.STDOUT)

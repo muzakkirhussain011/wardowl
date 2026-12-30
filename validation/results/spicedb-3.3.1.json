@@ -1,0 +1,227 @@
+{
+ "spicedb: fully consistent": {
+  "steady": {
+   "retrievals": 2239,
+   "hits_checked": 22331,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 111.6,
+   "ms": {
+    "n": 2239,
+    "p50": 69.71,
+    "p95": 106.21,
+    "p99": 124.09,
+    "p99.9": 138.83
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0013398838767306833
+  },
+  "hangs for 12 s": {
+   "retrievals": 2745,
+   "hits_checked": 27411,
+   "leaks": 0,
+   "errors": {
+    "AuthorizationError": 40
+   },
+   "per_second": 78.3,
+   "ms": {
+    "n": 2745,
+    "p50": 64.54,
+    "p95": 102.31,
+    "p99": 130.49,
+    "p99.9": 2000.56
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.001092896174863388
+  },
+  "afterwards": {
+   "retrievals": 2364,
+   "hits_checked": 23602,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 118.0,
+   "ms": {
+    "n": 2364,
+    "p50": 64.8,
+    "p95": 105.97,
+    "p99": 130.9,
+    "p99.9": 152.4
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0012690355329949238
+  },
+  "allowed staleness": 0.0,
+  "older than the retrieval": 0,
+  "writes": {
+   "changes": 1816
+  },
+  "pass": true
+ },
+ "spicedb: default consistency": {
+  "steady": {
+   "retrievals": 2419,
+   "hits_checked": 24172,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 120.8,
+   "ms": {
+    "n": 2419,
+    "p50": 63.06,
+    "p95": 102.7,
+    "p99": 129.19,
+    "p99.9": 161.03
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0012401818933443572
+  },
+  "hangs for 12 s": {
+   "retrievals": 2768,
+   "hits_checked": 27643,
+   "leaks": 0,
+   "errors": {
+    "AuthorizationError": 40
+   },
+   "per_second": 79.0,
+   "ms": {
+    "n": 2768,
+    "p50": 62.98,
+    "p95": 106.32,
+    "p99": 131.35,
+    "p99.9": 1960.41
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.001083815028901734
+  },
+  "afterwards": {
+   "retrievals": 2405,
+   "hits_checked": 24005,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 119.9,
+   "ms": {
+    "n": 2405,
+    "p50": 63.88,
+    "p95": 103.5,
+    "p99": 130.69,
+    "p99.9": 155.09
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0012474012474012475
+  },
+  "allowed staleness": 11.0,
+  "older than the retrieval": 4465,
+  "writes": {
+   "changes": 1861
+  },
+  "pass": true
+ },
+ "spicedb: default consistency, cached and told": {
+  "steady": {
+   "retrievals": 2402,
+   "hits_checked": 23748,
+   "leaks": 9,
+   "errors": {},
+   "per_second": 119.8,
+   "ms": {
+    "n": 2402,
+    "p50": 64.21,
+    "p95": 106.28,
+    "p99": 131.83,
+    "p99.9": 159.77
+   },
+   "examples": [
+    [
+     "u179",
+     "d262#0",
+     778.641148779,
+     778.680312028
+    ],
+    [
+     "u179",
+     "d88#0",
+     778.641148779,
+     778.680312028
+    ],
+    [
+     "u179",
+     "d366#2",
+     778.641148779,
+     778.680312028
+    ]
+   ],
+   "leak_rate_upper_95": 0.0012489592006661116
+  },
+  "hangs for 12 s": {
+   "retrievals": 2900,
+   "hits_checked": 28934,
+   "leaks": 9,
+   "errors": {
+    "AuthorizationError": 40
+   },
+   "per_second": 82.6,
+   "ms": {
+    "n": 2900,
+    "p50": 61.85,
+    "p95": 101.05,
+    "p99": 136.59,
+    "p99.9": 1901.83
+   },
+   "examples": [
+    [
+     "u384",
+     "d119#0",
+     785.459323931,
+     785.502763801
+    ],
+    [
+     "u384",
+     "d114#0",
+     785.459323931,
+     785.502763801
+    ],
+    [
+     "u384",
+     "d146#2",
+     785.459323931,
+     785.502763801
+    ]
+   ],
+   "leak_rate_upper_95": 0.0010344827586206897
+  },
+  "afterwards": {
+   "retrievals": 2539,
+   "hits_checked": 25352,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 126.4,
+   "ms": {
+    "n": 2539,
+    "p50": 60.77,
+    "p95": 101.75,
+    "p99": 128.72,
+    "p99.9": 165.14
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0011815675462780622
+  },
+  "allowed staleness": 11.0,
+  "older than the retrieval": 3859,
+  "writes": {
+   "changes": 1550
+  },
+  "pass": false
+ },
+ "spicedb: killed": {
+  "retrievals": 0,
+  "hits_checked": 0,
+  "leaks": 0,
+  "errors": {
+   "AuthorizationError": 1124
+  },
+  "per_second": 0.0,
+  "ms": {},
+  "examples": [],
+  "leak_rate_upper_95": null,
+  "pass": true
+ }
+}

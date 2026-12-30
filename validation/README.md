@@ -1,7 +1,9 @@
-# Enterprise validation
+# Validation under load and failure
 
 What the unit, property and acceptance tests leave open, tested with pass criteria written down before the first run
-(2026-12-29). A criterion that fails is reported as failed; it is not changed afterwards.
+(2026-12-29). A criterion that fails is reported as failed; it is not changed afterwards. The
+[results](https://muzakkirhussain011.github.io/wardowl/validation.html) are in the documentation, and the raw numbers in
+`results/`.
 
 | # | Question | Script | Passes when |
 |---|---|---|---|

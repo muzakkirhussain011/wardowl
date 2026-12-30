@@ -126,6 +126,8 @@ ignore = ["S101"]
 "tests/test_vespa.py" = ["S608"]
 # Acceptance scenarios drive real servers and CLIs, and check outcomes with plain asserts.
 "acceptance/**" = ["S101", "S104", "S105", "S106", "S108", "S113", "S311", "S603", "S607"]
+# The same for the load and failure tests.
+"validation/**" = ["S101", "S104", "S105", "S106", "S108", "S113", "S310", "S311", "S602", "S603", "S607", "SIM115"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

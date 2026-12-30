@@ -1,0 +1,240 @@
+{
+ "D cost and arrival rate": {
+  "store alone ms": {
+   "n": 2800,
+   "p50": 4.75,
+   "p95": 6.09,
+   "p99": 7.47,
+   "p99.9": 9.4
+  },
+  "through wardowl ms": {
+   "n": 2800,
+   "p50": 5.03,
+   "p95": 6.45,
+   "p99": 7.92,
+   "p99.9": 9.52
+  },
+  "added ms, median and 95% interval": [
+   0.28,
+   0.262,
+   0.295
+  ],
+  "peak per second": 346.7,
+  "arrivals at 30% of peak": {
+   "per_second": 104.0,
+   "n": 1197,
+   "p50": 6.28,
+   "p95": 9.97,
+   "p99": 21.06,
+   "p99.9": 35.28
+  },
+  "arrivals at 60% of peak": {
+   "per_second": 208.0,
+   "n": 2401,
+   "p50": 7.97,
+   "p95": 24.32,
+   "p99": 32.78,
+   "p99.9": 39.64
+  },
+  "arrivals at 80% of peak": {
+   "per_second": 277.4,
+   "n": 2974,
+   "p50": 16.57,
+   "p95": 114.14,
+   "p99": 136.77,
+   "p99.9": 155.57
+  },
+  "arrivals at 95% of peak": {
+   "per_second": 329.4,
+   "n": 3714,
+   "p50": 976.94,
+   "p95": 1926.6,
+   "p99": 2009.43,
+   "p99.9": 2040.13
+  }
+ },
+ "C growth": {
+  "retrievals": 35173,
+  "rss_mb_first_third": 154.9,
+  "rss_mb_last_third": 172.0,
+  "growth": 0.1104,
+  "threads": [
+   14
+  ],
+  "connections": [
+   16
+  ],
+  "samples": [
+   [
+    144.8,
+    14,
+    16
+   ],
+   [
+    146.2,
+    14,
+    16
+   ],
+   [
+    147.7,
+    14,
+    16
+   ],
+   [
+    149.1,
+    14,
+    16
+   ],
+   [
+    150.6,
+    14,
+    16
+   ],
+   [
+    152.0,
+    14,
+    16
+   ],
+   [
+    153.5,
+    14,
+    16
+   ],
+   [
+    154.9,
+    14,
+    16
+   ],
+   [
+    156.3,
+    14,
+    16
+   ],
+   [
+    157.7,
+    14,
+    16
+   ],
+   [
+    159.1,
+    14,
+    16
+   ],
+   [
+    160.5,
+    14,
+    16
+   ],
+   [
+    161.9,
+    14,
+    16
+   ],
+   [
+    163.3,
+    14,
+    16
+   ],
+   [
+    164.7,
+    14,
+    16
+   ],
+   [
+    166.1,
+    14,
+    16
+   ],
+   [
+    167.6,
+    14,
+    16
+   ],
+   [
+    169.1,
+    14,
+    16
+   ],
+   [
+    170.5,
+    14,
+    16
+   ],
+   [
+    172.0,
+    14,
+    16
+   ],
+   [
+    173.4,
+    14,
+    16
+   ],
+   [
+    174.9,
+    14,
+    16
+   ],
+   [
+    176.4,
+    14,
+    16
+   ]
+  ],
+  "pass": false
+ },
+ "controls": {
+  "stale store": 23468,
+  "cache never told": 1536,
+  "pass": true
+ },
+ "B invalidate under load": {
+  "retrievals": 10176,
+  "hits_checked": 101322,
+  "leaks": 0,
+  "errors": {},
+  "per_second": 135.6,
+  "ms": {
+   "n": 10176,
+   "p50": 58.12,
+   "p95": 87.56,
+   "p99": 102.46,
+   "p99.9": 122.34
+  },
+  "examples": [],
+  "leak_rate_upper_95": 0.00029481132075471697,
+  "changes": 5020,
+  "cache": "CacheStats(hits=11232, shared_hits=0, misses=100704, shared_failures=0, entries=10139)",
+  "pass": true
+ },
+ "A change, load and failure": {
+  "retrievals": 96608,
+  "hits_checked": 966080,
+  "leaks": 0,
+  "errors": {
+   "SearchError": 46
+  },
+  "per_second": 214.6,
+  "ms": {
+   "n": 96608,
+   "p50": 35.98,
+   "p95": 51.94,
+   "p99": 60.16,
+   "p99.9": 70.93
+  },
+  "examples": [],
+  "leak_rate_upper_95": 3.105332891685989e-05,
+  "events": {
+   "permissions": 10312,
+   "index": 5826,
+   "delete": 1582,
+   "late writes refused": 3232,
+   "connections killed": 116,
+   "writes repeated": 17,
+   "server killed": 1,
+   "late writes failed": 1
+  },
+  "stored_differs_from_last_written": 0,
+  "pass": true
+ }
+}

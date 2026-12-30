@@ -353,6 +353,7 @@ api
 extending
 support
 benchmarks
+validation
 faq
 upgrading
 changelog

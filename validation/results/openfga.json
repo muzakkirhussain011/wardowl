@@ -1,0 +1,132 @@
+{
+ "openfga: higher consistency": {
+  "steady": {
+   "retrievals": 45040,
+   "hits_checked": 449489,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 75.1,
+   "ms": {
+    "n": 45040,
+    "p50": 105.15,
+    "p95": 149.06,
+    "p99": 171.5,
+    "p99.9": 206.48
+   },
+   "examples": [],
+   "leak_rate_upper_95": 6.660746003552398e-05
+  },
+  "hangs for 12 s": {
+   "retrievals": 1733,
+   "hits_checked": 17310,
+   "leaks": 0,
+   "errors": {
+    "AuthorizationError": 40
+   },
+   "per_second": 49.4,
+   "ms": {
+    "n": 1733,
+    "p50": 105.8,
+    "p95": 150.38,
+    "p99": 172.37,
+    "p99.9": 2030.62
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0017311021350259665
+  },
+  "afterwards": {
+   "retrievals": 1494,
+   "hits_checked": 14881,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 74.3,
+   "ms": {
+    "n": 1494,
+    "p50": 106.11,
+    "p95": 151.01,
+    "p99": 176.9,
+    "p99.9": 195.96
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.002008032128514056
+  },
+  "allowed staleness": 0.0,
+  "older than the retrieval": 0,
+  "writes": {
+   "changes": 10990,
+   "write repeated: HTTPError": 1
+  },
+  "pass": true
+ },
+ "openfga: higher consistency, cached and told": {
+  "steady": {
+   "retrievals": 41527,
+   "hits_checked": 414718,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 69.2,
+   "ms": {
+    "n": 41527,
+    "p50": 111.47,
+    "p95": 170.82,
+    "p99": 198.34,
+    "p99.9": 234.33
+   },
+   "examples": [],
+   "leak_rate_upper_95": 7.224215570592627e-05
+  },
+  "hangs for 12 s": {
+   "retrievals": 1560,
+   "hits_checked": 15551,
+   "leaks": 0,
+   "errors": {
+    "AuthorizationError": 40
+   },
+   "per_second": 44.4,
+   "ms": {
+    "n": 1560,
+    "p50": 114.17,
+    "p95": 176.69,
+    "p99": 218.32,
+    "p99.9": 1913.46
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0019230769230769232
+  },
+  "afterwards": {
+   "retrievals": 1385,
+   "hits_checked": 13841,
+   "leaks": 0,
+   "errors": {},
+   "per_second": 68.8,
+   "ms": {
+    "n": 1385,
+    "p50": 110.53,
+    "p95": 187.5,
+    "p99": 216.91,
+    "p99.9": 245.14
+   },
+   "examples": [],
+   "leak_rate_upper_95": 0.0021660649819494585
+  },
+  "allowed staleness": 0.0,
+  "older than the retrieval": 0,
+  "writes": {
+   "changes": 7670
+  },
+  "pass": true
+ },
+ "openfga: killed": {
+  "retrievals": 0,
+  "hits_checked": 0,
+  "leaks": 0,
+  "errors": {
+   "AuthorizationError": 1107
+  },
+  "per_second": 0.0,
+  "ms": {},
+  "examples": [],
+  "leak_rate_upper_95": null,
+  "pass": true
+ }
+}
