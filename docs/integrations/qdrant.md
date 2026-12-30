@@ -152,21 +152,29 @@ searching with `hnsw_ef=128` and without ACORN. Misses that come back as k other
 invisible to `complete`; a search that returns fewer than k says `complete=False`
 ([Concepts](../concepts.md#what-a-result-tells-you)).
 
-Changing permissions makes it worse, because Qdrant adds those edges when it builds the graph. On
-50,000 synthetic chunks whose users could read 16 to 18% of them on average, recall@10 was:
+How much that costs depends on your vectors. We changed permissions, replaced chunks, and measured
+recall@10 again, on real text and on synthetic vectors, which are much harder to search:
 
-| Setting | Just loaded | After 10 minutes of permission changes, replaced chunks and deletes | Median latency afterwards |
+| Setting | Real text: lowest of 32 cases | Synthetic: just loaded | Synthetic: after 10 minutes of changes |
 |---|---|---|---|
-| Qdrant's defaults | 0.67 | 0.36 | 4.7 ms |
-| `hnsw_ef=512` | 0.89 | 0.45 | 6.1 ms |
-| ACORN, `max_selectivity=1.0` | 1.00 | 0.79 | 6.0 ms |
-| ACORN and `hnsw_ef=512` | 1.00 | 0.98 | 9.7 ms |
-| `exact=True` | 1.00 | 1.00 | 6.9 ms |
+| Qdrant's defaults | 0.97 | 0.67 | 0.36 |
+| A higher `hnsw_ef` | 0.99 (256) | 0.89 (512) | 0.45 (512) |
+| ACORN, `max_selectivity=1.0` | 0.97 | 1.00 | 0.79 |
+| ACORN and the higher `hnsw_ef` | 0.99 | 1.00 | 0.98 |
+| `exact=True` | 0.99 | 1.00 | 1.00 |
 
-(Qdrant 1.19.2 on 4 virtual CPUs, 500 questions, run of 2026-12-30.) Qdrant called directly with the same
-filter and settings had the same recall in every row. No search returned a chunk its user may not
-read. Real text behaves differently from synthetic vectors, so measure recall on your own chunks
-and permissions, against `exact=True`, also after permissions have been changing for a while.
+**On real text the defaults were enough, so wardowl leaves Qdrant's settings alone.** Raising `hnsw_ef`
+to 256 took the median from about 7 to 10 ms where users could read 30% of the chunks. ACORN took
+it to 18 ms for about the same recall.
+
+Real text: 200,000 MS MARCO passages, 300 questions, bge-small-en-v1.5 embeddings, users who can read 1%,
+10%, 30% or all of the chunks, before and after every chunk's permission changed one and three times
+and half the chunks were written again. Synthetic: 50,000 chunks, users who can read about 17%. Both
+on Qdrant 1.19.2 with 4 virtual CPUs, 2026-12-30. On the synthetic vectors, Qdrant called directly gave
+the same recall in every row. No search returned a chunk its user may not read.
+
+Measure recall on your own chunks and permissions against `exact=True`, also after permissions have been
+changing for a while.
 
 What helps:
 
@@ -176,7 +184,7 @@ What helps:
   estimates that the filter admits at most `max_selectivity` of the points (0.4 by default; 1.0
   means always), so set it higher for permission filters that admit a large share:
   `SearchParams(hnsw_ef=128, acorn=models.AcornSearchParams(enable=True, max_selectivity=1.0))`.
-  If permissions change often, raise `hnsw_ef` as well, as the table shows.
+  If your own measurement shows low recall, raise `hnsw_ef` as well: the synthetic vectors needed both.
 - **Per-tenant graphs.** A keyword index on the tenant field with `is_tenant=True`, and the
   collection's `hnsw_config` set to `m=0` with `payload_m=16`, builds a graph per tenant and no
   global one ([Multitenancy](https://qdrant.tech/documentation/manage-data/multitenancy/)). Keep a
