@@ -44,5 +44,6 @@ At 95% the queue keeps growing. Plan for less than 80% of the peak you measure o
 - **Your recall or latency.** The vectors were synthetic, and one machine ran the database, wardowl and
   the load. [Benchmarks](benchmarks.md) measures a real corpus. After the run, Redis found 97.9% of the
   true top 10 and Qdrant, at its default settings, 47.6%. Qdrant gives the same recall without wardowl.
+  These vectors are unusually hard: on 200,000 real passages, Qdrant's defaults found at least 96.9%.
 - **An outside view.** No independent security audit has been carried out. See
   [For security reviewers](review.md).
