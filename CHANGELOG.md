@@ -6,7 +6,7 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
-## [3.3.2]
+## [3.3.2] - 2026-12-30
 
 ### Security
 
@@ -16,6 +16,12 @@ All notable changes are recorded here. The format follows
   restarts within that time of a revocation. A new cache now keeps no answer for its first
   `source_staleness` seconds. Caches that share a `RedisCache` were not affected, since the hold
   is stored there.
+
+### Fixed
+
+- `create_index` for Redis returns once Redis has filled the index. Redis does so by scanning every key
+  the database already holds, and a search made during that scan could miss a chunk written a few
+  milliseconds before. No search returned a chunk it should not have.
 
 ## [3.3.1]
 
