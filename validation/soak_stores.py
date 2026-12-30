@@ -1,7 +1,7 @@
-"""The load test of `soak.py` (V1 to V4) on Qdrant and Redis (validation/README.md, V9).
+"""The load test of `soak.py` (V1 to V4) on stores other than pgvector (validation/README.md, V9 and V10).
 
 `--server` is the command that starts the store; this script starts it, kills it (SIGKILL) again and again under
-load, and starts it on the same data. Neither store's backend has revisions, so the writers here do what the
+load, and starts it on the same data. These stores' backends have no revisions, so the writers here do what the
 documentation asks of an application: they write a document's changes in order and never send an older one.
 """
 
@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import shlex
+import signal
 import subprocess
 import time
 from collections import Counter
@@ -31,10 +32,11 @@ class Server:
         self.log = open(f"{store}-server.log", "ab")
 
     def start(self) -> None:
-        self.process = subprocess.Popen(self.command, stdout=self.log, stderr=subprocess.STDOUT)
+        self.process = subprocess.Popen(self.command, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
 
     def kill(self) -> None:
-        self.process.kill()
+        # The whole group: Elasticsearch's launcher runs the server as a process of its own.
+        os.killpg(self.process.pid, signal.SIGKILL)
         self.process.wait()
 
 
@@ -116,12 +118,73 @@ def redis(port: int):
     )
 
 
-def until(call, seconds: float = 120) -> None:
+def engine(client, backend, create, scan):
+    """What Elasticsearch and OpenSearch share."""
+
+    def stored() -> dict:
+        client.indices.refresh(index="soak")
+        found = scan(client, index="soak", size=2000, _source=["metadata"])
+        return {h["_id"]: frozenset(h["_source"]["metadata"]["allowed_groups"]) for h in found}
+
+    def ready() -> None:
+        status = client.cluster.health(index="soak")["status"]
+        if status == "red":
+            raise RuntimeError("the index is not available yet")
+
+    return backend, create, stored, ready, None
+
+
+def elasticsearch(port: int):
+    from elasticsearch import Elasticsearch
+    from elasticsearch.helpers import scan
+
+    from wardowl.backends.elasticsearch import ElasticsearchBackend, create_index
+
+    client = Elasticsearch(f"http://127.0.0.1:{port}", request_timeout=10)
+    return engine(client, ElasticsearchBackend(client, "soak"), lambda: create_index(client, "soak", DIM), scan)
+
+
+def opensearch(port: int):
+    from opensearchpy import OpenSearch
+    from opensearchpy.helpers import scan
+
+    from wardowl.backends.opensearch import OpenSearchBackend, create_index
+
+    client = OpenSearch(f"http://127.0.0.1:{port}", timeout=10)
+    return engine(client, OpenSearchBackend(client, "soak"), lambda: create_index(client, "soak", DIM), scan)
+
+
+def weaviate(port: int):
+    import weaviate as w
+    from weaviate.classes.init import AdditionalConfig, Timeout
+
+    from wardowl.backends.weaviate import WeaviateBackend, create_collection
+
+    config = AdditionalConfig(timeout=Timeout(init=10, query=10, insert=10))
+    client = until(lambda: w.connect_to_local(port=port, grpc_port=50051, additional_config=config))
+
+    def stored() -> dict:
+        found = client.collections.get("Soak").iterator(return_properties=["wardowl_id", "metadata_json"])
+        return {
+            o.properties["wardowl_id"]: frozenset(json.loads(o.properties["metadata_json"])["allowed_groups"])
+            for o in found
+        }
+
+    def ready() -> None:
+        if not client.is_ready():
+            raise RuntimeError("not ready yet")
+
+    return WeaviateBackend(client, "Soak"), lambda: create_collection(client, "Soak"), stored, ready, None
+
+
+STORES = {f.__name__: f for f in (qdrant, redis, elasticsearch, opensearch, weaviate)}
+
+
+def until(call, seconds: float = 120):
     end = now() + seconds
     while True:
         try:
-            call()
-            return
+            return call()
         except Exception:
             if now() > end:
                 raise
@@ -171,7 +234,7 @@ def phase_a(world, backend, stored, ready, cut, server, seconds, every) -> dict:
 
 
 def recall(world, retriever) -> float:
-    """Against the exact answer, once all writes are done. Reported, no threshold: both indexes are approximate."""
+    """Against the exact answer, once all writes are done. Reported, no threshold: the indexes are approximate."""
     groups = [h[-1][0] or frozenset() for h in world.history]
     found = expected = 0
     for i in range(500):
@@ -186,7 +249,7 @@ def recall(world, retriever) -> float:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("store", choices=["qdrant", "redis"])
+    p.add_argument("store", choices=sorted(STORES))
     p.add_argument("--server", required=True)
     p.add_argument("--port", type=int, required=True)
     p.add_argument("--docs", type=int, default=10_000)
@@ -195,7 +258,7 @@ def main() -> None:
     a = p.parse_args()
     server, world, result = Server(a.store, a.server), World(a.docs, 11), {}
     server.start()
-    backend, create, stored, ready, cut = {"qdrant": qdrant, "redis": redis}[a.store](a.port)
+    backend, create, stored, ready, cut = STORES[a.store](a.port)
     until(create)
     for s in range(0, a.docs, 100):
         parts = [world.chunks(d, world.history[d][0][0]) for d in range(s, min(a.docs, s + 100))]
