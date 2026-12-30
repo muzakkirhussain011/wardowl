@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import struct
 import uuid
@@ -108,6 +109,8 @@ class FakeClient:
         self.stored = set()  # the keys the pipeline's commands find
 
     def execute_command(self, *args):
+        if args[0] == "FT.INFO":
+            return [b"index_name", args[1], b"indexing", b"0"]
         if args[0] in ("CONFIG", "FT.CONFIG"):
             self.asked.append(args)
             if args[0] == "FT.CONFIG" or self.policy is None:
@@ -326,7 +329,9 @@ def test_delete_and_configuration():
 def test_create_index_tolerates_an_existing_index_only():
     class Existing(FakeClient):
         def execute_command(self, *args):
-            raise RuntimeError("Index already exists")
+            if args[0] == "FT.CREATE":
+                raise RuntimeError("Index already exists")
+            return super().execute_command(*args)
 
     create_index(Existing(), "idx", 4)
     client = FakeClient()
@@ -340,6 +345,71 @@ def test_create_index_tolerates_an_existing_index_only():
 
     with pytest.raises(RuntimeError, match="unknown command"):
         create_index(Broken(), "idx", 4)
+
+
+@pytest.mark.parametrize("exists", [False, True])
+@pytest.mark.parametrize(
+    "answers",
+    [
+        [[b"indexing", b"1"], [b"num_docs", 3, b"indexing", b"1"], [b"num_docs", 3, b"indexing", b"0"]],
+        [{"indexing": 1}, {"indexing": 1}, {"indexing": 0}],
+        [{b"indexing": 1}, {b"indexing": 1}, {b"indexing": 0}],
+    ],
+)
+def test_create_index_returns_only_when_redis_has_filled_the_index(answers, exists):
+    left = list(answers)
+
+    class Filling(FakeClient):
+        def execute_command(self, *args):
+            if args[0] == "FT.INFO":
+                assert args == ("FT.INFO", "idx")
+                return left.pop(0)
+            if exists:
+                raise RuntimeError("Index already exists")
+            return super().execute_command(*args)
+
+    create_index(Filling(), "idx", 4)
+    assert left == []
+
+
+def test_create_index_says_once_that_it_is_waiting_for_a_long_scan(caplog, monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr("wardowl.backends.redis.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("wardowl.backends.redis.time.sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+
+    class Long(FakeClient):
+        def execute_command(self, *args):
+            if args[0] == "FT.INFO":
+                return {"indexing": int(clock[0] < seconds)}
+            return super().execute_command(*args)
+
+    for seconds, messages in ((4, 0), (60, 1)):
+        clock[0] = 0.0
+        caplog.clear()
+        with caplog.at_level(logging.WARNING, logger="wardowl"):
+            create_index(Long(), "idx", 4)
+        assert clock[0] >= seconds
+        assert [r.getMessage() for r in caplog.records].count(
+            "wardowl is waiting for Redis to scan the keys it holds and fill the index idx"
+        ) == messages
+
+
+def test_create_index_says_so_when_it_may_not_see_whether_the_index_is_filled(caplog):
+    class Restricted(FakeClient):
+        error = "this user has no permissions to run the 'ft.info' command"
+
+        def execute_command(self, *args):
+            if args[0] == "FT.INFO":
+                raise RuntimeError(self.error)
+            return super().execute_command(*args)
+
+    client = Restricted()
+    with caplog.at_level(logging.WARNING, logger="wardowl"):
+        create_index(client, "idx", 4)
+    assert len(client.commands) == 1 and "may not run FT.INFO on the Redis index idx" in caplog.text
+    client.error = "Connection closed by server"
+    with pytest.raises(RuntimeError, match="Connection closed"):
+        create_index(client, "idx", 4)
 
 
 # ---- keyword mode (no server) ------------------------------------------------------------------
@@ -503,6 +573,26 @@ def test_server_searches_with_query_vectors(redis_client):
     finally:
         for name in made:
             _drop(redis_client, name)
+
+
+def test_a_new_index_misses_no_write_on_a_server_that_already_holds_keys(redis_client):
+    # Redis scans those keys to fill the index. A chunk written during the scan is indexed twice,
+    # and in between a search could miss it.
+    others = [f"other_{uuid.uuid4().hex}:{i}" for i in range(1000)]
+    redis_client.mset(dict.fromkeys(others, "x"))
+    docs = [Document(f"doc-{i}", "leave policy", {"allowed_groups": ["hr"]}) for i in range(12)]
+    found = []
+    try:
+        for _ in range(20):
+            name, backend = _store(redis_client, "FLAT")
+            try:
+                backend.add(docs)
+                found += [len(backend.search("leave", 50)) for _ in range(5)]
+            finally:
+                _drop(redis_client, name)
+    finally:
+        redis_client.delete(*others)
+    assert found == [12] * 100
 
 
 def test_hostile_and_case_variant_groups_are_only_values(redis_client):

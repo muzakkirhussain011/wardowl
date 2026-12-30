@@ -25,6 +25,23 @@ All notable changes are recorded here. The format follows
 - `LanceDBBackend` asks LanceDB for the distance or score by name. LanceDB logged a deprecation
   warning on every search, and says a later release will leave the column out unless it is named.
 
+## [3.3.2] - 2026-12-30
+
+### Security
+
+- A `CachingAuthorizer` without a shared cache, created just after a permission was revoked, could
+  keep a lagging service's answer from before the change for the whole `ttl`. This affects services
+  with a `source_staleness` above 0, such as SpiceDB with its default consistency, when a process
+  restarts within that time of a revocation. A new cache now keeps no answer for its first
+  `source_staleness` seconds. Caches that share a `RedisCache` were not affected, since the hold
+  is stored there.
+
+### Fixed
+
+- `create_index` for Redis returns once Redis has filled the index. Redis does so by scanning every key
+  the database already holds, and a search made during that scan could miss a chunk written a few
+  milliseconds before. No search returned a chunk it should not have.
+
 ## [3.3.1]
 
 ### Security
@@ -2240,7 +2257,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.1...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.2...HEAD
+[3.3.2]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.1...v3.3.2
 [3.3.1]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.1.0...v3.2.0
