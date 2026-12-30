@@ -15,8 +15,9 @@ instead; its chunk is found, and a value that is only its first 2,048 bytes does
 metadata is stored as JSON in the hash and returned exactly as written, for the retriever's re-check.
 
 `create_index` creates the index over the hashes under `prefix`, with an HNSW cosine vector and,
-with `content_field=`, the chunks' text for keyword search. A write is searchable as soon as it
-returns. `RedisBackend(..., mode="keyword")` searches the text with BM25 under the same permission
+with `content_field=`, the chunks' text for keyword search. It returns once Redis has scanned the
+keys it already holds for the new index; from then on a write is searchable as soon as it returns.
+`RedisBackend(..., mode="keyword")` searches the text with BM25 under the same permission
 filter; the query's words are passed as parameters, never as query syntax.
 
 A search that runs out of time must not pass for a complete one. Under the server's default policy
@@ -29,8 +30,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
+import math
 import re
 import struct
+import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
@@ -43,6 +47,7 @@ from wardowl.types import Document, Hit, Query
 __all__ = ["TERMS_FIELD", "RedisBackend", "create_index", "filter_to_query", "permission_terms"]
 
 Embed = Callable[[str], Sequence[float]]
+_log = logging.getLogger("wardowl")
 
 ID_FIELD = "wardowl_id"
 _SCORE = "__wardowl_distance"
@@ -169,6 +174,11 @@ def create_index(
     With `content_field` (the backend's, `"content"` by default) the chunks' text is indexed as
     well, for `mode="keyword"`, keeping every word: the index has no stop words. An index created
     without it can add it with `FT.ALTER <index> SCHEMA ADD content TEXT`.
+
+    Redis fills a new index by scanning every key the database holds, in the background, and until
+    it is done a search can miss a chunk written a moment before. So this returns when the scan is
+    done, also for an index that already exists and is still being filled. On a database with
+    millions of keys that takes a while: create the index before the application starts.
     """
     if algorithm == "HNSW":
         vector = ["HNSW", "10", "TYPE", "FLOAT32", "DIM", str(dim), "DISTANCE_METRIC", "COSINE",
@@ -186,6 +196,34 @@ def create_index(
     except Exception as exc:
         if "already exists" not in str(exc).lower():
             raise
+    _wait_until_filled(client, index)
+
+
+def _wait_until_filled(client: Any, index: str) -> None:
+    """Return when Redis has finished the scan that fills `index`."""
+    pause = 0.001
+    tell_at = time.monotonic() + 5
+    while True:
+        try:
+            info = client.execute_command("FT.INFO", index)
+        except Exception as exc:
+            if "permission" not in str(exc).lower():
+                raise
+            # Creating an index did not need the right to run FT.INFO before, so it still works.
+            _log.warning(
+                "wardowl may not run FT.INFO on the Redis index %s, so it cannot wait for Redis to "
+                "fill it; until then a search can miss a chunk written a moment before",
+                index,
+            )
+            return
+        fields = info.items() if isinstance(info, Mapping) else zip(info[::2], info[1::2], strict=False)
+        if not any(_text(name) == "indexing" and int(value) for name, value in fields):
+            return
+        if time.monotonic() >= tell_at:
+            tell_at = math.inf
+            _log.warning("wardowl is waiting for Redis to scan the keys it holds and fill the index %s", index)
+        time.sleep(pause)
+        pause = min(pause * 2, 0.25)
 
 
 def _text(value: Any) -> str | None:
