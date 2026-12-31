@@ -1,0 +1,362 @@
+[
+ {
+  "mode": "sync",
+  "store takes ms": 0.0,
+  "at once": 1,
+  "without": {
+   "median ms": 0.066,
+   "p99 ms": 0.123,
+   "searches/s": 14279
+  },
+  "search_timeout=5": {
+   "median ms": 0.116,
+   "p99 ms": 0.299,
+   "searches/s": 7299
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 0.0,
+  "at once": 16,
+  "without": {
+   "median ms": 0.068,
+   "p99 ms": 4.729,
+   "searches/s": 13080
+  },
+  "search_timeout=5": {
+   "median ms": 5.585,
+   "p99 ms": 7.042,
+   "searches/s": 2817
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 0.0,
+  "at once": 32,
+  "without": {
+   "median ms": 0.068,
+   "p99 ms": 0.24,
+   "searches/s": 12884
+  },
+  "search_timeout=5": {
+   "median ms": 11.618,
+   "p99 ms": 13.58,
+   "searches/s": 2722
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 0.0,
+  "at once": 64,
+  "without": {
+   "median ms": 0.068,
+   "p99 ms": 0.183,
+   "searches/s": 12578
+  },
+  "search_timeout=5": {
+   "median ms": 23.567,
+   "p99 ms": 27.039,
+   "searches/s": 2655
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 4.0,
+  "at once": 1,
+  "without": {
+   "median ms": 4.334,
+   "p99 ms": 4.527,
+   "searches/s": 230
+  },
+  "search_timeout=5": {
+   "median ms": 4.51,
+   "p99 ms": 4.744,
+   "searches/s": 221
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 4.0,
+  "at once": 16,
+  "without": {
+   "median ms": 4.252,
+   "p99 ms": 4.697,
+   "searches/s": 3718
+  },
+  "search_timeout=5": {
+   "median ms": 5.021,
+   "p99 ms": 8.437,
+   "searches/s": 2971
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 4.0,
+  "at once": 32,
+  "without": {
+   "median ms": 6.091,
+   "p99 ms": 10.114,
+   "searches/s": 5004
+  },
+  "search_timeout=5": {
+   "median ms": 12.406,
+   "p99 ms": 16.37,
+   "searches/s": 2520
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 4.0,
+  "at once": 64,
+  "without": {
+   "median ms": 9.148,
+   "p99 ms": 50.457,
+   "searches/s": 4398
+  },
+  "search_timeout=5": {
+   "median ms": 27.598,
+   "p99 ms": 35.52,
+   "searches/s": 2237
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 0.0,
+  "at once": 1,
+  "without": {
+   "median ms": 0.427,
+   "p99 ms": 0.996,
+   "searches/s": 2020
+  },
+  "search_timeout=5": {
+   "median ms": 0.68,
+   "p99 ms": 1.275,
+   "searches/s": 1461
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 0.0,
+  "at once": 16,
+  "without": {
+   "median ms": 7.116,
+   "p99 ms": 12.145,
+   "searches/s": 2144
+  },
+  "search_timeout=5": {
+   "median ms": 9.012,
+   "p99 ms": 16.264,
+   "searches/s": 1695
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 0.0,
+  "at once": 32,
+  "without": {
+   "median ms": 11.441,
+   "p99 ms": 17.721,
+   "searches/s": 2696
+  },
+  "search_timeout=5": {
+   "median ms": 14.234,
+   "p99 ms": 24.696,
+   "searches/s": 2148
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 0.0,
+  "at once": 64,
+  "without": {
+   "median ms": 21.516,
+   "p99 ms": 31.627,
+   "searches/s": 2863
+  },
+  "search_timeout=5": {
+   "median ms": 28.586,
+   "p99 ms": 45.47,
+   "searches/s": 2178
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 4.0,
+  "at once": 1,
+  "without": {
+   "median ms": 5.131,
+   "p99 ms": 5.75,
+   "searches/s": 194
+  },
+  "search_timeout=5": {
+   "median ms": 5.217,
+   "p99 ms": 5.849,
+   "searches/s": 191
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 4.0,
+  "at once": 16,
+  "without": {
+   "median ms": 9.699,
+   "p99 ms": 12.704,
+   "searches/s": 1628
+  },
+  "search_timeout=5": {
+   "median ms": 11.201,
+   "p99 ms": 17.349,
+   "searches/s": 1375
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 4.0,
+  "at once": 32,
+  "without": {
+   "median ms": 18.974,
+   "p99 ms": 24.738,
+   "searches/s": 1663
+  },
+  "search_timeout=5": {
+   "median ms": 17.987,
+   "p99 ms": 29.056,
+   "searches/s": 1695
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 4.0,
+  "at once": 64,
+  "without": {
+   "median ms": 39.63,
+   "p99 ms": 53.877,
+   "searches/s": 1570
+  },
+  "search_timeout=5": {
+   "median ms": 33.573,
+   "p99 ms": 53.576,
+   "searches/s": 1839
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 0.0,
+  "at once": 1,
+  "without": {
+   "median ms": 0.549,
+   "p99 ms": 0.976,
+   "searches/s": 1816
+  },
+  "search_timeout=5": {
+   "median ms": 0.581,
+   "p99 ms": 1.14,
+   "searches/s": 1658
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 0.0,
+  "at once": 16,
+  "without": {
+   "median ms": 5.61,
+   "p99 ms": 10.671,
+   "searches/s": 2695
+  },
+  "search_timeout=5": {
+   "median ms": 6.144,
+   "p99 ms": 12.664,
+   "searches/s": 2422
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 0.0,
+  "at once": 32,
+  "without": {
+   "median ms": 11.187,
+   "p99 ms": 23.551,
+   "searches/s": 2671
+  },
+  "search_timeout=5": {
+   "median ms": 10.487,
+   "p99 ms": 19.518,
+   "searches/s": 2891
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 0.0,
+  "at once": 64,
+  "without": {
+   "median ms": 16.989,
+   "p99 ms": 28.654,
+   "searches/s": 3580
+  },
+  "search_timeout=5": {
+   "median ms": 18.831,
+   "p99 ms": 31.644,
+   "searches/s": 3224
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 4.0,
+  "at once": 1,
+  "without": {
+   "median ms": 5.005,
+   "p99 ms": 5.653,
+   "searches/s": 199
+  },
+  "search_timeout=5": {
+   "median ms": 5.042,
+   "p99 ms": 5.725,
+   "searches/s": 197
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 4.0,
+  "at once": 16,
+  "without": {
+   "median ms": 9.189,
+   "p99 ms": 13.69,
+   "searches/s": 1684
+  },
+  "search_timeout=5": {
+   "median ms": 9.96,
+   "p99 ms": 15.312,
+   "searches/s": 1572
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 4.0,
+  "at once": 32,
+  "without": {
+   "median ms": 11.761,
+   "p99 ms": 18.066,
+   "searches/s": 2621
+  },
+  "search_timeout=5": {
+   "median ms": 12.155,
+   "p99 ms": 18.955,
+   "searches/s": 2531
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 4.0,
+  "at once": 64,
+  "without": {
+   "median ms": 18.172,
+   "p99 ms": 28.437,
+   "searches/s": 3322
+  },
+  "search_timeout=5": {
+   "median ms": 19.197,
+   "p99 ms": 29.816,
+   "searches/s": 3209
+  }
+ }
+]
