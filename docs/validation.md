@@ -8,6 +8,8 @@ marked in bold below.**
 Run from 2026-12-29 to 31 on machines with 4 virtual CPUs. The runs on PostgreSQL and the permission
 services used wardowl's code just after 3.3.1, those on Redis and Qdrant had the fix to Redis's `create_index`
 that 3.3.2 released, and the later ones used the code after 3.3.2. The
+main run, with permissions changing under load and the server killed, lasted 2 hours on PostgreSQL and
+30 minutes on each other store. The
 [scripts, criteria and raw results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation)
 are in the repository. The project ran these tests itself; nobody outside it has repeated them yet.
 
@@ -22,7 +24,7 @@ are in the repository. The project ran these tests itself; nobody outside it has
 | Would these tests notice a leak? | **Yes.** On every store, two retrievers broken on purpose were caught |
 | Does memory grow, or the number of threads or connections? | **No** on PostgreSQL, Redis, Elasticsearch and Weaviate. **Failed on Qdrant and OpenSearch:** their connections moved between 5 and 13, and between 12 and 13, instead of staying constant. They did not keep growing. Memory grew by at most 0.3% |
 | When a store dies or stops answering, does every search fail closed, and how soon? | **Yes** on ten stores: no search returned anything. **"How soon" failed on four**, even with the limits we recommend for each client. A search waited 70 seconds on Milvus, and more than 5 minutes on PostgreSQL and the Chroma server, once they stopped answering. It waited 63 seconds on a Weaviate that was down, and Weaviate's client needed another minute to recover ([all times](operations.md#when-the-vector-store-stops-answering)) |
-| Does `search_timeout` bound the wait on every store? | **Yes** on all ten, as released in wardowl 3.4. With `search_timeout=2`, 100 searches from 50 threads and then 100 at once on one event loop all ended within 2.5 seconds. **An earlier version failed on nine:** its late searches held the event loop's threads, and the last of the 100 took 4 seconds |
+| Does `search_timeout` bound the wait on every store? | **Yes** on all ten, as released in wardowl 3.4. With `search_timeout=2`, 100 searches from 50 threads and then 100 at once on one event loop all ended within 2.6 seconds. **An earlier version failed on nine:** its late searches held the event loop's threads, and the last of the 100 took 4 seconds |
 | Do OpenFGA and SpiceDB keep permissions right while groups change, and when the service hangs or dies? | **Yes** for OpenFGA. **Failed for SpiceDB on 3.3.1:** a cache created just after a revocation kept the old answer ([advisory](https://github.com/muzakkirhussain011/wardowl/security/advisories/GHSA-xcrj-85h2-xwrp)). Fixed in 3.3.2 and in five older lines, and the same test then passes |
 | Do the tests notice small faults planted in the security code? | 810 of 978 at first (82.8%), 899 (91.9%) with the tests added since. The other 79 were read one by one, and none changes anything a caller could rely on |
 | Do the oldest client versions the extras allow work? | **Failed** for Qdrant's client and for Haystack. Both minimum versions were raised, and CI now tests the oldest versions |
@@ -43,8 +45,9 @@ At 95% the queue keeps growing. Plan for less than 80% of the peak you measure o
 
 ## What this does not show
 
-- **Other stores under load.** Only the six named above had these long runs. The others are tested
-  against real servers in CI, but not for hours under change and failure.
+- **Other stores under load.** Only the six named above had these runs. The others are tested against
+  real servers in CI, but not under load while permissions change and the server fails.
+- **Days or weeks of running.** The longest run lasted 2 hours.
 - **Many permission changes on Elasticsearch and OpenSearch.** Those runs held only about 2,800 and
   1,900 changes, against 41,000 to 293,000 on the other stores. Each write there waits for the index to
   refresh by default, which is probably why.

@@ -3,7 +3,7 @@
   "first search": {
    "error": "SearchError",
    "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
-   "seconds": 0.0
+   "seconds": 0.01
   },
   "second search": {
    "error": "SearchError",
@@ -11,20 +11,20 @@
    "seconds": 0.01
   },
   "bounded by the caller": {
-   "error": "SearchError",
-   "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
-   "seconds": 0.02
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
   },
   "crowd": {
    "slowest from 50 threads": 2.1,
-   "all 100 from one event loop": 2.13,
-   "searches still running in threads": 80,
+   "all 100 from one event loop": 2.37,
+   "searches still running in threads": 81,
    "and of the event loop's 100": 64,
-   "other work waited for a thread": 0.008,
+   "other work waited for a thread": 0.0,
    "returned something": 0
   },
-  "searches until it answered again": 11,
-  "seconds until it answered again": 1.55,
+  "searches until it answered again": 57,
+  "seconds until it answered again": 6.17,
   "checks": {
    "nothing returned": true,
    "only SearchError": true,
@@ -43,7 +43,7 @@
   "first search": {
    "error": "SearchError",
    "cause": "TimeoutError: the store did not answer within 2 seconds",
-   "seconds": 2.01
+   "seconds": 2.0
   },
   "second search": {
    "error": "SearchError",
@@ -57,14 +57,14 @@
   },
   "crowd": {
    "slowest from 50 threads": 2.07,
-   "all 100 from one event loop": 2.19,
-   "searches still running in threads": 80,
+   "all 100 from one event loop": 2.17,
+   "searches still running in threads": 81,
    "and of the event loop's 100": 64,
-   "other work waited for a thread": 0.0,
+   "other work waited for a thread": 0.001,
    "returned something": 0
   },
   "searches until it answered again": 4,
-  "seconds until it answered again": 0.58,
+  "seconds until it answered again": 0.74,
   "checks": {
    "nothing returned": true,
    "only SearchError": true,

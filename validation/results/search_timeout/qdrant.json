@@ -16,11 +16,11 @@
    "seconds": 0.01
   },
   "crowd": {
-   "slowest from 50 threads": 0.51,
-   "all 100 from one event loop": 0.66,
-   "searches still running in threads": 0,
-   "and of the event loop's 100": 0,
-   "other work waited for a thread": 0.001,
+   "slowest from 50 threads": 0.41,
+   "all 100 from one event loop": 0.36,
+   "searches still running in threads": 32,
+   "and of the event loop's 100": 15,
+   "other work waited for a thread": 0.002,
    "returned something": 0
   },
   "searches until it answered again": 1,
@@ -43,12 +43,12 @@
   "first search": {
    "error": "SearchError",
    "cause": "TimeoutError: the store did not answer within 2 seconds",
-   "seconds": 2.01
+   "seconds": 2.0
   },
   "second search": {
    "error": "SearchError",
    "cause": "TimeoutError: the store did not answer within 2 seconds",
-   "seconds": 2.0
+   "seconds": 2.01
   },
   "bounded by the caller": {
    "error": "TimeoutError",
@@ -56,15 +56,15 @@
    "seconds": 2.0
   },
   "crowd": {
-   "slowest from 50 threads": 2.4,
-   "all 100 from one event loop": 2.38,
-   "searches still running in threads": 80,
+   "slowest from 50 threads": 2.39,
+   "all 100 from one event loop": 2.53,
+   "searches still running in threads": 81,
    "and of the event loop's 100": 64,
-   "other work waited for a thread": 0.0,
+   "other work waited for a thread": 0.001,
    "returned something": 0
   },
   "searches until it answered again": 1,
-  "seconds until it answered again": 0.4,
+  "seconds until it answered again": 0.29,
   "checks": {
    "nothing returned": true,
    "only SearchError": true,

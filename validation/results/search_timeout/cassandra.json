@@ -17,9 +17,9 @@
   },
   "crowd": {
    "slowest from 50 threads": 0.1,
-   "all 100 from one event loop": 0.12,
-   "searches still running in threads": 0,
-   "and of the event loop's 100": 0,
+   "all 100 from one event loop": 0.1,
+   "searches still running in threads": 23,
+   "and of the event loop's 100": 13,
    "other work waited for a thread": 0.0,
    "returned something": 0
   },
@@ -57,14 +57,14 @@
   },
   "crowd": {
    "slowest from 50 threads": 2.03,
-   "all 100 from one event loop": 2.09,
-   "searches still running in threads": 78,
+   "all 100 from one event loop": 2.1,
+   "searches still running in threads": 81,
    "and of the event loop's 100": 64,
    "other work waited for a thread": 0.0,
    "returned something": 0
   },
-  "searches until it answered again": 8,
-  "seconds until it answered again": 0.9,
+  "searches until it answered again": 6,
+  "seconds until it answered again": 0.81,
   "checks": {
    "nothing returned": true,
    "only SearchError": true,

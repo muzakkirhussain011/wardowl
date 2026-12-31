@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import gc
+import os
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+import weakref
+from concurrent.futures import Future, ThreadPoolExecutor
+from queue import Empty, SimpleQueue
 
 import pytest
 
@@ -53,6 +57,13 @@ class ThreadedStore(Store):
         return await to_thread(self.search, query, k, filter)
 
 
+class LazyStore(Store):
+    """Searches only as its reply is read."""
+
+    def search(self, query, k, filter=None):
+        yield from super().search(query, k, filter)
+
+
 class AsyncStore(Store):
     async def asearch(self, query, k, filter=None):
         await asyncio.sleep(0 if self.answers.is_set() else 30)
@@ -92,7 +103,7 @@ def test_a_search_that_is_late_raises_and_the_next_one_is_answered(store):
     assert len(bounded.retrieve("leave", ANA).hits) == 3
 
 
-@pytest.mark.parametrize("kind", [Store, ThreadedStore, AsyncStore])
+@pytest.mark.parametrize("kind", [Store, LazyStore, ThreadedStore, AsyncStore])
 def test_an_async_search_that_is_late_raises_and_leaves_the_loops_own_threads_free(kind):
     store = kind()
     bounded = retriever(store)
@@ -137,17 +148,25 @@ def test_counts_and_fused_searches_are_bounded_too(store):
         counting.answers.set()
 
 
-def test_a_reply_that_searches_as_it_is_read_is_bounded(store):
-    class Lazy(Store):
-        def search(self, query, k, filter=None):
-            yield from super().search(query, k, filter)
-
-    lazy = Lazy()
+def test_a_reply_that_searches_as_it_is_read_is_bounded():
+    lazy = LazyStore()
     lazy.answers.clear()
     try:
         late(lambda: retriever(lazy).retrieve("leave", ANA))
     finally:
         lazy.answers.set()
+
+
+def test_an_async_reply_is_read_off_the_event_loop_without_a_bound_too():
+    readers = []
+
+    class Lazy(LazyStore):
+        def search(self, query, k, filter=None):
+            readers.append(threading.current_thread())
+            yield from super().search(query, k, filter)
+
+    assert len(asyncio.run(retriever(Lazy(), None).aretrieve("leave", ANA)).hits) == 3
+    assert readers and threading.current_thread() not in readers
 
 
 def test_late_calls_do_not_pile_up(store, monkeypatch):
@@ -388,3 +407,63 @@ def test_without_a_bound_the_search_runs_where_it_did(store):
 def test_the_bound_is_checked(seconds):
     with pytest.raises(ValueError, match="search_timeout must be None or a positive number of seconds"):
         retriever(Store(), seconds)
+
+
+def test_a_thread_serves_one_search_after_another_and_ends_when_there_are_none(monkeypatch):
+    monkeypatch.setattr(calls_module, "IDLE_FOR", 0.05)
+    calls = Calls(10)
+    threads = {calls.run(threading.current_thread) for _ in range(20)}
+    assert len(threads) == 1
+    (thread,) = threads
+    thread.join(5)
+    assert not thread.is_alive() and not calls._idle
+    assert calls.run(threading.current_thread) is not thread
+
+
+def test_a_call_given_to_a_thread_that_was_about_to_end_is_made(monkeypatch):
+    calls = Calls(10)
+
+    class Inbox(SimpleQueue):
+        waited = False
+
+        def get(self, block=True, timeout=None):
+            if timeout is not None and not self.waited:
+                self.waited = True
+                raise Empty  # its time is up, and just then it is given a call: it is not in `_idle`
+            return super().get(block, timeout)
+
+    inbox, done = Inbox(), Future()
+    inbox.put(lambda given: (calls._idle.append(given), done.set_result(given)))
+    threading.Thread(target=calls._work, args=(inbox,), daemon=True).start()
+    assert done.result(5) is inbox
+
+
+def test_a_call_and_its_answer_are_not_kept_by_the_thread_that_waits_for_the_next():
+    class Answer:
+        pass
+
+    calls = Calls(10)
+    answer = weakref.ref(calls.run(Answer))
+    until = time.monotonic() + 5
+    while answer() is not None and time.monotonic() < until:
+        gc.collect()
+        time.sleep(0.01)
+    assert answer() is None and len(calls._idle) == 1
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="there is no fork on Windows")
+@pytest.mark.filterwarnings("ignore:.*multi-threaded.*:DeprecationWarning")
+def test_a_forked_process_does_not_wait_for_its_parents_threads():
+    calls, answers = Calls(10), threading.Event()
+    calls._leave(calls._start(lambda: answers.wait(30), pooled=True))
+    assert calls.run(lambda: 1) == 1
+    assert len(calls._idle) == len(calls._late) == 1
+    pid = os.fork()
+    if pid == 0:
+        try:
+            fresh = not calls._idle and not calls._late and not calls._pooled and not calls._running
+            os._exit(0 if fresh and calls.run(lambda: 2) == 2 else 1)
+        finally:
+            os._exit(2)
+    answers.set()
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0

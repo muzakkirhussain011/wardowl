@@ -383,6 +383,12 @@ code, synchronous searches run in threads of their own instead of the event loop
 for each retriever, so a hung store does not hold up permission checks or the rest of your application. A
 backend with an async client needs no threads for its searches.
 
+A search that is in time takes 0.05 to 0.25 ms longer with a `search_timeout`, measured one search at
+a time. Under load on 4 CPUs, one process still made over 2,000 synchronous searches a second, about half
+of what it made without one
+([script and results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation)). If a single
+process needs more than that, use a backend with an async client, or run more processes.
+
 Set the client's own limits too. They end the call, where `search_timeout` only ends the wait. We
 measured how long one search takes to fail, against real servers behind a proxy that plays the
 outage ([validation](validation.md)):

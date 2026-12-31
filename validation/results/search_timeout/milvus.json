@@ -8,23 +8,23 @@
   "second search": {
    "error": "SearchError",
    "cause": "MilvusException: <MilvusException: (code=2, message=Fail connecting to server on 127.0.0.1:17070, illegal connection params or server unavailable)>",
-   "seconds": 0.02
+   "seconds": 0.01
   },
   "bounded by the caller": {
    "error": "SearchError",
    "cause": "MilvusException: <MilvusException: (code=2, message=Fail connecting to server on 127.0.0.1:17070, illegal connection params or server unavailable)>",
-   "seconds": 0.02
+   "seconds": 0.01
   },
   "crowd": {
-   "slowest from 50 threads": 1.18,
-   "all 100 from one event loop": 1.22,
-   "searches still running in threads": 0,
-   "and of the event loop's 100": 0,
-   "other work waited for a thread": 0.0,
+   "slowest from 50 threads": 1.25,
+   "all 100 from one event loop": 1.35,
+   "searches still running in threads": 50,
+   "and of the event loop's 100": 64,
+   "other work waited for a thread": 0.001,
    "returned something": 0
   },
-  "searches until it answered again": 22,
-  "seconds until it answered again": 2.59,
+  "searches until it answered again": 17,
+  "seconds until it answered again": 2.13,
   "checks": {
    "nothing returned": true,
    "only SearchError": true,
@@ -56,15 +56,15 @@
    "seconds": 2.0
   },
   "crowd": {
-   "slowest from 50 threads": 2.04,
-   "all 100 from one event loop": 2.07,
-   "searches still running in threads": 79,
+   "slowest from 50 threads": 2.02,
+   "all 100 from one event loop": 2.11,
+   "searches still running in threads": 81,
    "and of the event loop's 100": 64,
-   "other work waited for a thread": 0.0,
+   "other work waited for a thread": 0.002,
    "returned something": 0
   },
-  "searches until it answered again": 3,
-  "seconds until it answered again": 0.21,
+  "searches until it answered again": 4,
+  "seconds until it answered again": 0.33,
   "checks": {
    "nothing returned": true,
    "only SearchError": true,
