@@ -6,6 +6,11 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `create_indexes` for LanceDB no longer uses two calls that LanceDB deprecated. The indexes it builds
+  are the same.
+
 ## [3.4.0] - 2026-12-31
 
 ### Changed
