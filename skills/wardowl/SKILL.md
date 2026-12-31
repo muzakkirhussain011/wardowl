@@ -77,6 +77,8 @@ For LangChain use `wardowl.langchain.WardowlRetriever`, and for LlamaIndex
 - Never catch `AuthorizationError` or `SearchError` and fall back to an unfiltered search. Return an
   error to the user.
 - Leave `recheck` on, which is the default.
+- With wardowl 3.4 or later, set `PermissionedRetriever(..., search_timeout=5)` (seconds). Some store
+  clients wait without limit on a server that stopped answering.
 - Copy permissions onto every chunk at ingestion, and update them when sharing changes. That delay is
   how long a revoked user keeps access.
 - Do not put `allowed_users`, `allowed_groups` or `tenant` into prompts or logs.

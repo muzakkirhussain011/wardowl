@@ -17,7 +17,7 @@ from elasticsearch import Elasticsearch
 
 from wardowl.backends.elasticsearch import ElasticsearchBackend, create_index
 
-client = Elasticsearch("http://localhost:9200")
+client = Elasticsearch("http://localhost:9200", request_timeout=5)  # by default there is no limit
 create_index(client, "docs", dim=768)
 backend = ElasticsearchBackend(client, "docs", embed=embed)  # embed: str -> list[float]
 ```
@@ -45,7 +45,7 @@ from opensearchpy import OpenSearch
 
 from wardowl.backends.opensearch import OpenSearchBackend, create_index
 
-client = OpenSearch(hosts=["http://localhost:9200"])
+client = OpenSearch(hosts=["http://localhost:9200"], timeout=5)
 create_index(client, "docs", dim=768)  # engine="lucene" (default) or "faiss"
 backend = OpenSearchBackend(client, "docs", embed=embed)
 ```

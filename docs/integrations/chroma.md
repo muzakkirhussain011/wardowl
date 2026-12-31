@@ -41,6 +41,10 @@ does not report one; pass `ChromaBackend(collection, batch_size=500)` to choose.
 checked whole before its first batch is sent, but the batches are separate calls: one that fails
 part way leaves the batches before it written, so repeat the call.
 
+With a Chroma server (`chromadb.HttpClient`), give the retriever a
+[`search_timeout`](../operations.md#when-the-vector-store-stops-answering): the client sets no timeout,
+and a server that stopped answering held a search for more than 5 minutes when we measured it.
+
 ## How metadata is stored
 
 wardowl does not use Chroma's array metadata, and the reason is a real leak. In chromadb 1.5.x

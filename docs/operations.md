@@ -363,7 +363,7 @@ itself cannot be searched, such as a vector of the wrong length, and is raised a
 
 A store that is down, or that accepts a connection and never answers, returns nothing: the
 retriever raises `SearchError`. How long the caller waits for that error is up to the store's
-client, and some wait for minutes or for ever. Set a bound of your own:
+client: some wait for minutes, and some set no limit at all. Set a bound of your own:
 
 ```python
 retriever = PermissionedRetriever(backend, authorizer, search_timeout=5)
@@ -396,15 +396,16 @@ outage ([validation](validation.md)):
 | Redis | At once | 5 s | `socket_connect_timeout=2, socket_timeout=5` |
 | Weaviate | 63 s | 30 s | `Timeout(query=5)` for a silent server; its retries when the server is gone have no setting |
 | Milvus | At once | 70 s, then 30 s | None: `MilvusClient(timeout=5)` made no difference |
-| MongoDB | @MONGODEAD@ | @MONGOSILENT@ | `MongoClient(uri, timeoutMS=5000)` |
+| MongoDB | 30 s | 60 s, then 30 s | `MongoClient(uri, timeoutMS=5000)` |
 | Chroma server | At once | Over 5 min | None: its HTTP client has no timeout |
 | Cassandra | At once | 10 s | `ExecutionProfile(request_timeout=5)` |
 
 "Over 5 min" means the search was still waiting when we stopped measuring. "At once" is under 0.1 s here,
 with the server's machine still up to refuse the connection. If the
 network drops the packets instead, connecting takes until the client's connect timeout. On every
-store the same retriever found the same documents again once the server was back, within 4 seconds on all but
-Weaviate, whose client took about a minute at its defaults and 11 seconds with `search_timeout=2`.
+store the same retriever found the same documents again once the server was back. With the clients' own
+limits that took about 2 seconds at most, but a minute on Weaviate, whose client reconnects slowly. With
+`search_timeout=2` and 200 searches made during the outage, it took 11 seconds at most.
 
 `search_timeout` covers searches, not writes. `set_metadata` and `delete` wait as long as the
 client does, so run the calls that revoke access where a slow one is noticed.

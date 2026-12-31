@@ -17,6 +17,12 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- `PermissionedRetriever(search_timeout=...)` bounds every search and count, on every backend,
+  whatever the store's client does. Some clients wait for minutes on a server that is down or
+  has stopped answering, and some set no limit at all. A late search raises `SearchError` caused by `TimeoutError`. Late
+  searches cannot pile up, and in async code they do not hold the event loop's worker threads.
+  The default, None, changes nothing. [Operations](https://muzakkirhussain011.github.io/wardowl/operations.html#when-the-vector-store-stops-answering)
+  has the times we measured for ten stores, and the limits to set on each client.
 - `skills/wardowl/SKILL.md`, a guide for AI coding tools in the open Agent Skills format: when
   wardowl fits, how to connect it, and a leak test for the user's own documents. CI runs its code.
 

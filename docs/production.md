@@ -61,6 +61,9 @@ fails. Each item links to the page with the details.
 - [ ] HTTP authorizers have a `timeout` and `retries` you have chosen, and a shared
   `CircuitBreaker` so a failing service is not flooded.
   ([Operations](operations.md#resilience-of-remote-permission-services))
+- [ ] The retriever has a `search_timeout`, and the store's client its own limits. With some clients'
+  defaults, a store that stops answering holds a search for minutes, or without limit.
+  ([Operations](operations.md#when-the-vector-store-stops-answering))
 - [ ] The HTTP service and the MCP tool have a `retrieval_timeout`, and the HTTP service's thread
   pool is sized with `max_workers` for the concurrency you expect. Every store and permission
   service still has its own client timeouts, which free the threads that `retrieval_timeout`
@@ -122,6 +125,7 @@ says why. The table shows what each failure looks like.
 | The permission service is down, slow or erroring | Raises `AuthorizationError` after the timeout and retries, or when an authorizer's `total_timeout` for the whole check runs out; with a circuit breaker open, at once | `wardowl.retrievals` with `error.type = AuthorizationError`; no results reach the model |
 | The permission service gives a malformed answer (wrong count, non-booleans, not a filter) | Raises `AuthorizationError`; never caches the answer | As above |
 | The vector store is down, or a search or count fails | Raises `SearchError`, with the store client's exception as its `__cause__`; nothing is returned | `wardowl.retrievals` with `error.type = SearchError`; the span's `wardowl.error.cause` and `RetrievalEvent.cause` name the client's exception |
+| The vector store stops answering | With `search_timeout`, raises `SearchError` once it has passed; with 32 late searches still running, at once. Without it, waits as long as the store's client does | As above, with `TimeoutError` as the cause |
 | The vector store ignores or mistranslates the filter | The re-check drops every chunk outside it | `violations > 0` on the result, the event and the `wardowl.violations` metric |
 | The store matches a chunk the stored metadata denies: permission terms another tool left stale, or MongoDB's index catching up after a write | The re-check drops it | `violations > 0`, as above; the [runbook](runbook.md#the-violations-count-rose) tells these causes apart |
 | The authorizer's filter selects more than its `check` allows, or a permission changes between the two | The re-check drops what `check` denies | `violations > 0`, as above |

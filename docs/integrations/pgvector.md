@@ -279,7 +279,10 @@ A statement that times out raises `SearchError` from the retriever, with the dri
 `QueryCanceled` as its cause, and the retrieval returns nothing. The server keeps the statement's
 time, so `statement_timeout` cannot help when the statement never reaches it, or its answer never
 comes back. `tcp_user_timeout` and keepalives catch a network that drops packets, but not a peer,
-such as a proxy, that accepts and acknowledges everything and never answers: for that, bound the
+such as a proxy, that accepts and acknowledges everything and never answers. In
+[our measurement](../operations.md#when-the-vector-store-stops-answering) such a search was still waiting after
+5 minutes with every setting above in place. For that, give the retriever a
+[`search_timeout`](../operations.md#when-the-vector-store-stops-answering), or bound the
 whole retrieval in your application, for example with `asyncio.wait_for` around `aretrieve`, or
 with `retrieval_timeout` in the [HTTP service](http.md#time-bounds-and-threads) and the
 [MCP tool](mcp.md#failures). Such a bound frees the caller, not the search. Without `async_pool`,

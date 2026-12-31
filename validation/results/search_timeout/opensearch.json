@@ -1,0 +1,82 @@
+{
+ "dead, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "ConnectionError: ConnectionError(HTTPConnection(host='127.0.0.1', port=17040): Failed to establish a new connection: [Errno 111] Connection refused) caused by: NewConnectionError(HTTPConnection(host='127.0.0.1', port=",
+   "seconds": 0.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "ConnectionError: ConnectionError(HTTPConnection(host='127.0.0.1', port=17040): Failed to establish a new connection: [Errno 111] Connection refused) caused by: NewConnectionError(HTTPConnection(host='127.0.0.1', port=",
+   "seconds": 0.0
+  },
+  "bounded by the caller": {
+   "error": "SearchError",
+   "cause": "ConnectionError: ConnectionError(HTTPConnection(host='127.0.0.1', port=17040): Failed to establish a new connection: [Errno 111] Connection refused) caused by: NewConnectionError(HTTPConnection(host='127.0.0.1', port=",
+   "seconds": 0.0
+  },
+  "crowd": {
+   "slowest from 50 threads": 0.16,
+   "all 100 from one event loop": 0.29,
+   "searches still running in threads": 0,
+   "and of the event loop's 100": 0,
+   "other work waited for a thread": 0.0,
+   "returned something": 0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.02,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 3 s": true,
+   "the crowd's searches do too": true,
+   "nothing returned to the crowd": true,
+   "late searches do not pile up": true,
+   "nor those of an event loop": true,
+   "other work still finds a thread": true
+  },
+  "pass": true
+ },
+ "silent, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "crowd": {
+   "slowest from 50 threads": 2.01,
+   "all 100 from one event loop": 2.09,
+   "searches still running in threads": 79,
+   "and of the event loop's 100": 64,
+   "other work waited for a thread": 0.0,
+   "returned something": 0
+  },
+  "searches until it answered again": 4,
+  "seconds until it answered again": 0.6,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 3 s": true,
+   "the crowd's searches do too": true,
+   "nothing returned to the crowd": true,
+   "late searches do not pile up": true,
+   "nor those of an event loop": true,
+   "other work still finds a thread": true
+  },
+  "pass": true
+ }
+}

@@ -586,6 +586,11 @@ for randomly generated corpora, permissions, users and queries, every strategy m
 3. stay safe when the backend ignores the filter, and
 4. give identical results through `retrieve` and `aretrieve`.
 
+It is also run against real servers for hours, while permissions change under load and the server is
+killed again and again: 32 million returned chunks checked on six vector stores, and none was one the
+user could not read. [Validation](https://muzakkirhussain011.github.io/wardowl/validation.html) has the
+criteria, set before each run, and the ones that failed.
+
 ## Benchmarks
 
 On 57,600 real chunks (BEIR FiQA, Qwen3-Embedding-0.6B), across 33,000 retrievals, no wardowl
