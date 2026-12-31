@@ -1,0 +1,94 @@
+{
+ "dead, client defaults": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
+   "seconds": 0.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
+   "seconds": 0.0
+  },
+  "bounded by the caller": {
+   "error": "SearchError",
+   "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
+   "seconds": 0.01
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.09,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true
+  },
+  "pass": true
+ },
+ "silent, client defaults": {
+  "first search": {
+   "still waiting after": 300
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.02,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true
+  },
+  "pass": true
+ },
+ "dead, documented limits": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "PoolTimeout: couldn't get a connection after 5.00 sec",
+   "seconds": 5.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "PoolTimeout: couldn't get a connection after 5.00 sec",
+   "seconds": 5.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 2.01,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 15 s": true
+  },
+  "pass": true
+ },
+ "silent, documented limits": {
+  "first search": {
+   "still waiting after": 300
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.01,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 15 s": false
+  },
+  "pass": false
+ }
+}

@@ -1,0 +1,108 @@
+{
+ "dead, client defaults": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:17080 datacenter1>: ConnectionShutdown('Connection to 127.0.0.1:17080 is closed')})",
+   "seconds": 0.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "NoHostAvailable: ('Unable to complete the operation against any hosts', {})",
+   "seconds": 0.0
+  },
+  "bounded by the caller": {
+   "error": "SearchError",
+   "cause": "NoHostAvailable: ('Unable to complete the operation against any hosts', {})",
+   "seconds": 0.01
+  },
+  "searches until it answered again": 11,
+  "seconds until it answered again": 1.04,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true
+  },
+  "pass": true
+ },
+ "silent, client defaults": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "OperationTimedOut: errors={'127.0.0.1:17080': 'Client request timeout. See Session.execute[_async](timeout)'}, last_host=127.0.0.1:17080",
+   "seconds": 10.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "OperationTimedOut: errors={'127.0.0.1:17080': 'Client request timeout. See Session.execute[_async](timeout)'}, last_host=127.0.0.1:17080",
+   "seconds": 10.01
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.04,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true
+  },
+  "pass": true
+ },
+ "dead, documented limits": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:17080 datacenter1>: ConnectionShutdown('Connection to 127.0.0.1:17080 is closed')})",
+   "seconds": 0.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "NoHostAvailable: ('Unable to complete the operation against any hosts', {})",
+   "seconds": 0.0
+  },
+  "bounded by the caller": {
+   "error": "SearchError",
+   "cause": "NoHostAvailable: ('Unable to complete the operation against any hosts', {})",
+   "seconds": 0.0
+  },
+  "searches until it answered again": 11,
+  "seconds until it answered again": 1.04,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 15 s": true
+  },
+  "pass": true
+ },
+ "silent, documented limits": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "OperationTimedOut: errors={'127.0.0.1:17080': 'Client request timeout. See Session.execute[_async](timeout)'}, last_host=127.0.0.1:17080",
+   "seconds": 5.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "OperationTimedOut: errors={'127.0.0.1:17080': 'Client request timeout. See Session.execute[_async](timeout)'}, last_host=127.0.0.1:17080",
+   "seconds": 5.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.04,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 15 s": true
+  },
+  "pass": true
+ }
+}

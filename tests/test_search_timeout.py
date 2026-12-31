@@ -118,7 +118,7 @@ def test_an_async_search_that_is_late_raises_and_leaves_the_loops_own_threads_fr
 
 def test_counts_and_fused_searches_are_bounded_too(store):
     memory = InMemoryBackend(DOCS)
-    fused = retriever(RankFusion([memory, store]))
+    fused = retriever(RankFusion(memory, store))
     assert len(fused.retrieve("leave", ANA).hits) == 3
     store.answers.clear()
     late(lambda: fused.retrieve("leave", ANA))
