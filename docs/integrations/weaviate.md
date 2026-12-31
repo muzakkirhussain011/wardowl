@@ -27,6 +27,10 @@ text, not indexed) and `wardowl_terms`. Scores are cosine similarity, 1 minus We
 distance. For a native `aretrieve`, pass `async_client=` a connected `WeaviateAsyncClient`;
 otherwise async calls run in a thread.
 
+When Weaviate is down, its client retries a search for about a minute before it raises, and has no
+setting for that. Give the retriever a
+[`search_timeout`](../operations.md#when-the-vector-store-stops-answering).
+
 ## Keyword search
 
 `mode="keyword"` searches the `content` property with Weaviate's BM25 instead of the vector, under

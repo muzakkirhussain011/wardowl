@@ -30,6 +30,10 @@ creates the collection if needed and a `vectorSearch` index named `wardowl`, wit
 (cosine similarity by default) and, as filter fields, the permission terms, the write marker and
 `_id`.
 
+Give a client that only searches a limit, `MongoClient(MONGODB_URI, timeoutMS=5000)`, or the
+retriever a [`search_timeout`](../operations.md#when-the-vector-store-stops-answering): by default a search
+took 30 seconds to fail with the server gone, and 60 with one that had stopped answering.
+
 ## Writes become searchable shortly after
 
 Atlas Vector Search indexes a write a moment after MongoDB stores it, not at once. A retrieval made

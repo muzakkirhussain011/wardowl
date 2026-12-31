@@ -144,7 +144,7 @@ The tool is marked read-only, and returns structured results:
   the retrieval's event records `error = "CancelledError"`. None, the default, sets no bound. A
   synchronous store or authorizer call already running in a worker thread cannot be stopped and runs
   on until its own client's timeout, so give the stores and permission services their own timeouts
-  too, as for the [HTTP service](http.md#time-bounds-and-threads).
+  too, and the retriever a `search_timeout`, as for the [HTTP service](http.md#time-bounds-and-threads).
 
 The retriever runs synchronous store and authorizer calls, and the observers, in the event loop's
 default executor, which the server's process owns; the [HTTP service](http.md#time-bounds-and-threads)

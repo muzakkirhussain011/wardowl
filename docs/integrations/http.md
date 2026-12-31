@@ -317,8 +317,11 @@ for as long as it does.
 A synchronous store or authorizer call runs in a worker thread, and a thread cannot be stopped from
 outside. After the timeout the call runs on until its own client gives up, holding its thread, and
 its answer is discarded. Give every store and permission service its own timeouts as well
-([pgvector](pgvector.md#timeouts), [the permission services](../operations.md#resilience-of-remote-permission-services)):
-`retrieval_timeout` answers the caller on time, and theirs free the thread.
+([the stores](../operations.md#when-the-vector-store-stops-answering), [the permission services](../operations.md#resilience-of-remote-permission-services)):
+`retrieval_timeout` answers the caller on time, and theirs free the thread. Also give the retriever a
+`search_timeout` below `retrieval_timeout`. Searches then run in threads of their own, at most 64 at
+once, not in the executor described next. Without it, a few searches whose client never gives up can
+take every thread the application has.
 
 `aretrieve` runs every synchronous call, the store's search and count, the authorizer's filters and
 checks, a reranker, a redactor and `CachingAuthorizer`'s Redis calls, in the event loop's default

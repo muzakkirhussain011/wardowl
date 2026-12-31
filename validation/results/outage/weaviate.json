@@ -1,0 +1,108 @@
+{
+ "dead, client defaults": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message The request to Weaviate failed after 5 retries. Details: <_InactiveRpcError of RPC that terminated with:\n\tstatus = StatusCode.UNAVAILABLE\n\tdeta",
+   "seconds": 63.01
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message The request to Weaviate failed after 5 retries. Details: <_InactiveRpcError of RPC that terminated with:\n\tstatus = StatusCode.UNAVAILABLE\n\tdeta",
+   "seconds": 63.01
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 2,
+  "seconds until it answered again": 60.11,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": false
+  },
+  "pass": false
+ },
+ "silent, client defaults": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message Deadline Exceeded.",
+   "seconds": 30.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message Deadline Exceeded.",
+   "seconds": 30.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.0,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true
+  },
+  "pass": true
+ },
+ "dead, documented limits": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message The request to Weaviate failed after 5 retries. Details: <_InactiveRpcError of RPC that terminated with:\n\tstatus = StatusCode.UNAVAILABLE\n\tdeta",
+   "seconds": 63.01
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message The request to Weaviate failed after 5 retries. Details: <_InactiveRpcError of RPC that terminated with:\n\tstatus = StatusCode.UNAVAILABLE\n\tdeta",
+   "seconds": 63.01
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 2,
+  "seconds until it answered again": 60.11,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": false,
+   "ends within 15 s": false
+  },
+  "pass": false
+ },
+ "silent, documented limits": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message Deadline Exceeded.",
+   "seconds": 5.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "WeaviateQueryError: Query call with protocol GRPC search failed with message Deadline Exceeded.",
+   "seconds": 5.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.01,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 15 s": true
+  },
+  "pass": true
+ }
+}

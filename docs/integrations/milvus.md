@@ -29,6 +29,10 @@ HNSW, cosine), the text (`content`), the metadata (`metadata`, JSON) and the per
 Milvus's similarity, higher is closer) and the HNSW parameters can be changed; pass the same field
 names to `MilvusBackend`.
 
+When Milvus stops answering, its client can hold a search for over a minute, whatever the client's own
+`timeout` is. Give the retriever a
+[`search_timeout`](../operations.md#when-the-vector-store-stops-answering).
+
 ## Tuning
 
 - **`ef`** (default 100) is HNSW's search breadth: higher finds more of the true nearest chunks and

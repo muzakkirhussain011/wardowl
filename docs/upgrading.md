@@ -1,5 +1,5 @@
 ---
-description: How to upgrade wardowl to 3.3 and migrate from earlier releases, including needtoknow 1.x.
+description: How to upgrade wardowl to 3.4 and migrate from earlier releases, including needtoknow 1.x.
 ---
 
 # Upgrading
@@ -7,6 +7,28 @@ description: How to upgrade wardowl to 3.3 and migrate from earlier releases, in
 A major version can change behaviour that code written for the one before relies on; a minor
 version adds features, and can refuse wrong input sooner. This page lists those changes, newest
 first, with what to change. The full list of changes is in the [changelog](changelog.md).
+
+## From 3.3 to 3.4
+
+wardowl 3.4.0 is a minor release. No code needs a change, and nothing needs indexing again. Refresh
+your lockfile if you use one of these extras: `qdrant` now needs qdrant-client 1.19, and `haystack`
+needs haystack-ai 2.24.
+
+```bash
+pip install --upgrade "wardowl==3.4.*"   # with the same extras, e.g. "wardowl[pgvector,redis]==3.4.*"
+```
+
+We recommend one addition. Give each `PermissionedRetriever` a `search_timeout`, in seconds:
+
+```python
+retriever = PermissionedRetriever(backend, authorizer, search_timeout=5)
+```
+
+Without it, a search takes as long as the store's client allows, which for some clients is more than
+five minutes when the server stops answering. Choose a value above your slowest normal search,
+because a search that takes longer raises `SearchError` instead of returning its results. If you
+already handle `SearchError`, there is nothing else to add.
+[Operations](operations.md#when-the-vector-store-stops-answering) has the times we measured for each store.
 
 ## From 3.2 to 3.3
 

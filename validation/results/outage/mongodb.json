@@ -1,0 +1,108 @@
+{
+ "dead, client defaults": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "AutoReconnect: 127.0.0.1:17090: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)",
+   "seconds": 30.05
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "ServerSelectionTimeoutError: 127.0.0.1:17090: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b3684ccc3d",
+   "seconds": 30.05
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.54,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true
+  },
+  "pass": true
+ },
+ "silent, client defaults": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "_OperationCancelled: operation cancelled",
+   "seconds": 60.49
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "ServerSelectionTimeoutError: 127.0.0.1:17090: timed out (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b36850ac3d8136c9dafb72a, topolo",
+   "seconds": 30.01
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.03,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true
+  },
+  "pass": true
+ },
+ "dead, documented limits": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "AutoReconnect: 127.0.0.1:17090: connection closed (configured timeouts: timeoutMS: 5000.0ms, connectTimeoutMS: 20000.0ms)",
+   "seconds": 5.01
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "ServerSelectionTimeoutError: 127.0.0.1:17090: [Errno 111] Connection refused (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 4.999939804999997s, Topology Description: <TopologyDescription ",
+   "seconds": 5.01
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.02,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 15 s": true
+  },
+  "pass": true
+ },
+ "silent, documented limits": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "NetworkTimeout: 127.0.0.1:17090: timed out (configured timeouts: timeoutMS: 5000.0ms, connectTimeoutMS: 20000.0ms)",
+   "seconds": 5.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "NetworkTimeout: 127.0.0.1:17090: timed out (configured timeouts: timeoutMS: 5000.0ms, connectTimeoutMS: 20000.0ms)",
+   "seconds": 5.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "searches until it answered again": 1,
+  "seconds until it answered again": 0.02,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 15 s": true
+  },
+  "pass": true
+ }
+}

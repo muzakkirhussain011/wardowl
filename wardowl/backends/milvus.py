@@ -22,11 +22,11 @@ text, and `MilvusBackend(..., mode="keyword")` searches it under the same permis
 
 from __future__ import annotations
 
-import asyncio
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
+from wardowl._calls import to_thread
 from wardowl.backends._engines import _SEP, TERMS_FIELD, tag, terms
 from wardowl.backends._errors import required
 from wardowl.backends._vectors import document_vectors
@@ -345,10 +345,10 @@ class MilvusBackend:
 
     async def asearch(self, query: str | Query, k: int, filter: Filter | None = None) -> list[Hit]:
         if self.async_client is None:
-            return await asyncio.to_thread(self.search, query, k, filter)
+            return await to_thread(self.search, query, k, filter)
         if k < 1:
             return []
-        request = await asyncio.to_thread(self._request, Query.of(query), k, filter)
+        request = await to_thread(self._request, Query.of(query), k, filter)
         if request is None:
             return []
         return self._hits(await self.async_client.search(**request))

@@ -34,7 +34,6 @@ there (`bm25_terms`), and Qdrant applies the inverse document frequency at searc
 
 from __future__ import annotations
 
-import asyncio
 import json
 import re
 import uuid
@@ -43,6 +42,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence, Set
 from typing import TYPE_CHECKING, Any
 
+from wardowl._calls import to_thread
 from wardowl.backends._errors import required
 from wardowl.backends._ids import canonical_uuid, hashed_uuid
 from wardowl.backends._vectors import document_vectors
@@ -586,10 +586,10 @@ class QdrantBackend:
         self, query: str | Query, k: int, filter: Filter | None = None, *, exact: bool = False
     ) -> list[Hit]:
         if self.async_client is None:
-            return await asyncio.to_thread(self.search, query, k, filter, exact=exact)
+            return await to_thread(self.search, query, k, filter, exact=exact)
         if k < 1:
             return []
-        request = await asyncio.to_thread(self._request, Query.of(query), k, filter, exact)
+        request = await to_thread(self._request, Query.of(query), k, filter, exact)
         if request is None:
             return []
         limit = k
@@ -627,7 +627,7 @@ class QdrantBackend:
 
     async def acount(self, filter: Filter, limit: int) -> int | None:
         if self.async_client is None:
-            return await asyncio.to_thread(self.count, filter, limit)
+            return await to_thread(self.count, filter, limit)
         if self.mode == "keyword":
             return None
         count_filter = _filter(filter, self.metadata_key)

@@ -2,10 +2,12 @@
 
 Do permissions still hold when they change under load, when the database is killed, and when a
 permission service hangs? The unit tests cannot answer that, so these runs do, against real servers.
-**The pass criteria were written down before each run and not changed afterwards. Two of them failed.**
+**The pass criteria were written down before each run, and none was loosened afterwards. Failures are
+marked in bold below.**
 
-Run on 2026-12-29 and 30 on machines with 4 virtual CPUs, on wardowl's code just after 3.3.1. The
-Redis and Qdrant runs already had the fix to Redis's `create_index` that 3.3.2 released. The
+Run from 2026-12-29 to 31 on machines with 4 virtual CPUs. The runs on PostgreSQL and the permission
+services used wardowl's code just after 3.3.1, those on Redis and Qdrant had the fix to Redis's `create_index`
+that 3.3.2 released, and the later ones used the code after 3.3.2. The
 [scripts, criteria and raw results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation)
 are in the repository. The project ran these tests itself; nobody outside it has repeated them yet.
 
@@ -15,10 +17,12 @@ are in the repository. The project ran these tests itself; nobody outside it has
 
 | Question | Result |
 |---|---|
-| Do permissions hold while they change under load and the server is killed? | **Yes** on PostgreSQL with pgvector, Redis and Qdrant: 24.3 million returned chunks checked, no leak. The only error was `SearchError`, and the permissions stored at the end were the last ones written |
-| Does `invalidate()` hold under load? | **Yes** on all three: 2.7 million returned chunks checked, none from an older answer |
+| Do permissions hold while they change under load and the server is killed? | **Yes** on PostgreSQL with pgvector, Redis, Qdrant, Elasticsearch, OpenSearch and Weaviate: 32.0 million returned chunks checked, no leak. The only error was `SearchError`, and the permissions stored at the end were the last ones written |
+| Does `invalidate()` hold under load? | **Yes** on all six: 4.0 million returned chunks checked, none from an older answer |
 | Would these tests notice a leak? | **Yes.** On every store, two retrievers broken on purpose were caught |
-| Does memory grow, or the number of threads or connections? | **No** on PostgreSQL and Redis. **Failed on Qdrant:** its connections moved between 5 and 13 instead of staying constant. They did not keep growing, and memory grew by 0.3% |
+| Does memory grow, or the number of threads or connections? | **No** on PostgreSQL, Redis, Elasticsearch and Weaviate. **Failed on Qdrant and OpenSearch:** their connections moved between 5 and 13, and between 12 and 13, instead of staying constant. They did not keep growing. Memory grew by at most 0.3% |
+| When a store dies or stops answering, does every search fail closed, and how soon? | **Yes** on ten stores: no search returned anything. **"How soon" failed on four**, even with the limits we recommend for each client. A search waited 70 seconds on Milvus, and more than 5 minutes on PostgreSQL and the Chroma server, once they stopped answering. It waited 63 seconds on a Weaviate that was down, and Weaviate's client needed another minute to recover ([all times](operations.md#when-the-vector-store-stops-answering)) |
+| Does `search_timeout` bound the wait on every store? | **Yes** on all ten, as released in wardowl 3.4. With `search_timeout=2`, 100 searches from 50 threads and then 100 at once on one event loop all ended within 2.5 seconds. **An earlier version failed on nine:** its late searches held the event loop's threads, and the last of the 100 took 4 seconds |
 | Do OpenFGA and SpiceDB keep permissions right while groups change, and when the service hangs or dies? | **Yes** for OpenFGA. **Failed for SpiceDB on 3.3.1:** a cache created just after a revocation kept the old answer ([advisory](https://github.com/muzakkirhussain011/wardowl/security/advisories/GHSA-xcrj-85h2-xwrp)). Fixed in 3.3.2 and in five older lines, and the same test then passes |
 | Do the tests notice small faults planted in the security code? | 810 of 978 at first (82.8%), 899 (91.9%) with the tests added since. The other 79 were read one by one, and none changes anything a caller could rely on |
 | Do the oldest client versions the extras allow work? | **Failed** for Qdrant's client and for Haystack. Both minimum versions were raised, and CI now tests the oldest versions |
@@ -39,11 +43,16 @@ At 95% the queue keeps growing. Plan for less than 80% of the peak you measure o
 
 ## What this does not show
 
-- **Other stores under load.** Only pgvector, Redis and Qdrant had these long runs. The others are
-  tested against real servers in CI, but not for hours under change and failure.
+- **Other stores under load.** Only the six named above had these long runs. The others are tested
+  against real servers in CI, but not for hours under change and failure.
+- **Many permission changes on Elasticsearch and OpenSearch.** Those runs held only about 2,800 and
+  1,900 changes, against 41,000 to 293,000 on the other stores. Each write there waits for the index to
+  refresh by default, which is probably why.
+- **Failing disks, or a network that drops packets.** The servers were killed, or put behind a proxy
+  that stopped answering.
 - **Your recall or latency.** The vectors were synthetic, and one machine ran the database, wardowl and
-  the load. [Benchmarks](benchmarks.md) measures a real corpus. After the run, Redis found 97.9% of the
-  true top 10 and Qdrant, at its default settings, 47.6%. Qdrant gives the same recall without wardowl.
+  the load. [Benchmarks](benchmarks.md) measures a real corpus. After the run, OpenSearch and Weaviate found 100% of
+  the true top 10, Redis 97.9%, Elasticsearch 75.1% and Qdrant, at its default settings, 47.6%. Qdrant gives the same recall without wardowl.
   These vectors are unusually hard: on 200,000 real passages, Qdrant's defaults found at least 96.9%.
 - **An outside view.** No independent security audit has been carried out. See
   [For security reviewers](review.md).
