@@ -358,12 +358,14 @@ def crowd(search: Callable[[], list[str]], asearch: Callable, cap: float) -> dic
         await asyncio.wait_for(asyncio.to_thread(int), 30)
         return answers, now() - began
 
-    began = now()
+    known, began = set(threading.enumerate()), now()
     answers, other = asyncio.new_event_loop().run_until_complete(together())
+    more = sum(t.name == "wardowl-search" and t not in known for t in threading.enumerate())
     return {
         "slowest from 50 threads": max(d.get("seconds", 1e9) for d in done),
         "all 100 from one event loop": round(now() - began, 2),
         "searches still running in threads": most,
+        "and of the event loop's 100": more,
         "other work waited for a thread": round(other, 3),
         "returned something": sum("ids" in d for d in done) + sum(isinstance(a, list) for a in answers),
     }
@@ -430,6 +432,7 @@ def outage(
         r["checks"]["nothing returned to the crowd"] = c["returned something"] == 0
         # The 50 callers may all start before the first is late; after that 32 are the most, and one trial.
         r["checks"]["late searches do not pile up"] = c["searches still running in threads"] <= 50 + 33
+        r["checks"]["nor those of an event loop"] = c["and of the event loop's 100"] <= 64
         r["checks"]["other work still finds a thread"] = c["other work waited for a thread"] < 1
     threading.Thread(target=close, daemon=True).start()  # some clients wait for their own open calls
     return r

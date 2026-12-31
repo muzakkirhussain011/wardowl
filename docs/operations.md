@@ -359,6 +359,56 @@ client's error with the response it got). The one exception is `InvalidQuery`, w
 itself cannot be searched, such as a vector of the wrong length, and is raised as it is. Catch
 `SearchError` where you caught your store client's exceptions, and read `__cause__` for the details.
 
+## When the vector store stops answering
+
+A store that is down, or that accepts a connection and never answers, returns nothing: the
+retriever raises `SearchError`. How long the caller waits for that error is up to the store's
+client, and some wait for minutes or for ever. Set a bound of your own:
+
+```python
+retriever = PermissionedRetriever(backend, authorizer, search_timeout=5)
+```
+
+`search_timeout` (seconds; None, the default, sets no bound) bounds each search and each count, for
+`retrieve` and `aretrieve`, on every backend, whatever its client does. For a
+[hybrid](hybrid.md) retriever it bounds the searches of all its backends together. It includes the time the
+backend's `embed` takes for the query. A search that takes longer raises `SearchError` caused by
+`TimeoutError`, and what it finds later is discarded. Choose it well above your slowest healthy
+search.
+
+Python cannot stop a thread, so a synchronous search that is late runs on in the background until its
+client gives up. These do not pile up: while 32 are still running, wardowl refuses further searches
+at once, with the same error, except for one every 30 seconds that tries the store again. In async
+code, synchronous searches run in threads of their own instead of the event loop's, at most 64 at once
+for each retriever, so a hung store does not hold up permission checks or the rest of your application. A
+backend with an async client needs no threads for its searches.
+
+Set the client's own limits too. They end the call, where `search_timeout` only ends the wait. We
+measured how long one search takes to fail, against real servers behind a proxy that plays the
+outage ([validation](validation.md)):
+
+| Store | Server gone, client defaults | Server silent, client defaults | Limit to set on the client |
+|---|---|---|---|
+| PostgreSQL | At once | Over 5 min | [Several](integrations/pgvector.md#timeouts); none ends a call that a silent peer accepted |
+| Elasticsearch | At once | Over 5 min | `Elasticsearch(url, request_timeout=5)` |
+| OpenSearch | At once | 10 s | `OpenSearch(hosts=[url], timeout=5)` |
+| Qdrant | At once | 5 s | `QdrantClient(url=url, timeout=5)` |
+| Redis | At once | 5 s | `socket_connect_timeout=2, socket_timeout=5` |
+| Weaviate | 63 s | 30 s | `Timeout(query=5)` for a silent server; its retries when the server is gone have no setting |
+| Milvus | At once | 70 s, then 30 s | None: `MilvusClient(timeout=5)` made no difference |
+| MongoDB | @MONGODEAD@ | @MONGOSILENT@ | `MongoClient(uri, timeoutMS=5000)` |
+| Chroma server | At once | Over 5 min | None: its HTTP client has no timeout |
+| Cassandra | At once | 10 s | `ExecutionProfile(request_timeout=5)` |
+
+"Over 5 min" means the search was still waiting when we stopped measuring. "At once" is under 0.1 s here,
+with the server's machine still up to refuse the connection. If the
+network drops the packets instead, connecting takes until the client's connect timeout. On every
+store the same retriever found the same documents again once the server was back, within 4 seconds on all but
+Weaviate, whose client took about a minute at its defaults and 11 seconds with `search_timeout=2`.
+
+`search_timeout` covers searches, not writes. `set_metadata` and `delete` wait as long as the
+client does, so run the calls that revoke access where a slow one is noticed.
+
 ## Subjects in very many groups
 
 In large organisations one user can belong to thousands of directory groups. With

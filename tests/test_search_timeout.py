@@ -103,9 +103,7 @@ def test_an_async_search_that_is_late_raises_and_leaves_the_loops_own_threads_fr
         with pytest.raises(SearchError) as caught:
             await bounded.aretrieve("leave", ANA)
         assert isinstance(caught.value.__cause__, TimeoutError)
-        # The late call runs on in a thread of its own; an async one has been cancelled. Either way
-        # the loop's executor, here with a single thread, is free again.
-        await asyncio.wait_for(asyncio.to_thread(int), 5)
+        # The late call runs on in a thread of its own; an async one has been cancelled.
         assert len(bounded._calls._late) == (0 if kind is AsyncStore else 1)
         store.answers.set()
         assert len((await bounded.aretrieve("leave", ANA)).hits) == 3
@@ -212,8 +210,116 @@ def test_the_stores_own_errors_are_passed_on():
     assert not calls._late and not calls._running
 
 
-def test_a_caller_that_goes_away_is_told_so_and_its_call_is_still_bounded(store):
+@pytest.mark.parametrize("kind", [Store, ThreadedStore])
+def test_searches_do_not_hold_the_threads_that_permission_checks_need(kind):
+    """With one executor thread, a search that held it would make the next check wait for the whole bound."""
+    store = kind()
     bounded = retriever(store, 0.5)
+
+    async def scenario() -> float:
+        asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(1))
+        started = time.monotonic()
+        found = await asyncio.gather(*(bounded.aretrieve("leave", ANA) for _ in range(20)), return_exceptions=True)
+        assert all(isinstance(e, SearchError) for e in found)
+        return time.monotonic() - started
+
+    store.answers.clear()
+    try:
+        assert asyncio.run(scenario()) < 0.95
+        assert store.called == 20
+    finally:
+        store.answers.set()
+
+
+def test_async_searches_run_at_most_so_many_at_once_and_the_rest_wait(monkeypatch):
+    monkeypatch.setattr(calls_module, "MOST_AT_ONCE", 2)
+    lock, now_running, most = threading.Lock(), [0], [0]
+
+    def search(i: int) -> int:
+        with lock:
+            now_running[0] += 1
+            most[0] = max(most[0], now_running[0])
+        time.sleep(0.01)
+        with lock:
+            now_running[0] -= 1
+        return i
+
+    calls = Calls(10)
+
+    async def one(i: int) -> int:
+        async with calls.bound():
+            return await to_thread(search, i)
+
+    async def scenario() -> list[int]:
+        return await asyncio.gather(*(one(i) for i in range(12)))
+
+    assert asyncio.run(scenario()) == list(range(12))
+    assert most[0] == 2
+    assert not calls._running and not calls._pooled and not calls._waiting
+
+
+def test_a_search_whose_time_ran_out_while_it_waited_never_starts(monkeypatch):
+    monkeypatch.setattr(calls_module, "MOST_AT_ONCE", 2)
+    store = Store()
+    bounded = retriever(store, 0.3)
+    store.answers.clear()
+
+    async def scenario() -> list:
+        async def later():
+            await asyncio.sleep(0.1)  # still waiting when the first two are late, which keep their places
+            return await bounded.aretrieve("leave", ANA)
+
+        first = [bounded.aretrieve("leave", ANA) for _ in range(5)]
+        return await asyncio.gather(*first, later(), return_exceptions=True)
+
+    try:
+        found = asyncio.run(scenario())
+        assert all(isinstance(e, SearchError) for e in found)
+        assert len(bounded._calls._running) == 2
+    finally:
+        store.answers.set()
+    until = time.monotonic() + 5
+    while bounded._calls._running and time.monotonic() < until:
+        time.sleep(0.01)
+    assert store.called == 2
+    assert not bounded._calls._pooled and not bounded._calls._waiting
+
+
+def test_late_calls_give_their_places_back_once_the_store_answers_again(monkeypatch):
+    monkeypatch.setattr(calls_module, "MOST_AT_ONCE", 1)
+    monkeypatch.setattr(calls_module, "MOST_LATE", 1)
+    now, answers = [0.0], threading.Event()
+    calls = Calls(5, clock=lambda: now[0])
+    stuck = calls._start(lambda: answers.wait(30), pooled=True)
+    calls._leave(stuck)
+    with pytest.raises(TimeoutError, match="not called"):
+        calls._start(int, pooled=True)
+    now[0] = RETRY_AFTER
+    assert calls._start(int, pooled=True).result(5) == 0  # the trial needs no place
+    assert calls._start(int, pooled=True).result(5) == 0
+    assert not calls._late and not calls._pooled and calls._running == {stuck}
+    answers.set()
+
+
+def test_calls_that_wait_are_refused_once_too_many_are_late(monkeypatch):
+    monkeypatch.setattr(calls_module, "MOST_AT_ONCE", 1)
+    monkeypatch.setattr(calls_module, "MOST_LATE", 1)
+    calls, answers = Calls(5), threading.Event()
+    running = calls._start(lambda: answers.wait(30), pooled=True)
+    waiting = calls._start(int, pooled=True)
+    cancelled = calls._start(int, pooled=True)
+    assert cancelled.cancel()
+    calls._leave(running)
+    with pytest.raises(TimeoutError, match="not called: 1 earlier calls"):
+        waiting.result(5)
+    assert not calls._waiting
+    answers.set()
+
+
+@pytest.mark.parametrize("kind", [Store, ThreadedStore])
+def test_a_caller_that_goes_away_is_told_so_and_leaves_its_call_behind(kind):
+    store = kind()
+    bounded = retriever(store, 20)
     store.answers.clear()
 
     async def scenario() -> None:
@@ -224,8 +330,9 @@ def test_a_caller_that_goes_away_is_told_so_and_its_call_is_still_bounded(store)
         with pytest.raises(asyncio.CancelledError):  # the caller's own cancellation, not a TimeoutError
             await task
 
-    asyncio.run(scenario())  # returns once the executor's thread is free
+    asyncio.run(scenario())
     assert len(bounded._calls._late) == 1
+    store.answers.set()
 
     class Interrupted:
         def result(self, timeout):
@@ -233,7 +340,7 @@ def test_a_caller_that_goes_away_is_told_so_and_its_call_is_still_bounded(store)
 
     left = []
     calls = Calls(1)
-    calls._start = lambda call: Interrupted()
+    calls._start = lambda call, pooled=False: Interrupted()
     calls._leave = left.append
     with pytest.raises(KeyboardInterrupt):
         calls.run(lambda: None)
@@ -253,6 +360,14 @@ def test_no_thread_to_give_is_an_error_and_not_a_late_call(monkeypatch):
     with pytest.raises(RuntimeError, match="can't start new thread"):
         calls.run(lambda: None)
     assert not calls._running and not calls._late
+
+    monkeypatch.setattr(calls_module, "MOST_AT_ONCE", 0)
+    waiting = calls._start(int, pooled=True)
+    monkeypatch.setattr(calls_module, "MOST_AT_ONCE", 1)
+    calls._next()  # as when another call ends
+    with pytest.raises(RuntimeError, match="can't start new thread"):
+        waiting.result(5)
+    assert not calls._running and not calls._pooled
 
 
 def test_a_bounded_call_sees_the_callers_context():

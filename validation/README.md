@@ -23,8 +23,11 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
 keep their data in memory and hold 2,000 documents; V8 was added after V1 to V7 had started, before any result was seen; V9 on 2026-12-30, after the results of V1
-to V8 and before its own; V10 on 2026-12-30, after the results of V9 and before its own; V11 on 2026-12-31, before its first run. V12 on the same day, with the setting it tests, before any result of V11 or its own was seen. Its first run passed on nine stores, but by the time the event loop's 100 searches
-began, wardowl was already refusing them because of the threads' late ones; they were repeated with a retriever of their own (`results/search_timeout`). Reading the clients' code
+to V8 and before its own; V10 on 2026-12-30, after the results of V9 and before its own; V11 on 2026-12-31, before its first run. V12 on the same day, with the setting it tests, before any result of V11 or its own was seen. Its first run passed on nine stores
+(`results/search_timeout_first_run`), but by the time the event loop's 100 searches began, wardowl was already refusing them because of the threads' late ones.
+The second run gave them a retriever of their own and **failed on all nine** (`results/search_timeout_second_run`): late searches held the event loop's few worker
+threads, so the last of the 100 ended after 4 seconds, not 2. wardowl was changed to run them in threads of its own, 64 at most, before any release had the setting. The
+third run (`results/search_timeout`) keeps every criterion and adds one, set before it began: the event loop's 100 leave at most 64 searches running. Reading the clients' code
 had already shown that Chroma's and Milvus's would probably fail it. A proxy plays the outage, so what a failing disk or a network that drops packets does is
 not covered.
 
