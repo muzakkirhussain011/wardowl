@@ -16,7 +16,9 @@ Two things follow from leaving calls behind, and both are handled here:
   time, late ones included. The rest wait for one of those to end, and the wait counts against their
   bound.
 
-The threads are daemons: one that never ends does not keep the process from exiting.
+The threads are daemons: one that never ends does not keep the process from exiting. One that has
+finished its call waits `IDLE_FOR` seconds for the next, because starting a thread takes longer than
+some searches, and because clients may keep a connection for each thread.
 """
 
 from __future__ import annotations
@@ -24,15 +26,18 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import functools
+import os
 import threading
 import time
+import weakref
 from collections import deque
 from collections.abc import AsyncIterator, Callable
 from concurrent.futures import Future
 from contextlib import asynccontextmanager
-from typing import Any, ParamSpec, TypeVar
+from queue import Empty, SimpleQueue
+from typing import Any, ParamSpec, TypeAlias, TypeVar
 
-__all__ = ["MOST_AT_ONCE", "MOST_LATE", "RETRY_AFTER", "Calls", "to_thread"]
+__all__ = ["IDLE_FOR", "MOST_AT_ONCE", "MOST_LATE", "RETRY_AFTER", "Calls", "to_thread"]
 
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
@@ -40,6 +45,10 @@ _T = TypeVar("_T")
 MOST_LATE = 32
 MOST_AT_ONCE = 64
 RETRY_AFTER = 30.0
+IDLE_FOR = 10.0
+
+_Inbox: TypeAlias = "SimpleQueue[Callable[[Any], None]]"  # where a thread is given its next call
+_everyone: weakref.WeakSet[Calls] = weakref.WeakSet()
 
 
 class Calls:
@@ -48,27 +57,32 @@ class Calls:
     def __init__(self, seconds: float, *, clock: Callable[[], float] = time.monotonic) -> None:
         self.seconds = seconds
         self._clock = clock
+        self._reset()
+        _everyone.add(self)
+
+    def _reset(self) -> None:
         self._lock = threading.Lock()
+        self._idle: list[_Inbox] = []  # of the threads without a call, the last to finish at the end
         self._running: set[Future[Any]] = set()
         self._late: set[Future[Any]] = set()  # those of them that nobody waits for, and that still count
         self._retry_at = 0.0
         # For asynchronous callers, who have no thread of their own to be limited by:
         self._pooled: set[Future[Any]] = set()  # those of the running ones that hold a place
-        self._waiting: deque[tuple[Future[Any], Callable[[], None]]] = deque()
+        self._waiting: deque[tuple[Future[Any], Callable[[_Inbox], None]]] = deque()
 
     def _start(self, call: Callable[[], _T], *, pooled: bool = False) -> Future[_T]:
         future: Future[_T] = Future()
         context = contextvars.copy_context()  # as asyncio.to_thread does, so traces keep their parent
         trial = False
 
-        def run() -> None:
+        def run(inbox: _Inbox) -> None:
             try:
                 value = context.run(call)
             except BaseException as exc:
-                self._ended(future, answered=False)
+                self._ended(future, inbox, answered=False)
                 future.set_exception(exc)
             else:
-                self._ended(future, answered=trial)
+                self._ended(future, inbox, answered=trial)
                 future.set_result(value)
 
         with self._lock:
@@ -84,11 +98,30 @@ class Calls:
             self._launch(future, run, pooled)
         return future
 
-    def _launch(self, future: Future[Any], run: Callable[[], None], pooled: bool) -> None:
-        threading.Thread(target=run, name="wardowl-search", daemon=True).start()  # raises if there is none to give
+    def _launch(self, future: Future[Any], run: Callable[[_Inbox], None], pooled: bool) -> None:
+        if self._idle:
+            self._idle.pop().put(run)
+        else:
+            inbox: _Inbox = SimpleQueue()
+            inbox.put(run)
+            # Raises if there is no thread to give:
+            threading.Thread(target=self._work, args=(inbox,), name="wardowl-search", daemon=True).start()
         self._running.add(future)  # under the lock, which `run` takes before it ends
         if pooled:
             self._pooled.add(future)
+
+    def _work(self, inbox: _Inbox) -> None:
+        while True:
+            try:
+                run = inbox.get(timeout=IDLE_FOR)
+            except Empty:
+                with self._lock:
+                    if inbox in self._idle:
+                        self._idle.remove(inbox)
+                        return
+                continue  # it was given a call just now
+            run(inbox)
+            del run  # and with it the call, its answer and the caller's context
 
     def _next(self) -> None:
         """Start calls that wait, if there is room now, or refuse them all if too many are late."""
@@ -107,8 +140,9 @@ class Calls:
     def _refusal(self) -> TimeoutError:
         return TimeoutError(f"not called: {len(self._late)} earlier calls to the store are still running")
 
-    def _ended(self, future: Future[Any], *, answered: bool) -> None:
+    def _ended(self, future: Future[Any], inbox: _Inbox, *, answered: bool) -> None:
         with self._lock:
+            self._idle.append(inbox)  # from here on it may be given another call, and gets to it next
             self._running.discard(future)
             self._pooled.discard(future)
             if future in self._late:
@@ -159,6 +193,16 @@ class Calls:
 
 
 _bounded: contextvars.ContextVar[Calls | None] = contextvars.ContextVar("wardowl_bounded", default=None)
+
+
+def _after_fork() -> None:
+    """A forked process has none of its parent's threads, and no use for its locks."""
+    for calls in list(_everyone):
+        calls._reset()
+
+
+if hasattr(os, "register_at_fork"):  # not on Windows, which has no fork
+    os.register_at_fork(after_in_child=_after_fork)
 
 
 async def to_thread(call: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> _T:
