@@ -17,8 +17,14 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V8 | Do OpenFGA and SpiceDB, as real servers, keep permissions right while group memberships change under load, and when the server hangs or dies? | `services.py` | No leak, allowing only the staleness the authorizer declares (none for OpenFGA with higher consistency and for fully consistent SpiceDB); no error while the server is healthy or after it recovers; only `AuthorizationError` while it hangs; no answer at all once it is dead |
 | V9 | Do V1 to V4 hold on Qdrant and Redis too, when the server is killed again and again? | `soak_stores.py` | As V1 to V4: no leak, only `SearchError`, the stored permissions equal the last ones written, the controls are caught, no growth. Their backends have no revisions, so refusing an older write is not tested. Recall afterwards is reported, no threshold |
 | V10 | Do V1 to V4 hold on Elasticsearch, OpenSearch and Weaviate too? | `soak_stores.py` | As V9, with nothing changed: each store at the settings wardowl's `create_index` or `create_collection` gives it, and the server killed about every two minutes |
+| V11 | When a store dies or stops answering, does every search fail closed, how soon, and does the application recover by itself? | `outage.py` | During the outage no search returns anything, and `retrieve` raises only `SearchError`; an `aretrieve` its caller bounds with 2 seconds ends within 3; once the store answers again, the same client returns the same hits within 60 seconds. With the limits the documentation recommends, 5 seconds each, a search ends within 15. With each client's own defaults the time is reported, no threshold. A store whose client offers no limit fails that criterion |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
 keep their data in memory and hold 2,000 documents; V8 was added after V1 to V7 had started, before any result was seen; V9 on 2026-12-30, after the results of V1
-to V8 and before its own; V10 on 2026-12-30, after the results of V9 and before its own.
+to V8 and before its own; V10 on 2026-12-30, after the results of V9 and before its own; V11 on 2026-12-31, before its first run. Reading the clients' code
+had already shown that Chroma's and Milvus's would probably fail it. A proxy plays the outage, so what a failing disk or a network that drops packets does is
+not covered.
+
+The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
+those five result files. They were refused all the same, and no verdict depends on the name.

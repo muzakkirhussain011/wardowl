@@ -48,7 +48,7 @@ class InOrder:
 
     def _check(self, doc: str, revision: int) -> None:
         if revision < self.last.get(doc, 0):
-            raise StaleRevision("older than the last write")
+            raise StaleRevision([doc], revision)
         self.last[doc] = revision
 
     def add(self, docs, vectors, revision) -> None:
