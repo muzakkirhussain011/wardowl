@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+import warnings
 
 import pytest
 from helpers import long_value_outcomes
@@ -96,6 +97,17 @@ def test_the_label_list_index_gives_the_same_answers(db):
     before = [h.id for h in backend.search("leave", 60, f)]
     create_indexes(table)
     assert [h.id for h in backend.search("leave", 60, f)] == before and before
+
+
+def test_create_indexes_builds_every_index_and_calls_nothing_deprecated(db):
+    table = _new_table(db)
+    LanceDBBackend(table, EMBED).add([Document("d", "the leave policy", {"allowed_groups": ["*"]})])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        create_indexes(table, content_field="content")
+        create_indexes(table, content_field="content")  # again, over the existing ones
+    built = {column: index.index_type for index in table.list_indices() for column in index.columns}
+    assert built == {TERMS_FIELD: "LabelList", "id": "BTree", KEY_FIELD: "BTree", "content": "FTS"}
 
 
 @pytest.mark.parametrize("indexed", [False, True])

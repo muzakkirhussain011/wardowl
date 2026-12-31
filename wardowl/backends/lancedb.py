@@ -123,11 +123,13 @@ def create_indexes(table: Any, *, content_field: str | None = None) -> None:
     that `mode="keyword"` searches, keeping every word: no stop words are removed. Rows added later
     are found by a scan until `table.optimize()` adds them to the index.
     """
-    table.create_scalar_index(TERMS_FIELD, index_type="LABEL_LIST", replace=True)
-    table.create_scalar_index("id", replace=True)
-    table.create_scalar_index(KEY_FIELD, replace=True)
+    from lancedb.index import FTS, BTree, LabelList
+
+    table.create_index(TERMS_FIELD, config=LabelList(), replace=True)
+    table.create_index("id", config=BTree(), replace=True)
+    table.create_index(KEY_FIELD, config=BTree(), replace=True)
     if content_field:
-        table.create_fts_index(content_field, replace=True, remove_stop_words=False)
+        table.create_index(content_field, config=FTS(remove_stop_words=False), replace=True)
 
 
 class LanceDBBackend:
