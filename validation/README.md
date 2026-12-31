@@ -45,6 +45,8 @@ The code before it, as first merged for 3.4.0, **failed on PostgreSQL** (`result
 As expected, Qdrant and OpenSearch missed the criterion on connections. Qdrant missed the one on threads as well: two of the 8 callers ended when a search
 raised `SearchError` on a running server, caused by `Bad file descriptor`. `qdrant_connections.py` was written then, to find out why
 (`results/qdrant_connections.jsonl`, each arm 10 minutes): Qdrant's client does the same without wardowl, since it does not reuse connections to `localhost`.
+V15 was added on 2026-12-31, before its first run, when Dependabot could not move the lock to httpx 0.29, which `wardowl[pinecone]` already installs.
+It passed on the code of 3.4.0 (`results/newest-clients-2026-12-31.txt`).
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.

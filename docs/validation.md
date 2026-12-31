@@ -31,6 +31,7 @@ are in the repository. The project ran these tests itself; nobody outside it has
 | Do OpenFGA and SpiceDB keep permissions right while groups change, and when the service hangs or dies? | **Yes** for OpenFGA. **Failed for SpiceDB on 3.3.1:** a cache created just after a revocation kept the old answer ([advisory](https://github.com/muzakkirhussain011/wardowl/security/advisories/GHSA-xcrj-85h2-xwrp)). Fixed in 3.3.2 and in five older lines, and the same test then passes |
 | Do the tests notice small faults planted in the security code? | 810 of 978 at first (82.8%), 899 (91.9%) with the tests added since. The other 79 were read one by one, and none changes anything a caller could rely on |
 | Do the oldest client versions the extras allow work? | **Failed** for Qdrant's client and for Haystack. Both minimum versions were raised, and CI now tests the oldest versions |
+| Do the newest client versions work, which `pip install` gives you today? | **Yes** for all 22 extras on 2026-12-31, each installed alone. CI repeats this every week. Tests that need a running server ran only for PostgreSQL |
 
 ## Cost
 
