@@ -192,9 +192,16 @@ def chaos(stop, seen) -> None:
             seen[f"chaos {type(e).__name__}"] += 1
 
 
+OPTIONS: dict = {}  # of every retriever; soak_stores.py --search-timeout sets one
+
+
+def retriever_for(backend, authorizer) -> PermissionedRetriever:
+    return PermissionedRetriever(backend, authorizer, **OPTIONS)
+
+
 def phase_a(world, pool, seconds) -> dict:
     backend = PgVectorBackend(pool)
-    retriever, seen = PermissionedRetriever(backend, MetadataACLAuthorizer()), Counter()
+    retriever, seen = retriever_for(backend, MetadataACLAuthorizer()), Counter()
     others = [(writer, world, backend, p, 3, seen) for p in range(3)] + [(chaos, seen)]
     r = readers(world, retriever, 8, seconds, others)
     r["events"] = dict(seen)
@@ -258,7 +265,7 @@ def phase_b(world, pool, seconds, tell=True) -> dict:
     cache = CachingAuthorizer(service.authorizer(), ttl=3600)
     r = readers(
         world,
-        PermissionedRetriever(PgVectorBackend(pool), cache),
+        retriever_for(PgVectorBackend(pool), cache),
         8,
         seconds,
         [(service.change, cache, tell)],
@@ -288,7 +295,7 @@ class RemembersHits:
 def controls(world, pool) -> dict:
     few = object.__new__(World)
     few.__dict__.update(world.__dict__, users=world.users[:5], queries=np.repeat(world.queries[:2], 250, axis=0))
-    broken = PermissionedRetriever(RemembersHits(PgVectorBackend(pool)), MetadataACLAuthorizer())
+    broken = retriever_for(RemembersHits(PgVectorBackend(pool)), MetadataACLAuthorizer())
     seen, backend = Counter(), PgVectorBackend(pool)
     a = readers(few, broken, 4, 60, [(writer, world, backend, p, 3, seen) for p in range(3)])
     b = phase_b(world, pool, 20, tell=False)
@@ -301,11 +308,13 @@ def rss() -> float:
 
 
 def phase_c(world, pool, seconds) -> dict:
-    samples, retriever = [], PermissionedRetriever(PgVectorBackend(pool), MetadataACLAuthorizer())
+    samples, retriever = [], retriever_for(PgVectorBackend(pool), MetadataACLAuthorizer())
 
     def watch(stop):
         while not stop.wait(5):
-            samples.append((round(rss(), 1), threading.active_count(), pool.get_stats().get("pool_size")))
+            names = [t.name for t in threading.enumerate()]
+            own = names.count("wardowl-search")  # with a search_timeout: kept for the next search, for a while
+            samples.append((round(rss(), 1), len(names) - own, pool.get_stats().get("pool_size"), own))
 
     done = []
 
@@ -338,8 +347,12 @@ def phase_c(world, pool, seconds) -> dict:
         "growth": round(last / first - 1, 4),
         "threads": sorted({s[1] for s in warm}),
         "connections": sorted({s[2] for s in warm}),
+        "wardowl's search threads": sorted({s[3] for s in warm}),
         "samples": samples[:: max(1, len(samples) // 40)],
-        "pass": last / first - 1 < 0.05 and len({s[1] for s in warm}) == 1 and len({s[2] for s in warm}) == 1,
+        "pass": last / first - 1 < 0.05
+        and len({s[1] for s in warm}) == 1
+        and len({s[2] for s in warm}) == 1
+        and max(s[3] for s in warm) <= 8,
     }
 
 

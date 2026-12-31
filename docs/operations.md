@@ -12,6 +12,7 @@ retriever = PermissionedRetriever(
     CachingAuthorizer(authorizer, ttl=30),
     observers=[JsonLinesAudit(audit_file), OpenTelemetryObserver(), OpenTelemetryMetrics()],
     audit_key=audit_key,  # at least 16 random bytes from your secret store; enables query fingerprints
+    search_timeout=5,  # seconds; some stores' clients wait for minutes on a server that is down
 )
 ```
 
@@ -381,11 +382,13 @@ client gives up. These do not pile up: while 32 are still running, wardowl refus
 at once, with the same error, except for one every 30 seconds that tries the store again. In async
 code, synchronous searches run in threads of their own instead of the event loop's, at most 64 at once
 for each retriever, so a hung store does not hold up permission checks or the rest of your application. A
-backend with an async client needs no threads for its searches.
+backend with an async client needs no threads for its searches: a late one is cancelled. psycopg then
+waits for the server for up to 10 seconds more. Your caller does not, and such a search counts among the
+32 while it lasts.
 
-A search that is in time takes 0.05 to 0.25 ms longer with a `search_timeout`, measured one search at
+A search that is in time takes 0.05 to 0.2 ms longer with a `search_timeout`, measured one search at
 a time. Under load on 4 CPUs, one process still made over 2,000 synchronous searches a second, about half
-of what it made without one
+of what it made without one, and with an async client at most a fifth fewer than without
 ([script and results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation)). If a single
 process needs more than that, use a backend with an async client, or run more processes.
 
@@ -411,7 +414,8 @@ with the server's machine still up to refuse the connection. If the
 network drops the packets instead, connecting takes until the client's connect timeout. On every
 store the same retriever found the same documents again once the server was back. With the clients' own
 limits that took about 2 seconds at most, but a minute on Weaviate, whose client reconnects slowly. With
-`search_timeout=2` and 200 searches made during the outage, it took 11 seconds at most.
+`search_timeout=2` and 200 searches made during the outage, it took 11 seconds at most, and with the
+stores' async clients about 3.
 
 `search_timeout` covers searches, not writes. `set_metadata` and `delete` wait as long as the
 client does, so run the calls that revoke access where a slow one is noticed.

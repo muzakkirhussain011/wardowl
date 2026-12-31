@@ -4,29 +4,29 @@
   "store takes ms": 0.0,
   "at once": 1,
   "without": {
-   "median ms": 0.066,
-   "p99 ms": 0.123,
-   "searches/s": 14279
-  },
-  "search_timeout=5": {
-   "median ms": 0.116,
-   "p99 ms": 0.299,
-   "searches/s": 7299
-  }
- },
- {
-  "mode": "sync",
-  "store takes ms": 0.0,
-  "at once": 16,
-  "without": {
    "median ms": 0.068,
-   "p99 ms": 4.729,
-   "searches/s": 13080
+   "p99 ms": 0.099,
+   "searches/s": 14040
   },
   "search_timeout=5": {
-   "median ms": 5.585,
-   "p99 ms": 7.042,
-   "searches/s": 2817
+   "median ms": 0.114,
+   "p99 ms": 0.213,
+   "searches/s": 8186
+  }
+ },
+ {
+  "mode": "sync",
+  "store takes ms": 0.0,
+  "at once": 16,
+  "without": {
+   "median ms": 0.069,
+   "p99 ms": 3.746,
+   "searches/s": 13141
+  },
+  "search_timeout=5": {
+   "median ms": 4.529,
+   "p99 ms": 5.683,
+   "searches/s": 3467
   }
  },
  {
@@ -34,14 +34,14 @@
   "store takes ms": 0.0,
   "at once": 32,
   "without": {
-   "median ms": 0.068,
-   "p99 ms": 0.24,
-   "searches/s": 12884
+   "median ms": 0.069,
+   "p99 ms": 0.195,
+   "searches/s": 13047
   },
   "search_timeout=5": {
-   "median ms": 11.618,
-   "p99 ms": 13.58,
-   "searches/s": 2722
+   "median ms": 9.551,
+   "p99 ms": 11.468,
+   "searches/s": 3296
   }
  },
  {
@@ -49,14 +49,14 @@
   "store takes ms": 0.0,
   "at once": 64,
   "without": {
-   "median ms": 0.068,
-   "p99 ms": 0.183,
-   "searches/s": 12578
+   "median ms": 0.07,
+   "p99 ms": 0.151,
+   "searches/s": 12965
   },
   "search_timeout=5": {
-   "median ms": 23.567,
-   "p99 ms": 27.039,
-   "searches/s": 2655
+   "median ms": 19.441,
+   "p99 ms": 23.137,
+   "searches/s": 3210
   }
  },
  {
@@ -64,14 +64,14 @@
   "store takes ms": 4.0,
   "at once": 1,
   "without": {
-   "median ms": 4.334,
-   "p99 ms": 4.527,
-   "searches/s": 230
+   "median ms": 4.31,
+   "p99 ms": 4.426,
+   "searches/s": 232
   },
   "search_timeout=5": {
-   "median ms": 4.51,
-   "p99 ms": 4.744,
-   "searches/s": 221
+   "median ms": 4.495,
+   "p99 ms": 4.656,
+   "searches/s": 222
   }
  },
  {
@@ -79,14 +79,14 @@
   "store takes ms": 4.0,
   "at once": 16,
   "without": {
-   "median ms": 4.252,
-   "p99 ms": 4.697,
-   "searches/s": 3718
+   "median ms": 4.226,
+   "p99 ms": 4.546,
+   "searches/s": 3751
   },
   "search_timeout=5": {
-   "median ms": 5.021,
-   "p99 ms": 8.437,
-   "searches/s": 2971
+   "median ms": 4.504,
+   "p99 ms": 6.264,
+   "searches/s": 3424
   }
  },
  {
@@ -94,14 +94,14 @@
   "store takes ms": 4.0,
   "at once": 32,
   "without": {
-   "median ms": 6.091,
-   "p99 ms": 10.114,
-   "searches/s": 5004
+   "median ms": 5.137,
+   "p99 ms": 7.576,
+   "searches/s": 6024
   },
   "search_timeout=5": {
-   "median ms": 12.406,
-   "p99 ms": 16.37,
-   "searches/s": 2520
+   "median ms": 10.14,
+   "p99 ms": 12.029,
+   "searches/s": 3108
   }
  },
  {
@@ -109,14 +109,14 @@
   "store takes ms": 4.0,
   "at once": 64,
   "without": {
-   "median ms": 9.148,
-   "p99 ms": 50.457,
-   "searches/s": 4398
+   "median ms": 9.142,
+   "p99 ms": 34.215,
+   "searches/s": 5385
   },
   "search_timeout=5": {
-   "median ms": 27.598,
-   "p99 ms": 35.52,
-   "searches/s": 2237
+   "median ms": 21.267,
+   "p99 ms": 25.688,
+   "searches/s": 2930
   }
  },
  {
@@ -124,14 +124,14 @@
   "store takes ms": 0.0,
   "at once": 1,
   "without": {
-   "median ms": 0.427,
-   "p99 ms": 0.996,
-   "searches/s": 2020
+   "median ms": 0.425,
+   "p99 ms": 0.721,
+   "searches/s": 2190
   },
   "search_timeout=5": {
-   "median ms": 0.68,
-   "p99 ms": 1.275,
-   "searches/s": 1461
+   "median ms": 0.592,
+   "p99 ms": 0.898,
+   "searches/s": 1730
   }
  },
  {
@@ -139,14 +139,14 @@
   "store takes ms": 0.0,
   "at once": 16,
   "without": {
-   "median ms": 7.116,
-   "p99 ms": 12.145,
-   "searches/s": 2144
+   "median ms": 5.634,
+   "p99 ms": 9.862,
+   "searches/s": 2688
   },
   "search_timeout=5": {
-   "median ms": 9.012,
-   "p99 ms": 16.264,
-   "searches/s": 1695
+   "median ms": 7.345,
+   "p99 ms": 13.335,
+   "searches/s": 2062
   }
  },
  {
@@ -154,14 +154,14 @@
   "store takes ms": 0.0,
   "at once": 32,
   "without": {
-   "median ms": 11.441,
-   "p99 ms": 17.721,
-   "searches/s": 2696
+   "median ms": 9.86,
+   "p99 ms": 14.782,
+   "searches/s": 3172
   },
   "search_timeout=5": {
-   "median ms": 14.234,
-   "p99 ms": 24.696,
-   "searches/s": 2148
+   "median ms": 12.542,
+   "p99 ms": 20.671,
+   "searches/s": 2448
   }
  },
  {
@@ -169,14 +169,14 @@
   "store takes ms": 0.0,
   "at once": 64,
   "without": {
-   "median ms": 21.516,
-   "p99 ms": 31.627,
-   "searches/s": 2863
+   "median ms": 17.818,
+   "p99 ms": 26.966,
+   "searches/s": 3463
   },
   "search_timeout=5": {
-   "median ms": 28.586,
-   "p99 ms": 45.47,
-   "searches/s": 2178
+   "median ms": 23.7,
+   "p99 ms": 35.825,
+   "searches/s": 2638
   }
  },
  {
@@ -184,14 +184,14 @@
   "store takes ms": 4.0,
   "at once": 1,
   "without": {
-   "median ms": 5.131,
-   "p99 ms": 5.75,
-   "searches/s": 194
+   "median ms": 4.917,
+   "p99 ms": 5.239,
+   "searches/s": 203
   },
   "search_timeout=5": {
-   "median ms": 5.217,
-   "p99 ms": 5.849,
-   "searches/s": 191
+   "median ms": 4.99,
+   "p99 ms": 5.272,
+   "searches/s": 200
   }
  },
  {
@@ -199,74 +199,74 @@
   "store takes ms": 4.0,
   "at once": 16,
   "without": {
-   "median ms": 9.699,
-   "p99 ms": 12.704,
-   "searches/s": 1628
+   "median ms": 8.775,
+   "p99 ms": 10.813,
+   "searches/s": 1805
   },
   "search_timeout=5": {
-   "median ms": 11.201,
-   "p99 ms": 17.349,
-   "searches/s": 1375
-  }
- },
- {
-  "mode": "async, sync store",
-  "store takes ms": 4.0,
-  "at once": 32,
-  "without": {
-   "median ms": 18.974,
-   "p99 ms": 24.738,
-   "searches/s": 1663
-  },
-  "search_timeout=5": {
-   "median ms": 17.987,
-   "p99 ms": 29.056,
-   "searches/s": 1695
-  }
- },
- {
-  "mode": "async, sync store",
-  "store takes ms": 4.0,
-  "at once": 64,
-  "without": {
-   "median ms": 39.63,
-   "p99 ms": 53.877,
-   "searches/s": 1570
-  },
-  "search_timeout=5": {
-   "median ms": 33.573,
-   "p99 ms": 53.576,
-   "searches/s": 1839
-  }
- },
- {
-  "mode": "async, async store",
-  "store takes ms": 0.0,
-  "at once": 1,
-  "without": {
-   "median ms": 0.549,
-   "p99 ms": 0.976,
-   "searches/s": 1816
-  },
-  "search_timeout=5": {
-   "median ms": 0.581,
-   "p99 ms": 1.14,
+   "median ms": 9.38,
+   "p99 ms": 13.472,
    "searches/s": 1658
   }
  },
  {
+  "mode": "async, sync store",
+  "store takes ms": 4.0,
+  "at once": 32,
+  "without": {
+   "median ms": 17.45,
+   "p99 ms": 24.045,
+   "searches/s": 1792
+  },
+  "search_timeout=5": {
+   "median ms": 14.815,
+   "p99 ms": 22.136,
+   "searches/s": 2088
+  }
+ },
+ {
+  "mode": "async, sync store",
+  "store takes ms": 4.0,
+  "at once": 64,
+  "without": {
+   "median ms": 35.241,
+   "p99 ms": 53.277,
+   "searches/s": 1748
+  },
+  "search_timeout=5": {
+   "median ms": 26.028,
+   "p99 ms": 37.32,
+   "searches/s": 2406
+  }
+ },
+ {
+  "mode": "async, async store",
+  "store takes ms": 0.0,
+  "at once": 1,
+  "without": {
+   "median ms": 0.307,
+   "p99 ms": 0.533,
+   "searches/s": 2892
+  },
+  "search_timeout=5": {
+   "median ms": 0.393,
+   "p99 ms": 0.585,
+   "searches/s": 2369
+  }
+ },
+ {
   "mode": "async, async store",
   "store takes ms": 0.0,
   "at once": 16,
   "without": {
-   "median ms": 5.61,
-   "p99 ms": 10.671,
-   "searches/s": 2695
+   "median ms": 4.162,
+   "p99 ms": 8.655,
+   "searches/s": 3583
   },
   "search_timeout=5": {
-   "median ms": 6.144,
-   "p99 ms": 12.664,
-   "searches/s": 2422
+   "median ms": 4.781,
+   "p99 ms": 10.21,
+   "searches/s": 3082
   }
  },
  {
@@ -274,14 +274,14 @@
   "store takes ms": 0.0,
   "at once": 32,
   "without": {
-   "median ms": 11.187,
-   "p99 ms": 23.551,
-   "searches/s": 2671
+   "median ms": 6.975,
+   "p99 ms": 11.777,
+   "searches/s": 4403
   },
   "search_timeout=5": {
-   "median ms": 10.487,
-   "p99 ms": 19.518,
-   "searches/s": 2891
+   "median ms": 8.071,
+   "p99 ms": 14.089,
+   "searches/s": 3776
   }
  },
  {
@@ -289,14 +289,14 @@
   "store takes ms": 0.0,
   "at once": 64,
   "without": {
-   "median ms": 16.989,
-   "p99 ms": 28.654,
-   "searches/s": 3580
+   "median ms": 12.616,
+   "p99 ms": 19.931,
+   "searches/s": 4901
   },
   "search_timeout=5": {
-   "median ms": 18.831,
-   "p99 ms": 31.644,
-   "searches/s": 3224
+   "median ms": 15.016,
+   "p99 ms": 23.507,
+   "searches/s": 4134
   }
  },
  {
@@ -304,14 +304,14 @@
   "store takes ms": 4.0,
   "at once": 1,
   "without": {
-   "median ms": 5.005,
-   "p99 ms": 5.653,
-   "searches/s": 199
+   "median ms": 4.786,
+   "p99 ms": 5.033,
+   "searches/s": 209
   },
   "search_timeout=5": {
-   "median ms": 5.042,
-   "p99 ms": 5.725,
-   "searches/s": 197
+   "median ms": 4.914,
+   "p99 ms": 5.169,
+   "searches/s": 203
   }
  },
  {
@@ -319,14 +319,14 @@
   "store takes ms": 4.0,
   "at once": 16,
   "without": {
-   "median ms": 9.189,
-   "p99 ms": 13.69,
-   "searches/s": 1684
+   "median ms": 7.496,
+   "p99 ms": 10.845,
+   "searches/s": 2080
   },
   "search_timeout=5": {
-   "median ms": 9.96,
-   "p99 ms": 15.312,
-   "searches/s": 1572
+   "median ms": 9.036,
+   "p99 ms": 12.293,
+   "searches/s": 1761
   }
  },
  {
@@ -334,14 +334,14 @@
   "store takes ms": 4.0,
   "at once": 32,
   "without": {
-   "median ms": 11.761,
-   "p99 ms": 18.066,
-   "searches/s": 2621
+   "median ms": 10.863,
+   "p99 ms": 14.58,
+   "searches/s": 2907
   },
   "search_timeout=5": {
-   "median ms": 12.155,
-   "p99 ms": 18.955,
-   "searches/s": 2531
+   "median ms": 12.38,
+   "p99 ms": 16.181,
+   "searches/s": 2569
   }
  },
  {
@@ -349,14 +349,14 @@
   "store takes ms": 4.0,
   "at once": 64,
   "without": {
-   "median ms": 18.172,
-   "p99 ms": 28.437,
-   "searches/s": 3322
+   "median ms": 14.557,
+   "p99 ms": 21.839,
+   "searches/s": 4268
   },
   "search_timeout=5": {
-   "median ms": 19.197,
-   "p99 ms": 29.816,
-   "searches/s": 3209
+   "median ms": 18.52,
+   "p99 ms": 23.883,
+   "searches/s": 3456
   }
  }
 ]

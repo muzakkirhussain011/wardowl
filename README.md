@@ -539,6 +539,7 @@ retriever = PermissionedRetriever(
     CachingAuthorizer(authorizer, ttl=30),  # a revoked permission stops granting access within 30 s
     observers=[JsonLinesAudit(audit_file), OpenTelemetryObserver(), OpenTelemetryMetrics()],
     audit_key=b"...",  # optional: an HMAC of each query, so repeats can be matched without storing them
+    search_timeout=5,  # seconds: a vector store that stops answering is an error, not a long wait
 )
 ```
 
@@ -586,8 +587,8 @@ for randomly generated corpora, permissions, users and queries, every strategy m
 3. stay safe when the backend ignores the filter, and
 4. give identical results through `retrieve` and `aretrieve`.
 
-It is also run against real servers while permissions change under load and the server is killed again
-and again, for 2 hours on PostgreSQL and 30 minutes on each of five other vector stores: 32 million
+It is also run against real servers while permissions change under load and the server, or the
+connections to it, are killed again and again, for 2 hours on each of six vector stores: 75 million
 returned chunks checked, and none was one the user could not read. [Validation](https://muzakkirhussain011.github.io/wardowl/validation.html) has the
 criteria, set before each run, and the ones that failed.
 

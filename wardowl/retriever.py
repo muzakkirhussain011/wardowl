@@ -60,8 +60,8 @@ import random
 import threading
 import time
 import warnings
-from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
-from contextlib import AbstractAsyncContextManager, contextmanager, nullcontext
+from collections.abc import Awaitable, Callable, Generator, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -394,7 +394,8 @@ class PermissionedRetriever:
     each set of searches a `RankFusion` makes, the backend's `embed` included: one that takes longer
     raises `SearchError` caused by `TimeoutError`, for `retrieve` as for `aretrieve`. It holds whatever
     the store's client does. A synchronous call cannot be stopped, so it runs on in a thread of its
-    own until its client gives up, and its answer is discarded. While 32 such calls are still running,
+    own until its client gives up, and its answer is discarded. An asynchronous one is cancelled, and
+    left behind too if its client does not end it at once. While 32 such calls are still running,
     further ones are refused at once, with the same error, but for one every 30 seconds that tries the
     store again. Give the client its own timeouts too, where it has them: they end the call.
     """
@@ -1043,9 +1044,9 @@ class PermissionedRetriever:
         """`call()`, a call to the store, within `search_timeout`."""
         return call() if self._calls is None else self._calls.run(call)
 
-    def _bound(self) -> AbstractAsyncContextManager[None]:
-        """`_called` for asynchronous code: bounds the calls to the store made in its block."""
-        return nullcontext() if self._calls is None else self._calls.bound()
+    async def _acalled(self, call: Callable[[], Awaitable[Any]]) -> Any:
+        """`_called` for asynchronous code."""
+        return await (call() if self._calls is None else self._calls.arun(call))
 
     def _run(self, op: _Op, subject: Subject) -> Any:
         if isinstance(op, _Rankings):
@@ -1087,32 +1088,33 @@ class PermissionedRetriever:
         if isinstance(op, _Rankings):
             fusion: Any = self.backend
             with _backend_errors("search failed"):
-                async with self._bound():
-                    rankings = await fusion._arankings(op.query, op.k, op.filter)
+                rankings = await self._acalled(lambda: fusion._arankings(op.query, op.k, op.filter))
                 return [self._replied(hits, op.k) for hits in rankings]
         if isinstance(op, _Search):
             backend, options = self._target(op)
             asearch = getattr(backend, "asearch", None)
+
+            async def search() -> list[Hit]:
+                if asearch is not None:
+                    return self._replied(await asearch(op.query, op.k, op.filter, **options), op.k)
+                # Read in the thread: a reply may be a generator that searches as it is read.
+                return await to_thread(
+                    lambda: self._replied(backend.search(op.query, op.k, op.filter, **options), op.k)
+                )
+
             with _backend_errors("search failed"):
-                async with self._bound():
-                    if asearch is not None:
-                        hits = self._replied(await asearch(op.query, op.k, op.filter, **options), op.k)
-                    else:
-                        # Read in the thread: a reply may be a generator that searches as it is read.
-                        hits = await to_thread(
-                            lambda: self._replied(backend.search(op.query, op.k, op.filter, **options), op.k)
-                        )
+                hits = await self._acalled(search)
             self._deprecated(hits)
             return hits
         if isinstance(op, _Count):
             counter: Any = self.backend
             acount = getattr(counter, "acount", None)
             with _backend_errors("count failed"):
-                async with self._bound():
-                    if acount is not None:
-                        counted = await acount(op.filter, op.limit)
-                    else:
-                        counted = await to_thread(counter.count, op.filter, op.limit)
+                counted = await self._acalled(
+                    lambda: (
+                        to_thread(counter.count, op.filter, op.limit) if acount is None else acount(op.filter, op.limit)
+                    )
+                )
             return self._counted(counted)
         if isinstance(op, _Rerank):
             arerank = getattr(self.reranker, "arerank", None)

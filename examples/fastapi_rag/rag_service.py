@@ -14,7 +14,8 @@ How it holds:
 3. Retrieval runs through `PermissionedRetriever` with `AllOf(TenantAuthorizer(), ...)`, so a caller
    sees only their own tenant's chunks, and within it only those shared with them or their groups.
 4. `/ask` hands the model only the chunks that passed the check.
-5. A failed permission check answers 503 with no details; the details go to the server log.
+5. A failed permission check answers 503 and a failed search 500, with no details; those go to the
+   server log. A vector store that stops answering is a failed search after 5 seconds.
 6. Each retrieval is logged as a structured event (who asked, what came back), never the query or
    the text.
 7. A request body over 256 KiB is refused with 413 before it is read in full, and so before the
@@ -31,6 +32,7 @@ needs (docs/revocation.md), and send the events to your audit pipeline.
 # globals, so `Annotated[Subject, Depends(caller)]`, with `caller` defined inside `create_app`, would
 # silently become a required query parameter named `subject`.
 
+import asyncio
 import json
 import logging
 import os
@@ -57,6 +59,7 @@ from wardowl import (
     RetrievalEvent,
     RetrievalResult,
     SearchBackend,
+    SearchError,
     Subject,
     TenantAuthorizer,
 )
@@ -119,7 +122,8 @@ def log_event(event: RetrievalEvent) -> None:
 
 def build_retriever(backend: SearchBackend) -> PermissionedRetriever:
     authorizer = CachingAuthorizer(AllOf(TenantAuthorizer(), MetadataACLAuthorizer()), ttl=30)
-    return PermissionedRetriever(backend, authorizer, observers=[log_event])
+    # Without search_timeout, some stores' clients wait for minutes on a server that has stopped answering.
+    return PermissionedRetriever(backend, authorizer, observers=[log_event], search_timeout=5)
 
 
 def cite_sources(question: str, passages: Sequence[Hit]) -> str:
@@ -237,6 +241,9 @@ def create_app(
         except AuthorizationError:
             log.exception("permission check failed; nothing was returned")  # for operators only
             raise HTTPException(503, "the permission check could not be completed, so nothing was returned") from None
+        except SearchError:
+            log.exception("search failed; nothing was returned")
+            raise HTTPException(500, "the search could not be completed, so nothing was returned") from None
 
     @app.post("/search")
     async def search(body: SearchRequest, subject: Annotated[Subject, Depends(caller)]) -> SearchResponse:
@@ -247,7 +254,9 @@ def create_app(
     @app.post("/ask")
     async def ask(body: AskRequest, subject: Annotated[Subject, Depends(caller)]) -> AskResponse:
         result = await permitted(subject, body.question, 5)
-        # Only chunks that passed the permission check reach the model.
-        return AskResponse(answer=model(body.question, result.hits), sources=[h.id for h in result.hits])
+        # Only chunks that passed the permission check reach the model. It is called in a thread, since a
+        # model takes seconds to answer and would hold up every other request on the event loop.
+        answer = await asyncio.to_thread(model, body.question, result.hits)
+        return AskResponse(answer=answer, sources=[h.id for h in result.hits])
 
     return app
