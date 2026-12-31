@@ -442,12 +442,14 @@ def main() -> None:
     p.add_argument("--proxy-port", type=int, required=True)
     p.add_argument("--cap", type=float, default=300)
     p.add_argument("--search-timeout", type=float, help="measure wardowl's bound (V12) instead of the client's (V11)")
+    p.add_argument("--loaded", action="store_true", help="the store still holds the documents of an earlier run")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     store, result = STORES[a.store], {}
     ports = [a.port] + ([a.grpc_port] if a.grpc_port else [])
     proxies = [Proxy(a.proxy_port + i, port) for i, port in enumerate(ports)]
-    store.load(a.proxy_port)
+    if not a.loaded:
+        store.load(a.proxy_port)
     for limited in (False,) if a.search_timeout else (False, True):
         for state in ("dead", "silent"):
             limits = "documented limits" if limited else "client defaults"
