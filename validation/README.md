@@ -19,6 +19,7 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V10 | Do V1 to V4 hold on Elasticsearch, OpenSearch and Weaviate too? | `soak_stores.py` | As V9, with nothing changed: each store at the settings wardowl's `create_index` or `create_collection` gives it, and the server killed about every two minutes |
 | V11 | When a store dies or stops answering, does every search fail closed, how soon, and does the application recover by itself? | `outage.py` | During the outage no search returns anything, and `retrieve` raises only `SearchError`; an `aretrieve` its caller bounds with 2 seconds ends within 3; once the store answers again, the same client returns the same hits within 60 seconds. With the limits the documentation recommends, 5 seconds each, a search ends within 15. With each client's own defaults the time is reported, no threshold. A store whose client offers no limit fails that criterion |
 | V12 | Does `search_timeout` hold on every store, with its client left at its own defaults? | `outage.py --search-timeout 2` | As V11, and: every search ends within 3 seconds, for one caller, for 50 threads making 100 searches and for 100 at once on one event loop; at most 83 searches are left running in threads (50 callers, and wardowl's own limit of 32 and one trial); after the 100, other work in the event loop's executor starts within a second |
+| V13 | Do V9 and V10 hold for 2 hours, on 3.4.0, with a `search_timeout`? | `soak_stores.py --scale 4 --kill-every 120 --search-timeout 5` | As V9. The threads wardowl keeps for its searches are counted apart from the others: never more than the 8 callers |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -32,6 +33,9 @@ the fourth, made after wardowl began to reuse its threads (`results/search_timeo
 their next search. `search_timeout_cost.py` measures what the setting costs a search that is in time; it has no criterion. Reading the clients' code
 had already shown that Chroma's and Milvus's would probably fail it. A proxy plays the outage, so what a failing disk or a network that drops packets does is
 not covered.
+
+V13 was added on 2026-12-31, after the results of V12 and before its own. Qdrant and OpenSearch missed one criterion of V4 before, that connections stay constant,
+and will probably miss it again; it stays as it is.
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.
