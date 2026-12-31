@@ -374,14 +374,15 @@ def outage(
 ) -> dict:
     query = Query("x", vector=documents()[1][0])
     backend, close = store.connect(port, limited)
-    retriever = PermissionedRetriever(
-        backend, MetadataACLAuthorizer(), **({"search_timeout": search_timeout} if search_timeout else {})
-    )
+    options = {"search_timeout": search_timeout} if search_timeout else {}
+    retriever = PermissionedRetriever(backend, MetadataACLAuthorizer(), **options)
+    # The crowd on the event loop gets one of its own: by then the first refuses searches after 32 late ones.
+    another = PermissionedRetriever(backend, MetadataACLAuthorizer(), **options)
 
     def search() -> list[str]:
         return [h.id for h in retriever.retrieve(query, USER, k=10).hits]
 
-    async def asearch() -> list[str]:
+    async def asearch(retriever=retriever) -> list[str]:
         return [h.id for h in (await retriever.aretrieve(query, USER, k=10)).hits]
 
     async def bounded() -> list[str]:
@@ -398,7 +399,7 @@ def outage(
         r["second search"] = timed(search, cap)
     r["bounded by the caller"] = timed(lambda: loop.run_until_complete(bounded()), 60)
     if search_timeout:
-        r["crowd"] = crowd(search, asearch, cap)
+        r["crowd"] = crowd(search, lambda: asearch(another), cap)
     for proxy in proxies:
         proxy.set("up")
     back, tries = now(), 0

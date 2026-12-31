@@ -1,0 +1,78 @@
+{
+ "dead, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
+   "seconds": 0.01
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
+   "seconds": 0.02
+  },
+  "bounded by the caller": {
+   "error": "SearchError",
+   "cause": "OperationalError: consuming input failed: SSL error: unexpected eof while reading",
+   "seconds": 0.0
+  },
+  "crowd": {
+   "slowest from 50 threads": 2.04,
+   "all 100 from one event loop": 0.1,
+   "searches still running in threads": 79,
+   "other work waited for a thread": 0.0,
+   "returned something": 0
+  },
+  "searches until it answered again": 31,
+  "seconds until it answered again": 3.17,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 3 s": true,
+   "the crowd's searches do too": true,
+   "nothing returned to the crowd": true,
+   "late searches do not pile up": true,
+   "other work still finds a thread": true
+  },
+  "pass": true
+ },
+ "silent, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 2.0
+  },
+  "crowd": {
+   "slowest from 50 threads": 2.03,
+   "all 100 from one event loop": 0.16,
+   "searches still running in threads": 80,
+   "other work waited for a thread": 0.005,
+   "returned something": 0
+  },
+  "searches until it answered again": 5,
+  "seconds until it answered again": 0.59,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "recovers": true,
+   "ends within 3 s": true,
+   "the crowd's searches do too": true,
+   "nothing returned to the crowd": true,
+   "late searches do not pile up": true,
+   "other work still finds a thread": true
+  },
+  "pass": true
+ }
+}
