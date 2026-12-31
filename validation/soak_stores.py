@@ -22,7 +22,7 @@ os.environ.setdefault("WARDOWL_TEST_DATABASE_URL", "not used here")
 import soak
 from soak import CHUNKS, DIM, World, now, readers, writer
 
-from wardowl import MetadataACLAuthorizer, PermissionedRetriever, Query
+from wardowl import MetadataACLAuthorizer, Query
 from wardowl.backends import StaleRevision
 
 
@@ -199,7 +199,7 @@ class Connections:
 
 
 def phase_a(world, backend, stored, ready, cut, server, seconds, every) -> dict:
-    seen, retriever = Counter(), PermissionedRetriever(backend, MetadataACLAuthorizer())
+    seen, retriever = Counter(), soak.retriever_for(backend, MetadataACLAuthorizer())
 
     def chaos(stop) -> None:
         while not stop.wait(every):
@@ -254,8 +254,13 @@ def main() -> None:
     p.add_argument("--port", type=int, required=True)
     p.add_argument("--docs", type=int, default=10_000)
     p.add_argument("--scale", type=float, default=1.0, help="multiplies the length of every phase")
+    p.add_argument("--kill-every", type=float, help="seconds between two kills in phase A; default 120 times the scale")
+    p.add_argument("--search-timeout", type=float, help="of every retriever, in seconds")
     p.add_argument("--out", required=True)
     a = p.parse_args()
+    every = a.kill_every or max(8.0, 120 * a.scale)
+    if a.search_timeout:
+        soak.OPTIONS["search_timeout"] = a.search_timeout
     server, world, result = Server(a.store, a.server), World(a.docs, 11), {}
     server.start()
     backend, create, stored, ready, cut = STORES[a.store](a.port)
@@ -276,7 +281,7 @@ def main() -> None:
         ("B invalidate under load", lambda: soak.phase_b(world, pool, 300 * a.scale)),
         (
             "A change, load and failure",
-            lambda: phase_a(world, backend, stored, ready, cut, server, 1800 * a.scale, max(8.0, 120 * a.scale)),
+            lambda: phase_a(world, backend, stored, ready, cut, server, 1800 * a.scale, every),
         ),
     ):
         try:
