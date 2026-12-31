@@ -28,6 +28,8 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
+- `aretrieve` reads the reply of a synchronous backend in the worker thread. Where that reply was a
+  generator, which searches as it is read, it held up the event loop.
 - `LanceDBBackend` asks LanceDB for the distance or score by name. LanceDB logged a deprecation
   warning on every search, and says a later release will leave the column out unless it is named.
 

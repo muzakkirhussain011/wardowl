@@ -1096,10 +1096,12 @@ class PermissionedRetriever:
             with _backend_errors("search failed"):
                 async with self._bound():
                     if asearch is not None:
-                        reply = await asearch(op.query, op.k, op.filter, **options)
+                        hits = self._replied(await asearch(op.query, op.k, op.filter, **options), op.k)
                     else:
-                        reply = await to_thread(backend.search, op.query, op.k, op.filter, **options)
-                hits = self._replied(reply, op.k)
+                        # Read in the thread: a reply may be a generator that searches as it is read.
+                        hits = await to_thread(
+                            lambda: self._replied(backend.search(op.query, op.k, op.filter, **options), op.k)
+                        )
             self._deprecated(hits)
             return hits
         if isinstance(op, _Count):

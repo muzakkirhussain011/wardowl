@@ -53,6 +53,13 @@ class ThreadedStore(Store):
         return await to_thread(self.search, query, k, filter)
 
 
+class LazyStore(Store):
+    """Searches only as its reply is read."""
+
+    def search(self, query, k, filter=None):
+        yield from super().search(query, k, filter)
+
+
 class AsyncStore(Store):
     async def asearch(self, query, k, filter=None):
         await asyncio.sleep(0 if self.answers.is_set() else 30)
@@ -92,7 +99,7 @@ def test_a_search_that_is_late_raises_and_the_next_one_is_answered(store):
     assert len(bounded.retrieve("leave", ANA).hits) == 3
 
 
-@pytest.mark.parametrize("kind", [Store, ThreadedStore, AsyncStore])
+@pytest.mark.parametrize("kind", [Store, LazyStore, ThreadedStore, AsyncStore])
 def test_an_async_search_that_is_late_raises_and_leaves_the_loops_own_threads_free(kind):
     store = kind()
     bounded = retriever(store)
@@ -137,17 +144,25 @@ def test_counts_and_fused_searches_are_bounded_too(store):
         counting.answers.set()
 
 
-def test_a_reply_that_searches_as_it_is_read_is_bounded(store):
-    class Lazy(Store):
-        def search(self, query, k, filter=None):
-            yield from super().search(query, k, filter)
-
-    lazy = Lazy()
+def test_a_reply_that_searches_as_it_is_read_is_bounded():
+    lazy = LazyStore()
     lazy.answers.clear()
     try:
         late(lambda: retriever(lazy).retrieve("leave", ANA))
     finally:
         lazy.answers.set()
+
+
+def test_an_async_reply_is_read_off_the_event_loop_without_a_bound_too():
+    readers = []
+
+    class Lazy(LazyStore):
+        def search(self, query, k, filter=None):
+            readers.append(threading.current_thread())
+            yield from super().search(query, k, filter)
+
+    assert len(asyncio.run(retriever(Lazy(), None).aretrieve("leave", ANA)).hits) == 3
+    assert readers and threading.current_thread() not in readers
 
 
 def test_late_calls_do_not_pile_up(store, monkeypatch):
