@@ -320,8 +320,9 @@ jobs:
           pip install --no-deps --no-build-isolation -e .
       - run: pytest -q
 
-  # The other jobs install the newest clients, from uv.lock; this one installs the oldest that
-  # pyproject.toml allows. Those are resolved here, not locked, so the job holds no secrets.
+  # The other jobs install the clients in uv.lock; this one installs the oldest that pyproject.toml
+  # allows. Those are resolved here, not locked, so the job holds no secrets. The newest ones are tested
+  # weekly in newest-clients.yml, not here, where a release elsewhere would fail unrelated changes.
   oldest-clients:
     runs-on: ubuntu-latest
     services:
@@ -340,7 +341,7 @@ jobs:
         with: { version: "0.13.1", enable-cache: false }
       - name: Each adapter's tests on the oldest client its extra allows
         env: { WARDOWL_TEST_DATABASE_URL: "postgresql://test:test@localhost:5432/test" }
-        run: python .github/scripts/check_oldest_clients.py
+        run: python .github/scripts/check_client_versions.py oldest
 
   # The same library tests on macOS and Windows: wardowl is pure Python, and this checks it.
   platform:

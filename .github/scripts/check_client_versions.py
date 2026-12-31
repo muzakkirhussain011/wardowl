@@ -1,11 +1,12 @@
-"""Run each adapter's tests on the oldest client its extra allows.
+"""Run each adapter's tests on the oldest client its extra allows, or on the newest one there is.
 
-CI's other jobs install the newest clients, from uv.lock, so on their own they leave every minimum in
-pyproject.toml untested. Each extra gets an environment of its own here, with its own packages at their
-minimum and everything else as the resolver picks it. An extra passes only when the minimum itself was
-installed, tests ran, and none failed: a suite that skips itself has shown nothing.
+CI's other jobs install the clients in uv.lock, which holds one version of each. They leave every minimum
+in pyproject.toml untested, and also a new release that another extra does not allow yet, although
+`pip install "wardowl[extra]"` installs it. Each extra gets an environment of its own here, with its own
+packages at their minimum, or with everything at its newest. An extra passes only when tests ran and none
+failed: a suite that skips itself has shown nothing. For the oldest, the minimum itself must be installed.
 
-    python .github/scripts/check_oldest_clients.py [EXTRA ...]
+    python .github/scripts/check_client_versions.py oldest|newest [EXTRA ...]
 
 Needs uv. Tests that need a server skip themselves unless its WARDOWL_TEST_* variable is set.
 """
@@ -54,7 +55,7 @@ def minimums(requirements: list[str]) -> dict[str, str]:
     return {m[1].lower(): m[2] for m in found if m}
 
 
-def check(extra: str, requirements: list[str]) -> str | None:
+def check(extra: str, requirements: list[str], oldest: bool) -> str | None:
     """The reason the extra fails, or None."""
     tests, more = TESTS[extra]
     wanted = minimums(requirements)
@@ -68,10 +69,10 @@ def check(extra: str, requirements: list[str]) -> str | None:
 
         # --no-config: the project's own uv constraints would raise some of the minimums.
         install = ("uv", "pip", "install", "--quiet", "--no-config", "--python", python)
-        # Pinned by the second install as well, so that a test tool cannot raise what is being tested.
+        # Pinned by the second install as well, so that a test tool cannot change what is being tested.
         steps = [
             ("uv", "venv", "--quiet", "--no-config", "--clear", "--python", "3.12", tmp),
-            (*install, "--resolution", "lowest-direct", "-e", f".[{extra}]"),
+            (*install, "--resolution", "lowest-direct" if oldest else "highest", "-e", f".[{extra}]"),
         ]
         for step in steps:
             made = run(*step)
@@ -81,7 +82,7 @@ def check(extra: str, requirements: list[str]) -> str | None:
             line.split("==") for line in run("uv", "pip", "freeze", "--python", python).stdout.split() if "==" in line
         )
         pins = [f"{name}=={frozen[name]}" for name in wanted if name in frozen]
-        for name, low in wanted.items():
+        for name, low in wanted.items() if oldest else ():
             if not f"{frozen.get(name, 'nothing')}.".startswith(f"{low}."):
                 return f"installed {name} {frozen.get(name)}, not the minimum {low}"
         made = run(*install, "pytest>=8.2", "hypothesis>=6.100", *more, *pins)
@@ -101,20 +102,22 @@ def check(extra: str, requirements: list[str]) -> str | None:
         )
 
 
-def main(chosen: list[str]) -> None:
+def main(which: str, chosen: list[str]) -> None:
     extras = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]
     if untested := set(extras) - set(TESTS) - NOT_ADAPTERS:
         raise SystemExit(f"no tests are named here for the extras {sorted(untested)}")
     names = chosen or list(TESTS)
     with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
-        reasons = dict(zip(names, pool.map(lambda e: check(e, extras[e]), names), strict=True))
+        reasons = dict(zip(names, pool.map(lambda e: check(e, extras[e], which == "oldest"), names), strict=True))
     failed = {name: reason for name, reason in reasons.items() if reason}
     for name, reason in failed.items():
         print(f"\n===== {name}\n{reason}")
     if failed:
-        raise SystemExit(f"{len(failed)} of {len(names)} extras fail on their oldest clients: {', '.join(failed)}")
-    print(f"All {len(names)} extras pass on their oldest clients.")
+        raise SystemExit(f"{len(failed)} of {len(names)} extras fail on their {which} clients: {', '.join(failed)}")
+    print(f"All {len(names)} extras pass on their {which} clients.")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    if sys.argv[1:2] not in (["oldest"], ["newest"]):
+        raise SystemExit(__doc__)
+    main(sys.argv[1], sys.argv[2:])

@@ -21,6 +21,7 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V12 | Does `search_timeout` hold on every store, with its client left at its own defaults? | `outage.py --search-timeout 2` | As V11, and: every search ends within 3 seconds, for one caller, for 50 threads making 100 searches and for 100 at once on one event loop; at most 83 searches are left running in threads (50 callers, and wardowl's own limit of 32 and one trial); after the 100, other work in the event loop's executor starts within a second |
 | V13 | Do V9 and V10 hold for 2 hours, on 3.4.0, with a `search_timeout`? | `soak_stores.py --scale 4 --kill-every 120 --search-timeout 5` | As V9. The threads wardowl keeps for its searches are counted apart from the others: never more than the 8 callers |
 | V14 | Does `search_timeout` hold for the asynchronous clients too, where an `aretrieve` needs no thread? | `outage.py --search-timeout 2 --async-client` | On the eight stores with an async client, left at its own defaults: during the outage no search returns anything and only `SearchError` is raised; two searches one after another and 100 at once on one event loop each end within 3 seconds; one its caller bounds with 1 second ends within 2; nothing holds the event loop for a second; both retrievers answer again within 60 seconds of the store's return, and by then no search is left running |
+| V15 | Do the newest client versions work, which `pip install` gives a user today? | `.github/scripts/check_client_versions.py newest` | As V7, with each extra installed alone and everything at its newest release |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -44,6 +45,8 @@ The code before it, as first merged for 3.4.0, **failed on PostgreSQL** (`result
 As expected, Qdrant and OpenSearch missed the criterion on connections. Qdrant missed the one on threads as well: two of the 8 callers ended when a search
 raised `SearchError` on a running server, caused by `Bad file descriptor`. `qdrant_connections.py` was written then, to find out why
 (`results/qdrant_connections.jsonl`, each arm 10 minutes): Qdrant's client does the same without wardowl, since it does not reuse connections to `localhost`.
+V15 was added on 2026-12-31, before its first run, when Dependabot could not move the lock to httpx 0.29, which `wardowl[pinecone]` already installs.
+It passed on the code of 3.4.0 (`results/newest-clients-2026-12-31.txt`).
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.

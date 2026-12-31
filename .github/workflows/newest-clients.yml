@@ -1,0 +1,39 @@
+name: Newest clients
+
+# `pip install "wardowl[qdrant]"` installs the newest qdrant-client on the day it runs. uv.lock has one
+# version of each package for all extras together, so it keeps a new release back until every other extra
+# allows it: httpx 0.29, which wardowl[pinecone] installs, waited for weaviate-client. This job installs
+# each extra alone, as a user does, and runs its tests.
+
+on:
+  schedule:
+    - cron: "0 7 * * 3"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/newest-clients.yml", ".github/scripts/check_client_versions.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  newest-clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: test, POSTGRES_PASSWORD: test, POSTGRES_DB: test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.13.1", enable-cache: false }
+      # Resolved here, not locked, so the job holds no secrets.
+      - name: Each adapter's tests on the newest client
+        env: { WARDOWL_TEST_DATABASE_URL: "postgresql://test:test@localhost:5432/test" }
+        run: python .github/scripts/check_client_versions.py newest

@@ -15,8 +15,16 @@ updates:
     # record, so an update leaves the lock unchanged and the job fails ("Expected lockfile to
     # change", Nov 19). The release builds with the hatchling pinned by hash in
     # .github/requirements/build.txt, which the pip entry below keeps current.
+    # The next two cannot be resolved either, and failed the job of Dec 31.
     ignore:
       - dependency-name: hatchling
+      # weaviate-client does not allow httpx 0.29. Remove this once it does. newest-clients.yml tests the
+      # extras that already install it.
+      - dependency-name: httpx
+        versions: [">=0.29,<0.30"]
+      # Excluded in acceptance/constraints.txt, which has the reason.
+      - dependency-name: orjson
+        versions: [">=3.12,<=3.13.0"]
   - package-ecosystem: uv
     directory: /examples/gateway
     schedule: { interval: weekly }

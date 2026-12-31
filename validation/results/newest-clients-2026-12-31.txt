@@ -1,0 +1,23 @@
+opensearch: opensearch-py==3.2.0: 16 passed, 20 skipped in 1.23s
+elasticsearch: elasticsearch==9.6.2: 16 passed, 20 skipped in 0.79s
+milvus: pymilvus==3.0.7: 12 passed, 13 skipped in 0.78s
+mongodb: pymongo==4.20.3: 24 passed, 15 skipped in 3.51s
+qdrant: qdrant-client==1.21.0: 31 passed, 10 skipped, 2 warnings in 5.81s
+redis: redis==8.2.1: 82 passed, 22 skipped in 1.99s
+weaviate: weaviate-client==4.25.1: 16 passed, 13 skipped, 1 warning in 2.35s
+chroma: chromadb==1.5.9: 21 passed, 77 deselected, 2 xfailed, 1 xpassed in 13.73s
+pgvector: psycopg==3.3.11: 68 passed, 29 deselected in 14.91s
+langchain: langchain-core==1.9.8: 10 passed, 9 deselected in 1.10s
+haystack: haystack-ai==3.6.0: 13 passed in 2.00s
+llamaindex: llama-index-core==0.14.26: 9 passed, 10 deselected in 3.51s
+mcp: mcp==2.4.1: 15 passed in 1.74s
+otel: opentelemetry-api==1.46.2: 36 passed in 2.30s
+cedar: cedarpy==4.12.3: 26 passed in 1.67s
+casbin: casbin==1.43.0: 10 passed in 1.66s
+vespa: httpx==0.29.0: 16 passed, 8 skipped in 1.04s
+faiss: faiss-cpu==1.16.1: 11 passed in 3.54s
+cassandra: cassandra-driver==3.30.1: 6 passed, 4 skipped in 0.80s
+pinecone: httpx==0.29.0: 14 passed, 3 skipped in 0.79s
+server: fastapi==0.170.9, pyjwt==2.15.1: 107 passed, 2 warnings in 1.80s
+lancedb: lancedb==0.42.1: 22 passed, 349 warnings in 15.72s
+All 22 extras pass on their newest clients.
