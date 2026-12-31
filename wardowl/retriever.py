@@ -61,10 +61,12 @@ import threading
 import time
 import warnings
 from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractAsyncContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, runtime_checkable
 
+from wardowl._calls import Calls, to_thread
+from wardowl._timeout import checked
 from wardowl.authz import AuthorizationError, Authorizer
 from wardowl.events import AuditError, Observer, RetrievalEvent, query_fingerprint
 from wardowl.filters import _MAX_DEPTH, And, Filter, In, Or, matches
@@ -387,6 +389,14 @@ class PermissionedRetriever:
     the exact search does not run. A sample is monitoring: if its count or search fails, the
     failure is logged and recorded in `RetrievalResult.recall_sample`, and the retrieval returns
     its hits.
+
+    `search_timeout` (seconds; None, the default, sets no bound) bounds each search, each count and
+    each set of searches a `RankFusion` makes, the backend's `embed` included: one that takes longer
+    raises `SearchError` caused by `TimeoutError`, for `retrieve` as for `aretrieve`. It holds whatever
+    the store's client does. A synchronous call cannot be stopped, so it runs on in a thread of its
+    own until its client gives up, and its answer is discarded. While 32 such calls are still running,
+    further ones are refused at once, with the same error, but for one every 30 seconds that tries the
+    store again. Give the client its own timeouts too, where it has them: they end the call.
     """
 
     def __init__(
@@ -409,6 +419,7 @@ class PermissionedRetriever:
         wider: SearchBackend | None = None,
         recall_sample_rate: float = 0.0,
         required_observers: Sequence[Observer] = (),
+        search_timeout: float | None = None,
     ) -> None:
         if strategy not in ("auto", "prefilter", "postfilter"):
             raise ValueError(f"unknown strategy {strategy!r}")
@@ -468,6 +479,8 @@ class PermissionedRetriever:
         self.max_exact_rows = max_exact_rows
         self.wider = wider
         self.recall_sample_rate = recall_sample_rate
+        self.search_timeout = checked(search_timeout, "search_timeout")
+        self._calls = None if self.search_timeout is None else Calls(self.search_timeout)
         self._failures = 0
         self._failures_lock = threading.Lock()
         self._warned: set[str] = set()  # kinds of odd hits warned about (see _deprecated)
@@ -1026,22 +1039,31 @@ class PermissionedRetriever:
             return value
         raise TypeError(f"count must return a whole number of chunks or None, not {type(value).__name__}")
 
+    def _called(self, call: Callable[[], Any]) -> Any:
+        """`call()`, a call to the store, within `search_timeout`."""
+        return call() if self._calls is None else self._calls.run(call)
+
+    def _bound(self) -> AbstractAsyncContextManager[None]:
+        """`_called` for asynchronous code: bounds the calls to the store made in its block."""
+        return nullcontext() if self._calls is None else self._calls.bound()
+
     def _run(self, op: _Op, subject: Subject) -> Any:
         if isinstance(op, _Rankings):
             fusion: Any = self.backend
             with _backend_errors("search failed"):
-                rankings = fusion._rankings(op.query, op.k, op.filter)
+                rankings = self._called(lambda: fusion._rankings(op.query, op.k, op.filter))
                 return [self._replied(hits, op.k) for hits in rankings]
         if isinstance(op, _Search):
             backend, options = self._target(op)
             with _backend_errors("search failed"):
-                hits = self._replied(backend.search(op.query, op.k, op.filter, **options), op.k)
+                # Read inside the bound: a reply may be a generator that searches as it is read.
+                hits = self._called(lambda: self._replied(backend.search(op.query, op.k, op.filter, **options), op.k))
             self._deprecated(hits)
             return hits
         if isinstance(op, _Count):
             counter: Any = self.backend
             with _backend_errors("count failed"):
-                counted = counter.count(op.filter, op.limit)
+                counted = self._called(lambda: counter.count(op.filter, op.limit))
             return self._counted(counted)
         if isinstance(op, _Rerank):
             rerank: Any = getattr(self.reranker, "rerank", self.reranker)
@@ -1065,16 +1087,18 @@ class PermissionedRetriever:
         if isinstance(op, _Rankings):
             fusion: Any = self.backend
             with _backend_errors("search failed"):
-                rankings = await fusion._arankings(op.query, op.k, op.filter)
+                async with self._bound():
+                    rankings = await fusion._arankings(op.query, op.k, op.filter)
                 return [self._replied(hits, op.k) for hits in rankings]
         if isinstance(op, _Search):
             backend, options = self._target(op)
             asearch = getattr(backend, "asearch", None)
             with _backend_errors("search failed"):
-                if asearch is not None:
-                    reply = await asearch(op.query, op.k, op.filter, **options)
-                else:
-                    reply = await asyncio.to_thread(backend.search, op.query, op.k, op.filter, **options)
+                async with self._bound():
+                    if asearch is not None:
+                        reply = await asearch(op.query, op.k, op.filter, **options)
+                    else:
+                        reply = await to_thread(backend.search, op.query, op.k, op.filter, **options)
                 hits = self._replied(reply, op.k)
             self._deprecated(hits)
             return hits
@@ -1082,10 +1106,11 @@ class PermissionedRetriever:
             counter: Any = self.backend
             acount = getattr(counter, "acount", None)
             with _backend_errors("count failed"):
-                if acount is not None:
-                    counted = await acount(op.filter, op.limit)
-                else:
-                    counted = await asyncio.to_thread(counter.count, op.filter, op.limit)
+                async with self._bound():
+                    if acount is not None:
+                        counted = await acount(op.filter, op.limit)
+                    else:
+                        counted = await to_thread(counter.count, op.filter, op.limit)
             return self._counted(counted)
         if isinstance(op, _Rerank):
             arerank = getattr(self.reranker, "arerank", None)

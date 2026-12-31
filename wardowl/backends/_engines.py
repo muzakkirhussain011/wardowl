@@ -15,11 +15,11 @@ SHA-256 digest (`engine_terms`), as the MongoDB and Redis backends do with their
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
+from wardowl._calls import to_thread
 from wardowl.backends._errors import required
 from wardowl.filters import And, Filter, In, Or, _is_value, _ordered
 from wardowl.types import Document, Hit, Query
@@ -270,10 +270,10 @@ class EngineBackend:
 
     async def asearch(self, query: str | Query, k: int, filter: Filter | None = None) -> list[Hit]:
         if self.async_client is None:
-            return await asyncio.to_thread(self.search, query, k, filter)
+            return await to_thread(self.search, query, k, filter)
         if k < 1:
             return []
-        request = await asyncio.to_thread(self._request, Query.of(query), _checked_k(k), filter)
+        request = await to_thread(self._request, Query.of(query), _checked_k(k), filter)
         if request is None:
             return []
         return self._hits(await self.async_client.search(index=self.index, **request))

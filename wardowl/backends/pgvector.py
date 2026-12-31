@@ -18,13 +18,13 @@ empty metadata: it carries no permissions, so the retriever's re-check denies it
 
 from __future__ import annotations
 
-import asyncio
 import json
 import math
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
+from wardowl._calls import to_thread
 from wardowl.backends._errors import StaleRevision, revision_number
 from wardowl.backends._vectors import document_vectors
 from wardowl.filters import And, Filter, In, Or, _ordered
@@ -575,7 +575,7 @@ class PgVectorBackend:
 
     async def acount(self, filter: Filter, limit: int) -> int | None:
         if self.async_pool is None:
-            return await asyncio.to_thread(self.count, filter, limit)
+            return await to_thread(self.count, filter, limit)
         if self.mode == "keyword":
             return None
         statement, params = self._count_query(filter, limit)
@@ -609,11 +609,11 @@ class PgVectorBackend:
         self, query: str | Query, k: int, filter: Filter | None = None, *, exact: bool = False
     ) -> list[Hit]:
         if self.async_pool is None:
-            return await asyncio.to_thread(self.search, query, k, filter, exact=exact)
+            return await to_thread(self.search, query, k, filter, exact=exact)
         if k < 1:
             return []
         q = Query.of(query)
-        vector = await asyncio.to_thread(self._query_vector, q)
+        vector = await to_thread(self._query_vector, q)
         statement, params = self._statement(q, vector, k, filter)
         async with self.async_pool.connection() as conn, conn.transaction():
             for setting in self._settings(exact):

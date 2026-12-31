@@ -28,7 +28,6 @@ answered in RESP2, the backend asks the server for its policy and raises unless 
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import math
@@ -38,6 +37,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
+from wardowl._calls import to_thread
 from wardowl.backends._engines import _SEP, TERMS_FIELD, digest, tag, terms
 from wardowl.backends._errors import required
 from wardowl.backends._vectors import document_vectors
@@ -450,10 +450,10 @@ class RedisBackend:
 
     async def asearch(self, query: str | Query, k: int, filter: Filter | None = None) -> list[Hit]:
         if self.async_client is None:
-            return await asyncio.to_thread(self.search, query, k, filter)
+            return await to_thread(self.search, query, k, filter)
         if k < 1:
             return []
-        command = await asyncio.to_thread(self._command, Query.of(query), k, filter)
+        command = await to_thread(self._command, Query.of(query), k, filter)
         if command is None:
             return []
         reply = await self.async_client.execute_command(*command)

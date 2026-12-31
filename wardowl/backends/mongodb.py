@@ -29,7 +29,6 @@ not replace a chunk stored with a newer one: they raise `StaleRevision` instead.
 
 from __future__ import annotations
 
-import asyncio
 import re
 import time
 import uuid
@@ -37,6 +36,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import partial
 from typing import Any
 
+from wardowl._calls import to_thread
 from wardowl.backends._engines import _SEP, TERMS_FIELD, digest, tag, terms
 from wardowl.backends._errors import StaleRevision, required, revision_number
 from wardowl.backends._vectors import document_vectors
@@ -611,10 +611,10 @@ class MongoDBBackend:
 
     async def asearch(self, query: str | Query, k: int, filter: Filter | None = None) -> list[Hit]:
         if self.async_collection is None:
-            return await asyncio.to_thread(self.search, query, k, filter)
+            return await to_thread(self.search, query, k, filter)
         if k < 1:
             return []
-        pipeline = await asyncio.to_thread(self._pipeline, Query.of(query), k, filter)
+        pipeline = await to_thread(self._pipeline, Query.of(query), k, filter)
         if pipeline is None:
             return []
         cursor = await self.async_collection.aggregate(pipeline)

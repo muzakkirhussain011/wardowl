@@ -22,6 +22,7 @@ import math
 from collections.abc import Sequence
 from itertools import islice, zip_longest
 
+from wardowl._calls import to_thread
 from wardowl.filters import Filter, matches
 from wardowl.retriever import RetrievalResult, SearchBackend, _Check, _Plan, _Rankings
 from wardowl.types import Hit, Query
@@ -35,7 +36,7 @@ async def _asearch(backend: SearchBackend, query: str | Query, k: int, filter: F
     native = getattr(backend, "asearch", None)
     if native is not None:
         return list(islice(await native(query, k, filter), k))
-    return await asyncio.to_thread(lambda: list(islice(backend.search(query, k, filter), k)))
+    return await to_thread(lambda: list(islice(backend.search(query, k, filter), k)))
 
 
 class RankFusion:
