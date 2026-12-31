@@ -29,7 +29,7 @@ services:
   # to any Ollama or vLLM endpoint and skip this profile. Local: docker compose --profile local-llm up -d
   # Pinned to a release and its multi-arch digest, like the Dockerfile's base images.
   ollama:
-    image: ollama/ollama:0.40.23@sha256:fd07cd63f1f4bd2243d7d85d1b1b0ab89404ce29f21ad87128bf5e75426c93d8
+    image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     profiles: [local-llm]
     volumes: [ollama:/root/.ollama]
 
@@ -37,7 +37,7 @@ services:
   # chat model by name (gemma4:e2b in policies/data.json). On a small machine, RAMPART_LOCAL_MODEL
   # names a smaller model to pull instead, copied to that name (`ollama cp`) so the policy admits it.
   ollama-pull:
-    image: ollama/ollama:0.40.23@sha256:fd07cd63f1f4bd2243d7d85d1b1b0ab89404ce29f21ad87128bf5e75426c93d8
+    image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     profiles: [local-llm]
     depends_on: [ollama]
     environment:
