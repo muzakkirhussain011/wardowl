@@ -1,0 +1,4 @@
+{"arm": "client", "searches": 305367, "errors": {"ResponseHandlingException: ResponseHandlingException: [Errno 9] Bad file descriptor": 2}, "connections seen": {"0": 68, "1": 2, "2": 1, "3": 6, "4": 4, "5": 11, "6": 36, "7": 63, "8": 68, "9": 35, "10": 9, "11": 5, "14": 2, "16": 2, "17": 1}}
+{"arm": "client, reuse", "searches": 111629, "errors": {}, "connections seen": {"8": 596}}
+{"arm": "wardowl", "searches": 231543, "errors": {}, "connections seen": {"0": 50, "1": 9, "2": 6, "3": 2, "4": 2, "5": 25, "6": 31, "7": 66, "8": 59, "9": 29, "10": 4, "11": 4, "12": 2, "14": 1, "16": 1}}
+{"arm": "wardowl, reuse", "searches": 109152, "errors": {}, "connections seen": {"8": 596}}

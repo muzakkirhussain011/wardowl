@@ -38,6 +38,12 @@ not covered.
 V13 was added on 2026-12-31, after the results of V12 and before its own. Qdrant and OpenSearch missed one criterion of V4 before, that connections stay constant,
 and will probably miss it again; it stays as it is. V14 was added on the same day, before its first run, after reading in psycopg's code that
 it waits for the server again when a search is cancelled. It is run on the code before the change that followed and on the code after it.
+The code before it, as first merged for 3.4.0, **failed on PostgreSQL** (`results/search_timeout_async_first_run`): with the server silent, a search with
+`search_timeout=2` ended after 12 seconds, and one its caller bounded with 1 second after 2. The code after it passed on all eight stores
+(`results/search_timeout_async`). V13 ran on the code before that change, which does not touch the synchronous searches it makes (`results/two_hours`).
+As expected, Qdrant and OpenSearch missed the criterion on connections. Qdrant missed the one on threads as well: two of the 8 callers ended when a search
+raised `SearchError` on a running server, caused by `Bad file descriptor`. `qdrant_connections.py` was written then, to find out why
+(`results/qdrant_connections.jsonl`, each arm 10 minutes): Qdrant's client does the same without wardowl, since it does not reuse connections to `localhost`.
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.

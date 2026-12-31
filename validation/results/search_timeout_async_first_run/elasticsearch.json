@@ -1,0 +1,72 @@
+{
+ "dead, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "ConnectionError: Connection error caused by: ConnectionError(Connection error caused by: ClientConnectorError(Cannot connect to host 127.0.0.1:17030 ssl:default [Connect call failed ('127.0.0.1', 17030)]))",
+   "seconds": 0.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "ConnectionError: Connection error caused by: ConnectionError(Connection error caused by: ClientConnectorError(Cannot connect to host 127.0.0.1:17030 ssl:default [Connect call failed ('127.0.0.1', 17030)]))",
+   "seconds": 0.0
+  },
+  "bounded by the caller": {
+   "error": "SearchError",
+   "cause": "ConnectionError: Connection error caused by: ConnectionError(Connection error caused by: ClientConnectorError(Cannot connect to host 127.0.0.1:17030 ssl:default [Connect call failed ('127.0.0.1', 17030)]))",
+   "seconds": 0.0
+  },
+  "slowest of 100 at once": 0.27,
+  "longest stall of the event loop": 0.036,
+  "seconds until each retriever answered again": [
+   0.03,
+   0.07
+  ],
+  "searches still running after 60 s": 0,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "ends within 3 s": true,
+   "100 at once do too": true,
+   "the event loop goes on": true,
+   "both recover": true,
+   "nothing is left running": true
+  },
+  "pass": true
+ },
+ "silent, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 1.0
+  },
+  "slowest of 100 at once": 2.06,
+  "longest stall of the event loop": 0.056,
+  "seconds until each retriever answered again": [
+   0.19,
+   0.22
+  ],
+  "searches still running after 60 s": 0,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "ends within 3 s": true,
+   "100 at once do too": true,
+   "the event loop goes on": true,
+   "both recover": true,
+   "nothing is left running": true
+  },
+  "pass": true
+ }
+}

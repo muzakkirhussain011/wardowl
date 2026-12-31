@@ -1,0 +1,72 @@
+{
+ "dead, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "MilvusException: <MilvusException: (code=2, message=Fail connecting to server on 127.0.0.1:17070, illegal connection params or server unavailable)>",
+   "seconds": 0.01
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "MilvusException: <MilvusException: (code=2, message=Fail connecting to server on 127.0.0.1:17070, illegal connection params or server unavailable)>",
+   "seconds": 0.01
+  },
+  "bounded by the caller": {
+   "error": "SearchError",
+   "cause": "MilvusException: <MilvusException: (code=2, message=Fail connecting to server on 127.0.0.1:17070, illegal connection params or server unavailable)>",
+   "seconds": 0.01
+  },
+  "slowest of 100 at once": 0.99,
+  "longest stall of the event loop": 0.087,
+  "seconds until each retriever answered again": [
+   1.56,
+   1.57
+  ],
+  "searches still running after 60 s": 0,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "ends within 3 s": true,
+   "100 at once do too": true,
+   "the event loop goes on": true,
+   "both recover": true,
+   "nothing is left running": true
+  },
+  "pass": true
+ },
+ "silent, search_timeout=2": {
+  "first search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "second search": {
+   "error": "SearchError",
+   "cause": "TimeoutError: the store did not answer within 2 seconds",
+   "seconds": 2.0
+  },
+  "bounded by the caller": {
+   "error": "TimeoutError",
+   "cause": "CancelledError: ",
+   "seconds": 1.0
+  },
+  "slowest of 100 at once": 2.04,
+  "longest stall of the event loop": 0.033,
+  "seconds until each retriever answered again": [
+   0.15,
+   0.16
+  ],
+  "searches still running after 60 s": 0,
+  "checks": {
+   "nothing returned": true,
+   "only SearchError": true,
+   "caller's bound held": true,
+   "ends within 3 s": true,
+   "100 at once do too": true,
+   "the event loop goes on": true,
+   "both recover": true,
+   "nothing is left running": true
+  },
+  "pass": true
+ }
+}

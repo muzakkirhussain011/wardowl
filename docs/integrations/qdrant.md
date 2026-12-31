@@ -129,6 +129,19 @@ max_selectivity=1.0))` turns on ACORN ([below](#filters-on-common-values)), and
 `complete=True`. Pass `async_client=AsyncQdrantClient(...)` for a native `aretrieve`; without it,
 async calls run the sync search in a thread.
 
+## Qdrant on the same machine
+
+For a server at `localhost` or `127.0.0.1`, Qdrant's client opens a new connection for most requests instead
+of reusing one. With several threads searching at once, its HTTP library can very rarely close a connection
+that another thread is about to use. When we called the client directly, without wardowl, 2 of 305,000
+searches failed this way, with `Bad file descriptor`
+([script and results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation)). Through
+wardowl such a search raises `SearchError` and returns nothing, so search again.
+
+`QdrantClient(url, limits=httpx.Limits(max_connections=100))` keeps connections for reuse. None of 221,000
+searches failed then, but each took about 43 ms with 8 threads, where the default took 16. On any other
+host name the client reuses connections by default.
+
 ## Filters on common values
 
 Qdrant plans each filtered search per segment, from an estimate of how many points the filter
