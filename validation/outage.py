@@ -1,4 +1,4 @@
-"""How long does a search take to fail when its store is gone? (validation/README.md, V11)
+"""How long does a search take to fail when its store is gone? (validation/README.md, V11 and V12)
 
 A TCP proxy stands between the client and a real, healthy server, and fails the way the server would:
 
@@ -9,6 +9,9 @@ Each store is measured with its client as that client's own defaults make it, an
 the documentation recommends (5 seconds). One retriever and one client live through the whole outage: a search
 before it, two during it, one that its caller bounds with `asyncio.timeout(2)`, and then as many as it takes
 until the store's answers are back.
+
+With `--search-timeout` it measures wardowl's own bound instead, on clients left at their defaults, and adds a
+crowd: 100 searches from 50 threads, then 100 from one event loop, during the outage.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ import os
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -342,17 +346,47 @@ def timed(call: Callable[[], list[str]], cap: float) -> dict:
     return dict(found) if not thread.is_alive() else {"still waiting after": cap}
 
 
-def outage(store, port: int, proxies: list[Proxy], limited: bool, state: str, cap: float) -> dict:
+def crowd(search: Callable[[], list[str]], asearch: Callable, cap: float) -> dict:
+    """What 100 searches at once do to their callers, to the process's threads and to its event loop."""
+    with ThreadPoolExecutor(50) as pool:
+        done = list(pool.map(lambda _: timed(search, cap), range(100)))
+    most = sum(t.name == "wardowl-search" for t in threading.enumerate())
+
+    async def together() -> tuple[list, float]:
+        answers = await asyncio.gather(*(asearch() for _ in range(100)), return_exceptions=True)
+        began = now()  # is there still a thread for the rest of the application?
+        await asyncio.wait_for(asyncio.to_thread(int), 30)
+        return answers, now() - began
+
+    began = now()
+    answers, other = asyncio.new_event_loop().run_until_complete(together())
+    return {
+        "slowest from 50 threads": max(d.get("seconds", 1e9) for d in done),
+        "all 100 from one event loop": round(now() - began, 2),
+        "searches still running in threads": most,
+        "other work waited for a thread": round(other, 3),
+        "returned something": sum("ids" in d for d in done) + sum(isinstance(a, list) for a in answers),
+    }
+
+
+def outage(
+    store, port: int, proxies: list[Proxy], limited: bool, state: str, cap: float, search_timeout: float | None
+) -> dict:
     query = Query("x", vector=documents()[1][0])
     backend, close = store.connect(port, limited)
-    retriever = PermissionedRetriever(backend, MetadataACLAuthorizer())
+    retriever = PermissionedRetriever(
+        backend, MetadataACLAuthorizer(), **({"search_timeout": search_timeout} if search_timeout else {})
+    )
 
     def search() -> list[str]:
         return [h.id for h in retriever.retrieve(query, USER, k=10).hits]
 
+    async def asearch() -> list[str]:
+        return [h.id for h in (await retriever.aretrieve(query, USER, k=10)).hits]
+
     async def bounded() -> list[str]:
         async with asyncio.timeout(CALLER):
-            return [h.id for h in (await retriever.aretrieve(query, USER, k=10)).hits]
+            return await asearch()
 
     # Not asyncio.run: it waits for the abandoned worker thread before it returns.
     loop = asyncio.new_event_loop()
@@ -363,6 +397,8 @@ def outage(store, port: int, proxies: list[Proxy], limited: bool, state: str, ca
     if "seconds" in r["first search"]:
         r["second search"] = timed(search, cap)
     r["bounded by the caller"] = timed(lambda: loop.run_until_complete(bounded()), 60)
+    if search_timeout:
+        r["crowd"] = crowd(search, asearch, cap)
     for proxy in proxies:
         proxy.set("up")
     back, tries = now(), 0
@@ -383,6 +419,17 @@ def outage(store, port: int, proxies: list[Proxy], limited: bool, state: str, ca
     }
     if limited:
         r["checks"][f"ends within {BOUND} s"] = all(d.get("seconds", 1e9) <= BOUND for d in searches)
+    if search_timeout:
+        late = search_timeout + 1
+        r["checks"][f"ends within {late:g} s"] = all(d.get("seconds", 1e9) <= late for d in searches)
+        c = r["crowd"]
+        r["checks"]["the crowd's searches do too"] = (
+            c["slowest from 50 threads"] <= late and c["all 100 from one event loop"] <= late
+        )
+        r["checks"]["nothing returned to the crowd"] = c["returned something"] == 0
+        # The 50 callers may all start before the first is late; after that 32 are the most, and one trial.
+        r["checks"]["late searches do not pile up"] = c["searches still running in threads"] <= 50 + 33
+        r["checks"]["other work still finds a thread"] = c["other work waited for a thread"] < 1
     threading.Thread(target=close, daemon=True).start()  # some clients wait for their own open calls
     return r
 
@@ -394,17 +441,19 @@ def main() -> None:
     p.add_argument("--grpc-port", type=int, help="Weaviate's second port")
     p.add_argument("--proxy-port", type=int, required=True)
     p.add_argument("--cap", type=float, default=300)
+    p.add_argument("--search-timeout", type=float, help="measure wardowl's bound (V12) instead of the client's (V11)")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     store, result = STORES[a.store], {}
     ports = [a.port] + ([a.grpc_port] if a.grpc_port else [])
     proxies = [Proxy(a.proxy_port + i, port) for i, port in enumerate(ports)]
     store.load(a.proxy_port)
-    for limited in (False, True):
+    for limited in (False,) if a.search_timeout else (False, True):
         for state in ("dead", "silent"):
-            name = f"{state}, {'documented limits' if limited else 'client defaults'}"
+            limits = "documented limits" if limited else "client defaults"
+            name = f"{state}, {f'search_timeout={a.search_timeout:g}' if a.search_timeout else limits}"
             try:
-                result[name] = outage(store, a.proxy_port, proxies, limited, state, a.cap)
+                result[name] = outage(store, a.proxy_port, proxies, limited, state, a.cap, a.search_timeout)
                 result[name]["pass"] = all(result[name]["checks"].values())
             except Exception as e:
                 result[name] = {"pass": False, "crashed": f"{type(e).__name__}: {e}"}

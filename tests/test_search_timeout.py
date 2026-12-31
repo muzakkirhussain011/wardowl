@@ -6,6 +6,7 @@ import asyncio
 import contextvars
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -97,11 +98,14 @@ def test_an_async_search_that_is_late_raises_and_leaves_the_loops_own_threads_fr
     bounded = retriever(store)
 
     async def scenario() -> None:
+        asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(1))
         store.answers.clear()
         with pytest.raises(SearchError) as caught:
             await bounded.aretrieve("leave", ANA)
         assert isinstance(caught.value.__cause__, TimeoutError)
-        # A late call in a thread runs on, in one of its own. An async one has been cancelled.
+        # The late call runs on in a thread of its own; an async one has been cancelled. Either way
+        # the loop's executor, here with a single thread, is free again.
+        await asyncio.wait_for(asyncio.to_thread(int), 5)
         assert len(bounded._calls._late) == (0 if kind is AsyncStore else 1)
         store.answers.set()
         assert len((await bounded.aretrieve("leave", ANA)).hits) == 3
@@ -208,8 +212,8 @@ def test_the_stores_own_errors_are_passed_on():
     assert not calls._late and not calls._running
 
 
-def test_a_caller_that_goes_away_leaves_its_call_behind(store):
-    bounded = retriever(store, 20)
+def test_a_caller_that_goes_away_is_told_so_and_its_call_is_still_bounded(store):
+    bounded = retriever(store, 0.5)
     store.answers.clear()
 
     async def scenario() -> None:
@@ -220,7 +224,7 @@ def test_a_caller_that_goes_away_leaves_its_call_behind(store):
         with pytest.raises(asyncio.CancelledError):  # the caller's own cancellation, not a TimeoutError
             await task
 
-    asyncio.run(scenario())
+    asyncio.run(scenario())  # returns once the executor's thread is free
     assert len(bounded._calls._late) == 1
 
     class Interrupted:

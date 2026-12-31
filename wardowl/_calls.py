@@ -11,9 +11,11 @@ Two things follow from leaving calls behind, and both are handled here:
   but for one every `RETRY_AFTER` seconds. When that one is answered in time, the store is back, and
   the calls left behind before it no longer count: some never end.
 * They must not hold the event loop's default executor, which has few threads and serves the whole
-  application. So `to_thread`, which the backends use in place of `asyncio.to_thread`, runs a bounded
-  call in a thread of its own too. The threads are daemons: one that never ends does not keep the
-  process from exiting.
+  application. So `to_thread`, which the backends use in place of `asyncio.to_thread`, gives a bounded
+  call one of the executor's threads only until its time is up: that thread waits for the call's own.
+  How many calls run at once is still the executor's to decide.
+
+The threads are daemons: one that never ends does not keep the process from exiting.
 """
 
 from __future__ import annotations
@@ -57,7 +59,6 @@ class Calls:
             if trial:
                 self._retry_at = self._clock() + RETRY_AFTER
             self._running.add(future)
-        future.set_running_or_notify_cancel()  # from here on it cannot be cancelled
         context = contextvars.copy_context()  # as asyncio.to_thread does, so traces keep their parent
 
         def run() -> None:
@@ -92,11 +93,12 @@ class Calls:
                     self._retry_at = self._clock() + RETRY_AFTER
                 self._late.add(future)
 
-    def run(self, call: Callable[[], _T]) -> _T:
-        """`call()`, from synchronous code."""
+    def run(self, call: Callable[[], _T], deadline: float | None = None) -> _T:
+        """`call()`, from synchronous code, for `seconds` or until `deadline` (of `time.monotonic`)."""
+        seconds = self.seconds if deadline is None else max(0.0, deadline - time.monotonic())
         future = self._start(call)
         try:
-            return future.result(self.seconds)
+            return future.result(seconds)
         except TimeoutError:
             if future.done():  # it ended just now, or the error is its own
                 return future.result()
@@ -108,8 +110,8 @@ class Calls:
 
     @asynccontextmanager
     async def bound(self) -> AsyncIterator[None]:
-        """Bounds the block, and sends the `to_thread` calls made in it to threads of their own."""
-        token = _bounded.set(self)
+        """Bounds the block, and each `to_thread` call made in it."""
+        token = _bounded.set((self, time.monotonic() + self.seconds))
         try:
             async with asyncio.timeout(self.seconds) as limit:
                 yield
@@ -124,17 +126,13 @@ class Calls:
         return f"the store did not answer within {self.seconds:g} seconds"
 
 
-_bounded: contextvars.ContextVar[Calls | None] = contextvars.ContextVar("wardowl_bounded", default=None)
+_bounded: contextvars.ContextVar[tuple[Calls, float] | None] = contextvars.ContextVar("wardowl_bounded", default=None)
 
 
 async def to_thread(call: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs) -> _T:
-    """`asyncio.to_thread`, but inside `Calls.bound` in a thread of the call's own."""
-    calls = _bounded.get()
-    if calls is None:
+    """`asyncio.to_thread`, but a call made inside `Calls.bound` holds the thread only until its deadline."""
+    bounded = _bounded.get()
+    if bounded is None:
         return await asyncio.to_thread(call, *args, **kwargs)
-    future = calls._start(functools.partial(call, *args, **kwargs))
-    try:
-        return await asyncio.wrap_future(future)
-    except asyncio.CancelledError:
-        calls._leave(future)
-        raise
+    calls, deadline = bounded
+    return await asyncio.to_thread(calls.run, functools.partial(call, *args, **kwargs), deadline)
