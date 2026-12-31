@@ -12,6 +12,7 @@ retriever = PermissionedRetriever(
     CachingAuthorizer(authorizer, ttl=30),
     observers=[JsonLinesAudit(audit_file), OpenTelemetryObserver(), OpenTelemetryMetrics()],
     audit_key=audit_key,  # at least 16 random bytes from your secret store; enables query fingerprints
+    search_timeout=5,  # seconds; some stores' clients wait for minutes on a server that is down
 )
 ```
 

@@ -56,7 +56,7 @@ fails. Each item links to the page with the details.
   MongoDB, every writer also passes the document's `revision`.
   ([Operations](operations.md#one-writer-at-a-time-for-each-document))
 
-**The permission service**
+**The permission service and the vector store**
 
 - [ ] HTTP authorizers have a `timeout` and `retries` you have chosen, and a shared
   `CircuitBreaker` so a failing service is not flooded.

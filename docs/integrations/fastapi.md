@@ -54,9 +54,11 @@ service read and parse a large body before refusing it. A small ASGI middleware,
 `wardowl.server` does for its own service. The settings object keeps the token secret out of its
 `repr()`.
 
-**Failures say nothing.** An `AuthorizationError` becomes a 503 with a fixed message; the details go
-to the server log. Each retrieval is logged as a structured `RetrievalEvent`, without the query or
-the text.
+**Failures say nothing.** An `AuthorizationError` becomes a 503 and a `SearchError` a 500, each with a
+fixed message; the details go to the server log. The retriever has a
+[`search_timeout`](../operations.md#when-the-vector-store-stops-answering), so a vector store that stops
+answering is a failed search after 5 seconds. Each retrieval is logged as a structured
+`RetrievalEvent`, without the query or the text.
 
 ## What the tests check
 
@@ -65,7 +67,8 @@ tenant see only that tenant; a body or query string naming another user, group o
 nothing; a missing, malformed, wrongly signed, expired, unsigned or wrongly addressed token is
 refused before any search; a document whose sharing changes stops being returned on the next
 request, and so does one shared with a group the caller has left; the model is given exactly the
-permitted chunks; a failing permission service answers 503 without naming it; and a body over
+permitted chunks; a failing permission service answers 503 without naming it; a vector store that
+fails or never answers gives a 500 that does not name it either; and a body over
 256 KiB answers 413, with or without a token, whether or not it declares its length.
 
 ## For production

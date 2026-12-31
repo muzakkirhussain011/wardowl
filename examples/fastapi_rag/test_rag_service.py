@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 
 import jwt
@@ -9,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from rag_service import Settings, build_retriever, create_app, demo_documents
 
-from wardowl import FunctionAuthorizer, InMemoryBackend, PermissionedRetriever
+from wardowl import FunctionAuthorizer, InMemoryBackend, MetadataACLAuthorizer, PermissionedRetriever
 
 SETTINGS = Settings("test-secret-" + "x" * 40)
 QUERY = "leave deploys salary"  # words from every document, so only permissions decide
@@ -118,6 +119,32 @@ def test_a_failed_permission_check_answers_503_and_reveals_nothing():
         response = client.post("/search", json={"query": QUERY}, headers=bearer(token()))
     assert response.status_code == 503
     assert "opa.internal" not in response.text and "passages" not in response.json()
+
+
+@pytest.mark.parametrize("answers", [True, False], ids=["refuses", "never answers"])
+def test_a_failed_search_answers_500_and_reveals_nothing(answers):
+    stopped = threading.Event()
+
+    class Down(InMemoryBackend):
+        def search(self, query, k, filter=None):
+            if not answers:
+                stopped.wait(30)
+            raise ConnectionError("db.internal:5432 refused the connection")
+
+    retriever = PermissionedRetriever(Down(demo_documents()), MetadataACLAuthorizer(), search_timeout=0.2)
+    try:
+        with TestClient(create_app(SETTINGS, retriever)) as client:
+            began = time.monotonic()
+            response = client.post("/search", json={"query": QUERY}, headers=bearer(token()))
+            assert time.monotonic() - began < 10
+    finally:
+        stopped.set()
+    assert response.status_code == 500
+    assert response.json() == {"detail": "the search could not be completed, so nothing was returned"}
+
+
+def test_the_retriever_does_not_wait_for_ever_on_its_store():
+    assert build_retriever(InMemoryBackend(demo_documents())).search_timeout == 5
 
 
 def test_a_body_over_256_kib_is_refused_before_the_token_is_checked(service):

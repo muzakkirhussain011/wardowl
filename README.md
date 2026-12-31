@@ -539,6 +539,7 @@ retriever = PermissionedRetriever(
     CachingAuthorizer(authorizer, ttl=30),  # a revoked permission stops granting access within 30 s
     observers=[JsonLinesAudit(audit_file), OpenTelemetryObserver(), OpenTelemetryMetrics()],
     audit_key=b"...",  # optional: an HMAC of each query, so repeats can be matched without storing them
+    search_timeout=5,  # seconds: a vector store that stops answering is an error, not a long wait
 )
 ```
 
