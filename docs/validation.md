@@ -8,6 +8,8 @@ marked in bold below.**
 Run from 2026-12-29 to 31 on machines with 4 virtual CPUs. The runs on PostgreSQL and the permission
 services used wardowl's code just after 3.3.1, those on Redis and Qdrant had the fix to Redis's `create_index`
 that 3.3.2 released, and the later ones used the code after 3.3.2. The
+main run, with permissions changing under load and the server killed, lasted 2 hours on PostgreSQL and
+30 minutes on each other store. The
 [scripts, criteria and raw results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation)
 are in the repository. The project ran these tests itself; nobody outside it has repeated them yet.
 
@@ -43,8 +45,9 @@ At 95% the queue keeps growing. Plan for less than 80% of the peak you measure o
 
 ## What this does not show
 
-- **Other stores under load.** Only the six named above had these long runs. The others are tested
-  against real servers in CI, but not for hours under change and failure.
+- **Other stores under load.** Only the six named above had these runs. The others are tested against
+  real servers in CI, but not under load while permissions change and the server fails.
+- **Days or weeks of running.** The longest run lasted 2 hours.
 - **Many permission changes on Elasticsearch and OpenSearch.** Those runs held only about 2,800 and
   1,900 changes, against 41,000 to 293,000 on the other stores. Each write there waits for the index to
   refresh by default, which is probably why.
