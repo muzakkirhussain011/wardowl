@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-31
+
 ### Changed
 
 - The `qdrant` extra requires `qdrant-client` 1.19 or later. In the client's local mode
@@ -2265,7 +2267,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.2...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.2...v3.4.0
 [3.3.2]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.1...v3.3.2
 [3.3.1]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.2.0...v3.3.0
