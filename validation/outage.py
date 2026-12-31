@@ -1,4 +1,4 @@
-"""How long does a search take to fail when its store is gone? (validation/README.md, V11 and V12)
+"""How long does a search take to fail when its store is gone? (validation/README.md, V11, V12 and V14)
 
 A TCP proxy stands between the client and a real, healthy server, and fails the way the server would:
 
@@ -12,6 +12,9 @@ until the store's answers are back.
 
 With `--search-timeout` it measures wardowl's own bound instead, on clients left at their defaults, and adds a
 crowd: 100 searches from 50 threads, then 100 from one event loop, during the outage.
+
+With `--async-client` as well, every search goes through the store's own asynchronous client, on one event loop:
+two one after another, one that its caller bounds with 1 second, and 100 at once.
 """
 
 from __future__ import annotations
@@ -115,11 +118,18 @@ class PgVector:
             create_schema(pool, DIM)
             PgVectorBackend(pool).add(*documents())
 
-    def connect(self, port: int, limited: bool):
+    def connect(self, port: int, limited: bool, **more):
         from wardowl.backends.pgvector import PgVectorBackend
 
         pool = self.pool(port, limited)
-        return PgVectorBackend(pool, statement_timeout=2.0 if limited else None), pool.close
+        return PgVectorBackend(pool, statement_timeout=2.0 if limited else None, **more), pool.close
+
+    async def aclient(self, port: int) -> dict:
+        from psycopg_pool import AsyncConnectionPool
+
+        pool = AsyncConnectionPool(f"postgresql://bench:bench@127.0.0.1:{port}/bench", open=False)
+        await pool.open(wait=True)
+        return {"async_pool": pool}
 
 
 class Redis:
@@ -136,11 +146,16 @@ class Redis:
         create_index(client, "outage", DIM)
         RedisBackend(client, "outage").add(*documents())
 
-    def connect(self, port: int, limited: bool):
+    def connect(self, port: int, limited: bool, **more):
         from wardowl.backends.redis import RedisBackend
 
         client = self.client(port, limited)
-        return RedisBackend(client, "outage"), client.close
+        return RedisBackend(client, "outage", **more), client.close
+
+    async def aclient(self, port: int) -> dict:
+        from redis.asyncio import Redis
+
+        return {"async_client": Redis.from_url(f"redis://127.0.0.1:{port}", protocol=3)}
 
 
 class Qdrant:
@@ -156,11 +171,16 @@ class Qdrant:
         create_collection(client, "outage", DIM)
         QdrantBackend(client, "outage").add(*documents())
 
-    def connect(self, port: int, limited: bool):
+    def connect(self, port: int, limited: bool, **more):
         from wardowl.backends.qdrant import QdrantBackend
 
         client = self.client(port, limited)
-        return QdrantBackend(client, "outage"), client.close
+        return QdrantBackend(client, "outage", **more), client.close
+
+    async def aclient(self, port: int) -> dict:
+        from qdrant_client import AsyncQdrantClient
+
+        return {"async_client": AsyncQdrantClient(url=f"http://127.0.0.1:{port}")}
 
 
 class Elasticsearch:
@@ -169,10 +189,15 @@ class Elasticsearch:
 
         return Elasticsearch(f"http://127.0.0.1:{port}", **({"request_timeout": LIMIT} if limited else {}))
 
-    def backend(self, client):
+    def backend(self, client, **more):
         from wardowl.backends.elasticsearch import ElasticsearchBackend
 
-        return ElasticsearchBackend(client, "outage")
+        return ElasticsearchBackend(client, "outage", **more)
+
+    async def aclient(self, port: int) -> dict:
+        from elasticsearch import AsyncElasticsearch
+
+        return {"async_client": AsyncElasticsearch(f"http://127.0.0.1:{port}")}
 
     def load(self, port: int) -> None:
         from wardowl.backends.elasticsearch import create_index
@@ -181,9 +206,9 @@ class Elasticsearch:
         create_index(client, "outage", DIM)
         self.backend(client).add(*documents())
 
-    def connect(self, port: int, limited: bool):
+    def connect(self, port: int, limited: bool, **more):
         client = self.client(port, limited)
-        return self.backend(client), client.close
+        return self.backend(client, **more), client.close
 
 
 class OpenSearch(Elasticsearch):
@@ -192,10 +217,15 @@ class OpenSearch(Elasticsearch):
 
         return OpenSearch(hosts=[f"http://127.0.0.1:{port}"], **({"timeout": LIMIT} if limited else {}))
 
-    def backend(self, client):
+    def backend(self, client, **more):
         from wardowl.backends.opensearch import OpenSearchBackend
 
-        return OpenSearchBackend(client, "outage")
+        return OpenSearchBackend(client, "outage", **more)
+
+    async def aclient(self, port: int) -> dict:
+        from opensearchpy import AsyncOpenSearch
+
+        return {"async_client": AsyncOpenSearch(hosts=[f"http://127.0.0.1:{port}"])}
 
     def load(self, port: int) -> None:
         from wardowl.backends.opensearch import create_index
@@ -222,11 +252,18 @@ class Weaviate:
             create_collection(client, "Outage")
             WeaviateBackend(client, "Outage").add(*documents())
 
-    def connect(self, port: int, limited: bool):
+    def connect(self, port: int, limited: bool, **more):
         from wardowl.backends.weaviate import WeaviateBackend
 
         client = self.client(port, limited)
-        return WeaviateBackend(client, "Outage"), client.close
+        return WeaviateBackend(client, "Outage", **more), client.close
+
+    async def aclient(self, port: int) -> dict:
+        import weaviate
+
+        client = weaviate.use_async_with_local(host="127.0.0.1", port=port, grpc_port=port + 1)
+        await client.connect()
+        return {"async_client": client}
 
 
 class Chroma:
@@ -265,11 +302,16 @@ class Milvus:
         create_collection(client, "outage", DIM)
         MilvusBackend(client, "outage").add(*documents())
 
-    def connect(self, port: int, limited: bool):
+    def connect(self, port: int, limited: bool, **more):
         from wardowl.backends.milvus import MilvusBackend
 
         client = self.client(port, limited)
-        return MilvusBackend(client, "outage"), client.close
+        return MilvusBackend(client, "outage", **more), client.close
+
+    async def aclient(self, port: int) -> dict:
+        from pymilvus import AsyncMilvusClient
+
+        return {"async_client": AsyncMilvusClient(uri=f"http://127.0.0.1:{port}")}
 
 
 class MongoDB:
@@ -288,11 +330,17 @@ class MongoDB:
         create_search_index(collection, DIM)
         MongoDBBackend(collection).add(*documents())
 
-    def connect(self, port: int, limited: bool):
+    def connect(self, port: int, limited: bool, **more):
         from wardowl.backends.mongodb import MongoDBBackend
 
         collection = self.collection(port, limited)
-        return MongoDBBackend(collection), collection.database.client.close
+        return MongoDBBackend(collection, **more), collection.database.client.close
+
+    async def aclient(self, port: int) -> dict:
+        from pymongo import AsyncMongoClient
+
+        client = AsyncMongoClient(f"mongodb://127.0.0.1:{port}/?directConnection=true")
+        return {"async_collection": client["outage"]["chunks"]}
 
 
 class Cassandra:
@@ -438,6 +486,85 @@ def outage(
     return r
 
 
+async def atimed(call: Callable, cap: float) -> dict:
+    """`timed`, for a coroutine function."""
+    began, task = now(), asyncio.create_task(call())
+    await asyncio.wait({task}, timeout=cap)
+    if not task.done():
+        task.cancel()
+        return {"still waiting after": cap}
+    found: dict = {"seconds": round(now() - began, 2)}
+    if (e := task.exception()) is None:
+        return {"ids": task.result(), **found}
+    cause = f"{type(e.__cause__).__name__}: {str(e.__cause__)[:200]}" if e.__cause__ else None
+    return {"error": type(e).__name__, "cause": cause, **found}
+
+
+async def aoutage(store, port: int, proxies: list[Proxy], state: str, cap: float, search_timeout: float) -> dict:
+    """One outage as the store's own asynchronous client meets it, all on this event loop."""
+    query, caller, late = Query("x", vector=documents()[1][0]), 1, search_timeout + 1
+    backend, close = store.connect(port, False, **await store.aclient(port))
+    one, another = (
+        PermissionedRetriever(backend, MetadataACLAuthorizer(), search_timeout=search_timeout) for _ in range(2)
+    )
+
+    async def search(retriever=one) -> list[str]:
+        return [h.id for h in (await retriever.aretrieve(query, USER, k=10)).hits]
+
+    async def bounded() -> list[str]:
+        async with asyncio.timeout(caller):
+            return await search()
+
+    stalls = [0.0]
+
+    async def ticks() -> None:  # how long does anything hold the event loop?
+        while True:
+            began = now()
+            await asyncio.sleep(0.02)
+            stalls.append(now() - began - 0.02)
+
+    before = await search()
+    ticking = asyncio.create_task(ticks())
+    for proxy in proxies:
+        proxy.set(state)
+    r: dict = {"first search": await atimed(search, cap)}
+    r["second search"] = await atimed(search, cap)
+    r["bounded by the caller"] = await atimed(bounded, cap)
+    crowd = await asyncio.gather(*(atimed(lambda: search(another), cap) for _ in range(100)))
+    r["slowest of 100 at once"] = max(d.get("seconds", 1e9) for d in crowd)
+    r["longest stall of the event loop"] = round(max(stalls), 3)
+    ticking.cancel()
+    for proxy in proxies:
+        proxy.set("up")
+    back, recovered = now(), []
+    for retriever in (one, another):
+        while (after := await atimed(lambda r=retriever: search(r), 60)).get("ids") != before and now() - back < 120:
+            await asyncio.sleep(0.1)
+        recovered.append(round(now() - back, 2) if after.get("ids") == before else None)
+    r["seconds until each retriever answered again"] = recovered
+
+    def left() -> int:
+        return sum("Calls.arun" in t.get_coro().__qualname__ for t in asyncio.all_tasks())
+
+    while left() and now() - back < 60:
+        await asyncio.sleep(0.5)
+    r["searches still running after 60 s"] = left()
+    alone = [r["first search"], r["second search"]]
+    during = [*alone, r["bounded by the caller"], *crowd]
+    r["checks"] = {
+        "nothing returned": len(before) == 10 and not any("ids" in d for d in during),
+        "only SearchError": all(d.get("error") in ("SearchError", None) for d in [*alone, *crowd]),
+        "caller's bound held": r["bounded by the caller"].get("seconds", 99) < caller + 1,
+        f"ends within {late:g} s": all(d.get("seconds", 1e9) <= late for d in alone),
+        "100 at once do too": r["slowest of 100 at once"] <= late,
+        "the event loop goes on": r["longest stall of the event loop"] < 1,
+        "both recover": all(s is not None and s < 60 for s in recovered),
+        "nothing is left running": r["searches still running after 60 s"] == 0,
+    }
+    threading.Thread(target=close, daemon=True).start()
+    return r
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("store", choices=sorted(STORES))
@@ -446,10 +573,13 @@ def main() -> None:
     p.add_argument("--proxy-port", type=int, required=True)
     p.add_argument("--cap", type=float, default=300)
     p.add_argument("--search-timeout", type=float, help="measure wardowl's bound (V12) instead of the client's (V11)")
+    p.add_argument("--async-client", action="store_true", help="search through the store's async client (V14)")
     p.add_argument("--loaded", action="store_true", help="the store still holds the documents of an earlier run")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     store, result = STORES[a.store], {}
+    if a.async_client and not (a.search_timeout and hasattr(store, "aclient")):
+        p.error("--async-client needs --search-timeout, and a store with an async client")
     ports = [a.port] + ([a.grpc_port] if a.grpc_port else [])
     proxies = [Proxy(a.proxy_port + i, port) for i, port in enumerate(ports)]
     if not a.loaded:
@@ -459,7 +589,13 @@ def main() -> None:
             limits = "documented limits" if limited else "client defaults"
             name = f"{state}, {f'search_timeout={a.search_timeout:g}' if a.search_timeout else limits}"
             try:
-                result[name] = outage(store, a.proxy_port, proxies, limited, state, a.cap, a.search_timeout)
+                if a.async_client:
+                    # Not asyncio.run: it waits for whatever the client left behind.
+                    result[name] = asyncio.new_event_loop().run_until_complete(
+                        aoutage(store, a.proxy_port, proxies, state, a.cap, a.search_timeout)
+                    )
+                else:
+                    result[name] = outage(store, a.proxy_port, proxies, limited, state, a.cap, a.search_timeout)
                 result[name]["pass"] = all(result[name]["checks"].values())
             except Exception as e:
                 result[name] = {"pass": False, "crashed": f"{type(e).__name__}: {e}"}

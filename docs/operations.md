@@ -381,7 +381,9 @@ client gives up. These do not pile up: while 32 are still running, wardowl refus
 at once, with the same error, except for one every 30 seconds that tries the store again. In async
 code, synchronous searches run in threads of their own instead of the event loop's, at most 64 at once
 for each retriever, so a hung store does not hold up permission checks or the rest of your application. A
-backend with an async client needs no threads for its searches.
+backend with an async client needs no threads for its searches: a late one is cancelled. Some clients
+then wait for the server a little longer. Your caller does not, and such a search counts among the 32
+while it lasts.
 
 A search that is in time takes 0.05 to 0.25 ms longer with a `search_timeout`, measured one search at
 a time. Under load on 4 CPUs, one process still made over 2,000 synchronous searches a second, about half
