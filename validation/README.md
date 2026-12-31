@@ -27,7 +27,9 @@ to V8 and before its own; V10 on 2026-12-30, after the results of V9 and before 
 (`results/search_timeout_first_run`), but by the time the event loop's 100 searches began, wardowl was already refusing them because of the threads' late ones.
 The second run gave them a retriever of their own and **failed on all nine** (`results/search_timeout_second_run`): late searches held the event loop's few worker
 threads, so the last of the 100 ended after 4 seconds, not 2. wardowl was changed to run them in threads of its own, 64 at most, before any release had the setting. The
-third run (`results/search_timeout`) keeps every criterion and adds one, set before it began: the event loop's 100 leave at most 64 searches running. Reading the clients' code
+third run kept every criterion and added one, set before it began: the event loop's 100 leave at most 64 searches running. It passed on all ten stores, and so did
+the fourth, made after wardowl began to reuse its threads (`results/search_timeout`). From then on the threads counted as running include those that wait for
+their next search. `search_timeout_cost.py` measures what the setting costs a search that is in time; it has no criterion. Reading the clients' code
 had already shown that Chroma's and Milvus's would probably fail it. A proxy plays the outage, so what a failing disk or a network that drops packets does is
 not covered.
 
