@@ -298,6 +298,7 @@ concepts
 combining
 hybrid
 vectors
+filtered-recall
 reranking
 redaction
 security
