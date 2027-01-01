@@ -35,8 +35,8 @@ sharing changes. Three ways were considered:
 - Connectors take the source's client from the application and never import it, so they add no
   dependency. Their tests run on the response shapes the source documents.
 
-Google Drive is the first connector (`wardowl.sync.google_drive`), and Confluence Cloud the second
-(`wardowl.sync.confluence`).
+Google Drive is the first connector (`wardowl.sync.google_drive`), Confluence Cloud the second
+(`wardowl.sync.confluence`) and Jira Cloud the third (`wardowl.sync.jira`).
 
 ### Sources that ask more than one question
 
@@ -59,6 +59,9 @@ adding readers. Three ways were considered:
 - The plain fields are written empty, so a plain `MetadataACLAuthorizer` refuses these chunks.
 - A page with more levels than there are fields has the closest ones merged into the names they
   share. Whoever matches the merged level matches each of them, so this only ever removes readers.
+
+Jira's rules are an intersection too, of at most three: the project's permission to browse, the
+issue's security level, and the group or role a comment is shown to. Three levels hold them exactly.
 
 ## Consequences
 

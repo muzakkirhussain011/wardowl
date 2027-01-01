@@ -210,7 +210,8 @@ backend.set_metadata({chunk_id: {**stored[chunk_id], "allowed_groups": ["hr"]} f
   `RankFusion` leaves the chunk out.
 - To copy sharing from Google Drive, `GoogleDriveACL` reads who may read a file and `with_access`
   writes it into the chunks' metadata ([Google Drive](integrations/google-drive.md)). `ConfluenceACL`
-  and `AccessLevels` do the same for Confluence pages ([Confluence](integrations/confluence.md)).
+  and `AccessLevels` do the same for Confluence pages ([Confluence](integrations/confluence.md)), and
+  `JiraACL` for Jira issues and comments ([Jira](integrations/jira.md)).
 
 A change on the other side, such as a user leaving a group, needs no update to the chunks: the
 subject's groups are read at query time. `CachingAuthorizer` keys each decision by the chunk's

@@ -44,7 +44,7 @@ stand-in for its API. See [Integrations](integrations/index.md).
 OpenFGA, SpiceDB, Ory Keto, Cerbos, Open Policy Agent, Cedar and Casbin, access lists stored in
 chunk metadata, tenant isolation, and your own Python rules. Authorizers can be combined with
 `AllOf` and `AnyOf`, and cached with a stated revocation bound. Permissions can also be copied from
-Google Drive and Confluence onto the chunks.
+Google Drive, Confluence and Jira onto the chunks.
 
 ## Does it work with LangChain, LlamaIndex, Haystack and MCP?
 

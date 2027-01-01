@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `wardowl.sync.jira` copies who may read a Jira Cloud issue onto its chunks: the project's permission
+  to browse it, and the issue's security level. `comments` adds the group or project role a comment is
+  shown to. It uses your own `httpx.Client` or `requests.Session`.
+  [The guide](https://muzakkirhussain011.github.io/wardowl/integrations/jira.html) says how roles,
+  groups and fields map onto subjects, and what grants nothing. @@LIVE@@
+
 ## [3.6.0] - 2027-01-01
 
 ### Added
