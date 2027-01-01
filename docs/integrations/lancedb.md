@@ -29,9 +29,12 @@ Scores are cosine similarity, 1 minus LanceDB's cosine distance. Without an ANN 
 searches every row exactly; add one as for any LanceDB table, and tune it with `nprobes` and
 `refine_factor`. On a million chunks, LanceDB's default index (IVF_PQ, no refinement) found about
 half of the true top 10 at every share readable
-([Benchmarks](../benchmarks.md#every-store-on-the-same-million-chunks)); set `refine_factor` to
-re-rank with the full vectors before relying on it. Async calls run in a thread. Without `embed`,
-write with `add(documents, embeddings=...)` and search with [`Query(vector=...)`](../vectors.md).
+([Benchmarks](../benchmarks.md#every-store-on-the-same-million-chunks)); **pass `nprobes=100,
+refine_factor=50` before relying on it.** For users allowed part of 200,000 real passages, that
+found at least 0.97 of the true top 10, in 19 ms instead of 6; the defaults found between 0.43 and
+0.60 ([Benchmarks](../benchmarks.md#tenant-and-group-filters-on-every-store)). Async calls run in a
+thread. Without `embed`, write with `add(documents, embeddings=...)` and search with
+[`Query(vector=...)`](../vectors.md).
 
 ## How permissions are indexed
 

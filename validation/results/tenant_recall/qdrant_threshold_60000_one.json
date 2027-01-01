@@ -1,0 +1,1239 @@
+{
+ "filter": "one",
+ "full_scan_threshold": 60000,
+ "chunks": 200000,
+ "dimensions": 384,
+ "server": "1.21.0",
+ "runs": [
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "half",
+   "groups": 1,
+   "readable": 0.0509,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 6.84,
+     "p99 ms": 7.73,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 301.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 6.47,
+     "p99 ms": 7.37,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 298.7
+    },
+    "exact": {
+     "recall@10": 0.9975,
+     "median ms": 6.43,
+     "p99 ms": 7.36,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 299.7
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "half",
+   "groups": 3,
+   "readable": 0.1502,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9955,
+     "median ms": 13.08,
+     "p99 ms": 14.22,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 182.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9955,
+     "median ms": 12.86,
+     "p99 ms": 13.88,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 188.3
+    },
+    "exact": {
+     "recall@10": 0.9955,
+     "median ms": 12.67,
+     "p99 ms": 15.56,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 190.3
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "half",
+   "groups": 8,
+   "readable": 0.4018,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.8115,
+     "median ms": 4.23,
+     "p99 ms": 5.39,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_large_cardinality": 200
+     },
+     "a second": 375.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.978,
+     "median ms": 8.17,
+     "p99 ms": 11.61,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_acorn": 200
+     },
+     "a second": 282.0
+    },
+    "exact": {
+     "recall@10": 0.998,
+     "median ms": 27.49,
+     "p99 ms": 29.52,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 88.0
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "fifth",
+   "groups": 1,
+   "readable": 0.0202,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 4.5,
+     "p99 ms": 5.65,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 347.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 4.45,
+     "p99 ms": 5.59,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 349.7
+    },
+    "exact": {
+     "recall@10": 0.9975,
+     "median ms": 4.27,
+     "p99 ms": 5.27,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 361.3
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "fifth",
+   "groups": 3,
+   "readable": 0.0591,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.997,
+     "median ms": 7.44,
+     "p99 ms": 8.4,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 281.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.997,
+     "median ms": 7.37,
+     "p99 ms": 8.47,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 283.3
+    },
+    "exact": {
+     "recall@10": 0.997,
+     "median ms": 7.28,
+     "p99 ms": 8.29,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 286.3
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "fifth",
+   "groups": 8,
+   "readable": 0.1598,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.997,
+     "median ms": 14.14,
+     "p99 ms": 16.04,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 176.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.997,
+     "median ms": 13.95,
+     "p99 ms": 15.2,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 171.7
+    },
+    "exact": {
+     "recall@10": 0.997,
+     "median ms": 13.91,
+     "p99 ms": 15.03,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 174.7
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "tenth",
+   "groups": 1,
+   "readable": 0.0104,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9955,
+     "median ms": 3.84,
+     "p99 ms": 4.74,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 375.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9955,
+     "median ms": 3.63,
+     "p99 ms": 4.67,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 379.3
+    },
+    "exact": {
+     "recall@10": 0.9955,
+     "median ms": 3.7,
+     "p99 ms": 4.75,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 375.0
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "tenth",
+   "groups": 3,
+   "readable": 0.0298,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9965,
+     "median ms": 5.38,
+     "p99 ms": 6.31,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 333.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9965,
+     "median ms": 5.17,
+     "p99 ms": 6.34,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 321.0
+    },
+    "exact": {
+     "recall@10": 0.9965,
+     "median ms": 4.94,
+     "p99 ms": 6.2,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 337.0
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "tenth",
+   "groups": 8,
+   "readable": 0.0804,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 8.95,
+     "p99 ms": 9.93,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 247.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 8.91,
+     "p99 ms": 11.68,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 246.3
+    },
+    "exact": {
+     "recall@10": 0.9975,
+     "median ms": 8.92,
+     "p99 ms": 10.01,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 250.7
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "twentieth",
+   "groups": 1,
+   "readable": 0.005,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 3.27,
+     "p99 ms": 4.28,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 388.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 3.36,
+     "p99 ms": 4.19,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 396.7
+    },
+    "exact": {
+     "recall@10": 0.9975,
+     "median ms": 3.62,
+     "p99 ms": 4.48,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 392.3
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "twentieth",
+   "groups": 3,
+   "readable": 0.0151,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9965,
+     "median ms": 3.93,
+     "p99 ms": 6.11,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 367.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9965,
+     "median ms": 3.95,
+     "p99 ms": 4.8,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 364.7
+    },
+    "exact": {
+     "recall@10": 0.9965,
+     "median ms": 3.94,
+     "p99 ms": 5.1,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 362.0
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "twentieth",
+   "groups": 8,
+   "readable": 0.0405,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.997,
+     "median ms": 6.16,
+     "p99 ms": 7.05,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 314.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.997,
+     "median ms": 6.14,
+     "p99 ms": 7.1,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 297.0
+    },
+    "exact": {
+     "recall@10": 0.997,
+     "median ms": 6.14,
+     "p99 ms": 7.23,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 313.3
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "small-0",
+   "groups": 1,
+   "readable": 0.001,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 1.0,
+     "median ms": 3.19,
+     "p99 ms": 4.23,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 398.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 1.0,
+     "median ms": 3.19,
+     "p99 ms": 4.18,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 394.7
+    },
+    "exact": {
+     "recall@10": 1.0,
+     "median ms": 3.17,
+     "p99 ms": 4.24,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 391.7
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "small-0",
+   "groups": 3,
+   "readable": 0.0029,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.998,
+     "median ms": 3.26,
+     "p99 ms": 4.36,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 385.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.998,
+     "median ms": 3.43,
+     "p99 ms": 4.2,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 388.3
+    },
+    "exact": {
+     "recall@10": 0.998,
+     "median ms": 3.22,
+     "p99 ms": 4.23,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 385.3
+    }
+   }
+  },
+  {
+   "groups by": "chance",
+   "index": "keyword",
+   "seconds": 122,
+   "segments": 2,
+   "tenant": "small-0",
+   "groups": 8,
+   "readable": 0.0079,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.998,
+     "median ms": 4.43,
+     "p99 ms": 5.49,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 372.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.998,
+     "median ms": 4.23,
+     "p99 ms": 5.59,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 360.0
+    },
+    "exact": {
+     "recall@10": 0.998,
+     "median ms": 3.9,
+     "p99 ms": 5.26,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 359.0
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "half",
+   "groups": 1,
+   "readable": 0.0818,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.996,
+     "median ms": 9.47,
+     "p99 ms": 11.63,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 241.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.996,
+     "median ms": 8.35,
+     "p99 ms": 9.09,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 247.0
+    },
+    "exact": {
+     "recall@10": 0.996,
+     "median ms": 8.38,
+     "p99 ms": 9.3,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 246.3
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "half",
+   "groups": 3,
+   "readable": 0.1805,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.998,
+     "median ms": 15.39,
+     "p99 ms": 16.38,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 160.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.998,
+     "median ms": 14.96,
+     "p99 ms": 18.01,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 165.7
+    },
+    "exact": {
+     "recall@10": 0.998,
+     "median ms": 15.13,
+     "p99 ms": 16.29,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 159.0
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "half",
+   "groups": 8,
+   "readable": 0.4403,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.8255,
+     "median ms": 3.95,
+     "p99 ms": 5.04,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_large_cardinality": 200
+     },
+     "a second": 362.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9745,
+     "median ms": 8.13,
+     "p99 ms": 10.71,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_acorn": 200
+     },
+     "a second": 271.3
+    },
+    "exact": {
+     "recall@10": 0.995,
+     "median ms": 30.47,
+     "p99 ms": 32.2,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 77.7
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "fifth",
+   "groups": 1,
+   "readable": 0.0126,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 4.19,
+     "p99 ms": 5.32,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 351.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 4.07,
+     "p99 ms": 5.22,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 351.0
+    },
+    "exact": {
+     "recall@10": 0.9975,
+     "median ms": 3.89,
+     "p99 ms": 5.57,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 369.7
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "fifth",
+   "groups": 3,
+   "readable": 0.0639,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9965,
+     "median ms": 8.25,
+     "p99 ms": 9.51,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 273.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9965,
+     "median ms": 8.04,
+     "p99 ms": 10.35,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 275.7
+    },
+    "exact": {
+     "recall@10": 0.9965,
+     "median ms": 7.57,
+     "p99 ms": 8.7,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 263.0
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "fifth",
+   "groups": 8,
+   "readable": 0.1594,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.997,
+     "median ms": 14.34,
+     "p99 ms": 18.29,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 169.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.997,
+     "median ms": 14.41,
+     "p99 ms": 15.56,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 165.0
+    },
+    "exact": {
+     "recall@10": 0.997,
+     "median ms": 14.49,
+     "p99 ms": 15.85,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 168.3
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "tenth",
+   "groups": 1,
+   "readable": 0.0138,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.999,
+     "median ms": 4.18,
+     "p99 ms": 5.48,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 353.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.999,
+     "median ms": 4.62,
+     "p99 ms": 5.62,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 345.7
+    },
+    "exact": {
+     "recall@10": 0.999,
+     "median ms": 3.96,
+     "p99 ms": 5.07,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 366.7
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "tenth",
+   "groups": 3,
+   "readable": 0.0135,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.999,
+     "median ms": 5.08,
+     "p99 ms": 7.11,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 346.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.999,
+     "median ms": 4.13,
+     "p99 ms": 5.11,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 362.0
+    },
+    "exact": {
+     "recall@10": 0.999,
+     "median ms": 4.96,
+     "p99 ms": 5.78,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 365.0
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "tenth",
+   "groups": 8,
+   "readable": 0.0701,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.997,
+     "median ms": 8.14,
+     "p99 ms": 9.38,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 260.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.997,
+     "median ms": 8.73,
+     "p99 ms": 9.79,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 250.7
+    },
+    "exact": {
+     "recall@10": 0.997,
+     "median ms": 8.93,
+     "p99 ms": 10.17,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 252.3
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "twentieth",
+   "groups": 1,
+   "readable": 0.0031,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.998,
+     "median ms": 3.43,
+     "p99 ms": 4.72,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 370.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.998,
+     "median ms": 3.31,
+     "p99 ms": 4.23,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 373.7
+    },
+    "exact": {
+     "recall@10": 0.998,
+     "median ms": 3.19,
+     "p99 ms": 4.19,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 380.7
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "twentieth",
+   "groups": 3,
+   "readable": 0.0096,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 4.44,
+     "p99 ms": 5.47,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 364.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9975,
+     "median ms": 3.78,
+     "p99 ms": 5.05,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 363.0
+    },
+    "exact": {
+     "recall@10": 0.9975,
+     "median ms": 4.7,
+     "p99 ms": 5.87,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 345.7
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "twentieth",
+   "groups": 8,
+   "readable": 0.0368,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.997,
+     "median ms": 6.77,
+     "p99 ms": 7.86,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 293.3
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.997,
+     "median ms": 5.8,
+     "p99 ms": 6.94,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 297.0
+    },
+    "exact": {
+     "recall@10": 0.997,
+     "median ms": 6.67,
+     "p99 ms": 9.44,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 298.7
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "small-0",
+   "groups": 1,
+   "readable": 0.0002,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.9985,
+     "median ms": 3.28,
+     "p99 ms": 4.4,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 383.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.9985,
+     "median ms": 3.1,
+     "p99 ms": 4.34,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 376.7
+    },
+    "exact": {
+     "recall@10": 0.9985,
+     "median ms": 3.33,
+     "p99 ms": 4.3,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 389.7
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "small-0",
+   "groups": 3,
+   "readable": 0.0025,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.996,
+     "median ms": 3.36,
+     "p99 ms": 4.32,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 381.0
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.996,
+     "median ms": 3.47,
+     "p99 ms": 4.99,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 385.3
+    },
+    "exact": {
+     "recall@10": 0.996,
+     "median ms": 3.15,
+     "p99 ms": 4.25,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 392.0
+    }
+   }
+  },
+  {
+   "groups by": "topic",
+   "index": "keyword",
+   "seconds": 116,
+   "segments": 2,
+   "tenant": "small-0",
+   "groups": 8,
+   "readable": 0.007,
+   "settings": {
+    "Qdrant's defaults": {
+     "recall@10": 0.997,
+     "median ms": 3.98,
+     "p99 ms": 5.0,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 362.7
+    },
+    "wardowl's defaults": {
+     "recall@10": 0.997,
+     "median ms": 3.87,
+     "p99 ms": 4.91,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_small_cardinality": 200
+     },
+     "a second": 368.3
+    },
+    "exact": {
+     "recall@10": 0.997,
+     "median ms": 3.92,
+     "p99 ms": 4.91,
+     "chunks the reader may not see": 0,
+     "segment searches": {
+      "filtered_exact": 200
+     },
+     "a second": 373.7
+    }
+   }
+  }
+ ]
+}

@@ -272,6 +272,13 @@ def _forces_exact(params: Any) -> bool:
     return getattr(params, "exact", None) is True and getattr(params, "indexed_only", None) is not True
 
 
+def _acorn() -> Any:
+    """ACORN, whatever share of the points the filter admits. A server before 1.16 ignores it."""
+    from qdrant_client import models
+
+    return models.SearchParams(acorn=models.AcornSearchParams(enable=True, max_selectivity=1.0))
+
+
 def _exact(params: Any) -> Any:
     """`params` with exact search forced, as a copy: Qdrant then scores every point the filter admits."""
     from qdrant_client import models
@@ -293,6 +300,7 @@ def create_collection(
     metadata_key: str = "metadata",
     vector_name: str | None = None,
     text_search: bool = False,
+    full_scan_threshold: int | None = 60_000,
 ) -> None:
     """Create a cosine-distance collection if it does not exist, and keyword indexes on the
     permission fields (`metadata.allowed_users` and `metadata.allowed_groups` by default) and on
@@ -301,6 +309,10 @@ def create_collection(
 
     `text_search=True` also creates the sparse vector `wardowl_bm25` with Qdrant's IDF
     modifier, for `mode="keyword"`. Qdrant can add it to an existing collection only by recreating it.
+
+    `full_scan_threshold` is Qdrant's, in kilobytes of vectors: a filter that admits fewer is
+    searched by scanning them all, which is exact, and a filter that admits more through the graph.
+    None keeps the server's (10,000 by default). It is set on a new collection only.
 
     An existing collection is checked first: if one of its first 16 points (in point id order) was
     written by needtoknow 1.x (`needtoknow_id` and no `wardowl_id` in its payload), it raises
@@ -314,7 +326,10 @@ def create_collection(
         params = models.VectorParams(size=dim, distance=models.Distance.COSINE)
         sparse = {SPARSE_NAME: models.SparseVectorParams(modifier=models.Modifier.IDF)} if text_search else None
         client.create_collection(
-            name, vectors_config=params if vector_name is None else {vector_name: params}, sparse_vectors_config=sparse
+            name,
+            vectors_config=params if vector_name is None else {vector_name: params},
+            sparse_vectors_config=sparse,
+            hnsw_config=models.HnswConfigDiff(full_scan_threshold=full_scan_threshold),
         )
     else:
         _check_collection(client, name)
@@ -331,7 +346,10 @@ class QdrantBackend:
     `SearchParams(hnsw_ef=128)` for higher recall, ACORN's filtered graph search with
     `SearchParams(acorn=AcornSearchParams(enable=True, max_selectivity=1.0))`, or
     `SearchParams(exact=True)` for brute force, which makes `exact_search` True (unless
-    `indexed_only` is set too). Scores are Qdrant's: cosine similarity for a cosine collection.
+    `indexed_only` is set too). Without `search_params`, a search with a filter uses ACORN (Qdrant
+    1.16 and later), since Qdrant's plain graph search can miss many of the points a permission
+    filter admits. Pass `SearchParams()` for Qdrant's own defaults.
+    Scores are Qdrant's: cosine similarity for a cosine collection.
     Pass `async_client` (an `AsyncQdrantClient`) for a native `asearch`; otherwise async calls run
     `search` in a thread. Without `embed`, search with `Query(vector=...)` and pass `embeddings`
     to `add`.
@@ -527,6 +545,8 @@ class QdrantBackend:
             search, using = query.embedded(self.embed), self.vector_name
             if exact:
                 params = _exact(params)
+            elif params is None and f is not None:
+                params = _acorn()
         return {
             "collection_name": self.collection,
             "query": search,

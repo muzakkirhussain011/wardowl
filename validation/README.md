@@ -22,6 +22,10 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V13 | Do V9 and V10 hold for 2 hours, on 3.4.0, with a `search_timeout`? | `soak_stores.py --scale 4 --kill-every 120 --search-timeout 5` | As V9. The threads wardowl keeps for its searches are counted apart from the others: never more than the 8 callers |
 | V14 | Does `search_timeout` hold for the asynchronous clients too, where an `aretrieve` needs no thread? | `outage.py --search-timeout 2 --async-client` | On the eight stores with an async client, left at its own defaults: during the outage no search returns anything and only `SearchError` is raised; two searches one after another and 100 at once on one event loop each end within 3 seconds; one its caller bounds with 1 second ends within 2; nothing holds the event loop for a second; both retrievers answer again within 60 seconds of the store's return, and by then no search is left running |
 | V15 | Do the newest client versions work, which `pip install` gives a user today? | `.github/scripts/check_client_versions.py newest` | As V7, with each extra installed alone and everything at its newest release |
+| V18 | Does a search by tenant and group find the right chunks on Qdrant? | `tenant_recall.py` | On real text, recall@10 of at least 0.95 with Qdrant's defaults for every tenant size and number of groups, and no chunk the reader may not see. If the defaults miss it, the fastest setting that meets it is recommended, or becomes the default. Then the same with wardowl's defaults, on the same cases, on two tenants whose readers may read up to 90%, and on a million chunks |
+| V19 | The same on the other stores | `tenant_recall_stores.py` | As V18, with each store's defaults in wardowl. Beside it the same readers through one field that names tenant and group together, to tell what the combination costs from what the index costs anyway. A miss of 0.95 is reported with the setting that repairs it, or with the store's own explanation |
+| V20 | Are Qdrant's defaults enough for a filter on one field? | `tenant_recall.py --filter one` | As V18, with tenant and group named in one field. If the lowest case is under 0.90, the default changes for these filters too |
+| V21 | Does a higher scan threshold, with ACORN above it, keep the recall without ACORN's cost? | `tenant_recall.py --full-scan-threshold`, with 30,000, 60,000 and 120,000 KB, and `benchmarks/load_bench.py` | As V18 and V20, and in the published benchmark at 1% readable at least 80% of the searches a second of Qdrant's defaults. The fastest threshold that passes becomes the default of `create_collection`; if none does, ACORN is recommended and not made the default |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -47,6 +51,17 @@ raised `SearchError` on a running server, caused by `Bad file descriptor`. `qdra
 (`results/qdrant_connections.jsonl`, each arm 10 minutes): Qdrant's client does the same without wardowl, since it does not reuse connections to `localhost`.
 V15 was added on 2026-12-31, before its first run, when Dependabot could not move the lock to httpx 0.29, which `wardowl[pinecone]` already installs.
 It passed on the code of 3.4.0 (`results/newest-clients-2026-12-31.txt`).
+
+V18 to V21 were added on 2027-01-01, each before its first run, after a run on synthetic vectors had found 14% of the right chunks on Qdrant with filters
+that combine fields. All results are in `results/tenant_recall`; no search of any of them returned a chunk its reader may not see.
+V18 **failed on Qdrant's defaults** (`qdrant_first_run`): 19 of 90 cases under 0.95, the lowest 0.831. ACORN passed (0.989), also on two tenants and on a
+million chunks (`qdrant_second_run_*`, lowest 0.984). V20 **failed too**, with a lowest case of 0.360 (`qdrant_one_field`), and again only ACORN passed
+(0.966). But in the published benchmark ACORN alone took 62 ms instead of 9 at 1% readable and finished 54 searches a second instead of 235 at 16 users, so
+it did not become the default by itself. V21 **passed** with all three thresholds (`qdrant_threshold_*`, lowest 0.968). 60,000 KB had the most searches a second, but
+each threshold ran on a machine of its own, so the choice between them is not sharp. In the published benchmark it kept 89% to 113% of the searches a second
+with 2 to 16 users. **With one user it kept 75%**, in runs from 79 to 122 a second; the criterion did not say which row counts.
+V19 **failed on pgvector, Redis, Elasticsearch and LanceDB** at their defaults and passed on Weaviate and OpenSearch. `docs/benchmarks.md` has the
+setting that repairs each. For pgvector the settings tried were `ef_search` 100 to 1000, 30, 50 or 100 chunks asked for, and a higher `max_scan_tuples`.
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.

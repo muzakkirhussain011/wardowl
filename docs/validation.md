@@ -5,7 +5,7 @@ permission service hangs? The unit tests cannot answer that, so these runs do, a
 **The pass criteria were written down before each run, and none was loosened afterwards. Failures are
 marked in bold below.**
 
-Run from 2026-12-29 to 31 on machines with 4 virtual CPUs. The runs on PostgreSQL and the permission
+Run from 2026-12-29 to 2027-01-01 on machines with 4 virtual CPUs. The runs on PostgreSQL and the permission
 services used wardowl's code just after 3.3.1. Those on the five other stores used the code of 3.4, with a
 `search_timeout` of 5 seconds, before its last change, which concerns asynchronous clients only: these
 runs search synchronously. The main run, with permissions changing under load and the server killed,
@@ -28,6 +28,7 @@ are in the repository. The project ran these tests itself; nobody outside it has
 | When a store dies or stops answering, does every search fail closed, and how soon? | **Yes** on ten stores: no search returned anything. **"How soon" failed on four**, even with the limits we recommend for each client. A search waited 70 seconds on Milvus, and more than 5 minutes on PostgreSQL and the Chroma server, once they stopped answering. It waited 63 seconds on a Weaviate that was down, and Weaviate's client needed another minute to recover ([all times](operations.md#when-the-vector-store-stops-answering)) |
 | Does `search_timeout` bound the wait on every store? | **Yes** on all ten, as released in wardowl 3.4. With `search_timeout=2`, 100 searches from 50 threads and then 100 at once on one event loop all ended within 2.6 seconds. **An earlier version failed on nine:** its late searches held the event loop's threads, and the last of the 100 took 4 seconds |
 | Does it hold with the stores' asynchronous clients too? | **Yes** on all eight stores that have one. **An earlier version failed on PostgreSQL:** psycopg waits for the server again when a search is cancelled, so once PostgreSQL stopped answering, a limit of 2 seconds took 12 |
+| Does a filtered search find the right chunks, for users in several groups of a tenant? | **Failed at the defaults** of Qdrant (as little as 36% of the true top 10), LanceDB (43%), Elasticsearch (83%), Redis (85%) and pgvector (88%). Weaviate and OpenSearch found at least 98%. No store returned a chunk the user may not read. Since 3.5 wardowl's defaults find at least 96% on Qdrant. For the others, [other settings](benchmarks.md#tenant-and-group-filters-on-every-store) reach 95% |
 | Do OpenFGA and SpiceDB keep permissions right while groups change, and when the service hangs or dies? | **Yes** for OpenFGA. **Failed for SpiceDB on 3.3.1:** a cache created just after a revocation kept the old answer ([advisory](https://github.com/muzakkirhussain011/wardowl/security/advisories/GHSA-xcrj-85h2-xwrp)). Fixed in 3.3.2 and in five older lines, and the same test then passes |
 | Do the tests notice small faults planted in the security code? | 810 of 978 at first (82.8%), 899 (91.9%) with the tests added since. The other 79 were read one by one, and none changes anything a caller could rely on |
 | Do the oldest client versions the extras allow work? | **Failed** for Qdrant's client and for Haystack. Both minimum versions were raised, and CI now tests the oldest versions |
@@ -60,6 +61,7 @@ At 95% the queue keeps growing. Plan for less than 80% of the peak you measure o
 - **Your recall or latency.** The vectors were synthetic, and one machine ran the database, wardowl and
   the load. [Benchmarks](benchmarks.md) measures a real corpus. After the run, OpenSearch found 100% of
   the true top 10, Weaviate 99.9%, Redis 98.9%, Elasticsearch 72.0% and Qdrant, at its default settings, 57.8%. Qdrant gives the same recall without wardowl.
-  These vectors are unusually hard: on 200,000 real passages, Qdrant's defaults found at least 96.9%.
+  These vectors are unusually hard. [Real passages](benchmarks.md#tenant-and-group-filters-on-every-store)
+  are easier, but users in several small groups lose many chunks there too.
 - **An outside view.** No independent security audit has been carried out. See
   [For security reviewers](review.md).

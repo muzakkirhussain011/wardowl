@@ -1,0 +1,548 @@
+{
+ "store": "pgvector",
+ "breadth": 100,
+ "chunks": 200000,
+ "dimensions": 384,
+ "runs": [
+  {
+   "groups by": "chance",
+   "tenant": "half",
+   "groups": 1,
+   "readable": 0.0509,
+   "tenant and group": {
+    "recall@10": 0.9975,
+    "median ms": 72.64,
+    "p99 ms": 79.85,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9395,
+    "median ms": 7.83,
+    "p99 ms": 12.24,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "half",
+   "groups": 3,
+   "readable": 0.1502,
+   "tenant and group": {
+    "recall@10": 0.9275,
+    "median ms": 5.29,
+    "p99 ms": 7.94,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9275,
+    "median ms": 5.09,
+    "p99 ms": 8.36,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "half",
+   "groups": 8,
+   "readable": 0.4018,
+   "tenant and group": {
+    "recall@10": 0.9505,
+    "median ms": 5.67,
+    "p99 ms": 7.48,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9505,
+    "median ms": 5.61,
+    "p99 ms": 6.83,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "fifth",
+   "groups": 1,
+   "readable": 0.0202,
+   "tenant and group": {
+    "recall@10": 0.9975,
+    "median ms": 39.48,
+    "p99 ms": 49.39,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.947,
+    "median ms": 12.78,
+    "p99 ms": 21.98,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "fifth",
+   "groups": 3,
+   "readable": 0.0591,
+   "tenant and group": {
+    "recall@10": 0.943,
+    "median ms": 7.57,
+    "p99 ms": 12.25,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.943,
+    "median ms": 7.8,
+    "p99 ms": 12.59,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "fifth",
+   "groups": 8,
+   "readable": 0.1598,
+   "tenant and group": {
+    "recall@10": 0.93,
+    "median ms": 5.66,
+    "p99 ms": 8.08,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.93,
+    "median ms": 5.64,
+    "p99 ms": 8.47,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "tenth",
+   "groups": 1,
+   "readable": 0.0104,
+   "tenant and group": {
+    "recall@10": 0.9955,
+    "median ms": 20.89,
+    "p99 ms": 22.18,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9555,
+    "median ms": 20.91,
+    "p99 ms": 37.53,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "tenth",
+   "groups": 3,
+   "readable": 0.0298,
+   "tenant and group": {
+    "recall@10": 0.9865,
+    "median ms": 52.69,
+    "p99 ms": 56.27,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.95,
+    "median ms": 10.29,
+    "p99 ms": 19.15,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "tenth",
+   "groups": 8,
+   "readable": 0.0804,
+   "tenant and group": {
+    "recall@10": 0.9355,
+    "median ms": 6.89,
+    "p99 ms": 9.95,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9355,
+    "median ms": 7.28,
+    "p99 ms": 9.97,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "twentieth",
+   "groups": 1,
+   "readable": 0.005,
+   "tenant and group": {
+    "recall@10": 0.9975,
+    "median ms": 14.46,
+    "p99 ms": 15.96,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9975,
+    "median ms": 5.93,
+    "p99 ms": 6.61,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "twentieth",
+   "groups": 3,
+   "readable": 0.0151,
+   "tenant and group": {
+    "recall@10": 0.9965,
+    "median ms": 39.04,
+    "p99 ms": 44.23,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9555,
+    "median ms": 17.05,
+    "p99 ms": 30.7,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "twentieth",
+   "groups": 8,
+   "readable": 0.0405,
+   "tenant and group": {
+    "recall@10": 0.9355,
+    "median ms": 9.24,
+    "p99 ms": 14.78,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9355,
+    "median ms": 9.96,
+    "p99 ms": 15.93,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "small-0",
+   "groups": 1,
+   "readable": 0.001,
+   "tenant and group": {
+    "recall@10": 1.0,
+    "median ms": 9.33,
+    "p99 ms": 10.89,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 1.0,
+    "median ms": 2.9,
+    "p99 ms": 3.57,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "small-0",
+   "groups": 3,
+   "readable": 0.0029,
+   "tenant and group": {
+    "recall@10": 0.998,
+    "median ms": 28.47,
+    "p99 ms": 33.49,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.998,
+    "median ms": 5.51,
+    "p99 ms": 7.24,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "chance",
+   "tenant": "small-0",
+   "groups": 8,
+   "readable": 0.0079,
+   "tenant and group": {
+    "recall@10": 0.964,
+    "median ms": 26.91,
+    "p99 ms": 44.19,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.964,
+    "median ms": 30.0,
+    "p99 ms": 50.1,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "half",
+   "groups": 1,
+   "readable": 0.0818,
+   "tenant and group": {
+    "recall@10": 0.996,
+    "median ms": 95.01,
+    "p99 ms": 162.41,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.902,
+    "median ms": 10.38,
+    "p99 ms": 51.36,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "half",
+   "groups": 3,
+   "readable": 0.1805,
+   "tenant and group": {
+    "recall@10": 0.93,
+    "median ms": 6.19,
+    "p99 ms": 20.25,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.93,
+    "median ms": 6.15,
+    "p99 ms": 22.66,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "half",
+   "groups": 8,
+   "readable": 0.4403,
+   "tenant and group": {
+    "recall@10": 0.945,
+    "median ms": 6.28,
+    "p99 ms": 8.44,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.945,
+    "median ms": 6.5,
+    "p99 ms": 8.75,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "fifth",
+   "groups": 1,
+   "readable": 0.0126,
+   "tenant and group": {
+    "recall@10": 0.9975,
+    "median ms": 32.56,
+    "p99 ms": 38.86,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.8835,
+    "median ms": 34.73,
+    "p99 ms": 80.82,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "fifth",
+   "groups": 3,
+   "readable": 0.0639,
+   "tenant and group": {
+    "recall@10": 0.93,
+    "median ms": 9.49,
+    "p99 ms": 34.39,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.93,
+    "median ms": 9.68,
+    "p99 ms": 34.68,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "fifth",
+   "groups": 8,
+   "readable": 0.1594,
+   "tenant and group": {
+    "recall@10": 0.9275,
+    "median ms": 6.21,
+    "p99 ms": 9.14,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9275,
+    "median ms": 6.33,
+    "p99 ms": 10.28,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "tenth",
+   "groups": 1,
+   "readable": 0.0138,
+   "tenant and group": {
+    "recall@10": 0.999,
+    "median ms": 24.96,
+    "p99 ms": 29.85,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.942,
+    "median ms": 30.11,
+    "p99 ms": 54.1,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "tenth",
+   "groups": 3,
+   "readable": 0.0135,
+   "tenant and group": {
+    "recall@10": 0.9915,
+    "median ms": 26.54,
+    "p99 ms": 51.86,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.8895,
+    "median ms": 36.63,
+    "p99 ms": 85.93,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "tenth",
+   "groups": 8,
+   "readable": 0.0701,
+   "tenant and group": {
+    "recall@10": 0.932,
+    "median ms": 8.18,
+    "p99 ms": 23.22,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.932,
+    "median ms": 8.64,
+    "p99 ms": 26.18,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "twentieth",
+   "groups": 1,
+   "readable": 0.0031,
+   "tenant and group": {
+    "recall@10": 0.998,
+    "median ms": 10.81,
+    "p99 ms": 14.1,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.998,
+    "median ms": 4.67,
+    "p99 ms": 5.51,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "twentieth",
+   "groups": 3,
+   "readable": 0.0096,
+   "tenant and group": {
+    "recall@10": 0.9975,
+    "median ms": 22.39,
+    "p99 ms": 24.11,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9415,
+    "median ms": 27.89,
+    "p99 ms": 67.38,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "twentieth",
+   "groups": 8,
+   "readable": 0.0368,
+   "tenant and group": {
+    "recall@10": 0.943,
+    "median ms": 10.67,
+    "p99 ms": 41.97,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.943,
+    "median ms": 11.61,
+    "p99 ms": 47.76,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "small-0",
+   "groups": 1,
+   "readable": 0.0002,
+   "tenant and group": {
+    "recall@10": 0.9985,
+    "median ms": 3.83,
+    "p99 ms": 4.5,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9985,
+    "median ms": 2.49,
+    "p99 ms": 3.27,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "small-0",
+   "groups": 3,
+   "readable": 0.0025,
+   "tenant and group": {
+    "recall@10": 0.996,
+    "median ms": 22.24,
+    "p99 ms": 24.38,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.996,
+    "median ms": 4.8,
+    "p99 ms": 5.5,
+    "chunks the reader may not see": 0
+   }
+  },
+  {
+   "groups by": "topic",
+   "tenant": "small-0",
+   "groups": 8,
+   "readable": 0.007,
+   "tenant and group": {
+    "recall@10": 0.9505,
+    "median ms": 28.63,
+    "p99 ms": 48.61,
+    "chunks the reader may not see": 0
+   },
+   "one field": {
+    "recall@10": 0.9505,
+    "median ms": 33.99,
+    "p99 ms": 61.78,
+    "chunks the reader may not see": 0
+   }
+  }
+ ]
+}

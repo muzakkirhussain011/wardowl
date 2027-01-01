@@ -22,10 +22,14 @@ backend.add(documents)
 ```
 
 Each chunk is a hash under the prefix (`wardowl:` plus the document id) with the fields
-`wardowl_id`, `content`, `metadata` (JSON), `wardowl_terms` and `embedding` (float32). A write
-is searchable as soon as it returns; replacing a chunk replaces the whole hash. `ef_runtime` sets
-HNSW's search breadth. Scores are cosine similarity, 1 minus Redis's cosine distance. For a native
-`aretrieve`, pass `async_client=redis.asyncio.Redis(...)`; otherwise async calls run in a thread.
+`wardowl_id`, `content`, `metadata` (JSON), `wardowl_terms` and `embedding` (float32). A write is
+searchable as soon as it returns; replacing a chunk replaces the whole hash. `ef_runtime` sets
+HNSW's search breadth. **Redis's default of 10 is low: pass `ef_runtime=200`.** For users allowed
+part of 200,000 real passages, the default found as little as 0.85 of the true top 10, and 200 found
+at least 0.97, for half a millisecond more
+([Benchmarks](../benchmarks.md#tenant-and-group-filters-on-every-store)). Scores are cosine
+similarity, 1 minus Redis's cosine distance. For a native `aretrieve`, pass
+`async_client=redis.asyncio.Redis(...)`; otherwise async calls run in a thread.
 
 `create_index` returns once Redis has filled the index. Redis does that by
 [scanning](https://redis.io/docs/latest/commands/ft.create/) every key the database holds, in the

@@ -318,11 +318,15 @@ Median latency of a pre-filtered retrieval, one query at a time, in milliseconds
   `refine_factor`), at every share readable: 0.457 to 0.501 from 0.1% to 10% readable, and 0.512
   with everything readable. A
   [run of its own](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/msmarco-1m-lancedb.md),
-  at the same defaults, found 0.479 to 0.512; what `nprobes` and `refine_factor` buy has not been
-  measured.
+  at the same defaults, found 0.479 to 0.512. `nprobes=100, refine_factor=50`
+  [repairs it](#tenant-and-group-filters-on-every-store).
 - **Post-filtering collapses for selective users on every store** (0.079 to 0.095 of the top 10 at
   0.1% readable): it is a property of post-filtering, not of any store, and the reason
   `strategy="auto"` pre-filters.
+- **Qdrant ran with its own search settings here.** Since 3.5 wardowl changes two of them, because users in
+  several groups got poor results ([next section](#tenant-and-group-filters-on-every-store)). On this benchmark
+  recall rises a little and the peak falls by 6%
+  ([before and after](integrations/qdrant.md#permission-filters-and-recall)).
 - **Sessions differ; compare stores within one.** At its defaults and 16 users, Qdrant served 312.8
   requests a second in a session of its own and 315.2 in this one, but LanceDB 160.9 in a session of
   its own and 142.0 in this one. Kaggle gives each session a different machine, so measure capacity
@@ -335,6 +339,42 @@ Median latency of a pre-filtered retrieval, one query at a time, in milliseconds
   15 seconds into embedded LanceDB. For a first load of millions of chunks, a store's own bulk
   loader can write the same layout (each [integration page](integrations/index.md) describes it),
   and `add` and `set_metadata` keep it current afterwards.
+
+## Tenant and group filters on every store
+
+In the runs above a user belongs to one team, department or division. Here users belong to several
+groups inside one tenant, which is closer to a company and harder for some indexes. 200,000 of the
+same passages, 200 questions, tenants that hold 1% to 50% of the chunks, users in 1, 3 or 8 of 10
+groups, and groups given by chance or by topic: 30 kinds of user. Each searched twice, with tenant and
+group in two fields and in one, so 60 cases for each row.
+
+| Store | Setting | Lowest recall@10 | Cases under 0.95 | Median latency |
+|---|---|---|---|---|
+| OpenSearch | defaults | 0.988 | 0 of 60 | 8.1 ms |
+| Weaviate | defaults | 0.983 | 0 | 6.3 ms |
+| Qdrant | wardowl's defaults since 3.5 | 0.974 | 0 | 7.4 ms |
+| | Qdrant's defaults, used up to 3.4 | 0.360 | 15 | 5.5 ms |
+| Redis | defaults | 0.846 | 15 | 3.1 ms |
+| | `ef_runtime=200` | 0.970 | 0 | 3.4 ms |
+| PostgreSQL, pgvector | defaults | 0.881 | 40 | 10.9 ms |
+| | `ef_search=400` | 0.896 | 3 | 20.7 ms |
+| | `max_scan_tuples=200_000, scan_mem_multiplier=4`, asking for 50 chunks and keeping 10 | 0.958 | 0 | 21.4 ms |
+| Elasticsearch | defaults | 0.831 | 52 | 7.6 ms |
+| | `int8_hnsw` and `num_candidates=500` | 0.954 | 0 | 6.2 ms |
+| LanceDB | defaults | 0.425 | 60 | 6.2 ms |
+| | `nprobes=100, refine_factor=50` | 0.969 | 0 | 18.6 ms |
+
+- **No search returned a chunk its user may not read**, on any store and with any setting.
+- **Low recall is silent.** The user gets ten permitted chunks, but not the best ten. Measure it on your own
+  data, or let wardowl [sample it in production](operations.md).
+- **Naming tenant and group in two fields costs recall on no store but Qdrant**, where
+  [the filter decides how the index is searched](integrations/qdrant.md#permission-filters-and-recall).
+- **pgvector has two limits.** An iterative scan stops as soon as it has as many rows as were asked for, and
+  after visiting 20,000 (`max_scan_tuples`). Raising either one alone did not repair every case.
+
+Run on 2027-01-01, in several sessions, so compare recall between rows, and latency only roughly. The
+[scripts, criteria and raw results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation) are V18
+to V21.
 
 ## Limits of these benchmarks
 

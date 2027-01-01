@@ -6,6 +6,7 @@ import asyncio
 import os
 import uuid
 import zlib
+from unittest.mock import Mock
 
 import pytest
 from helpers import long_value_outcomes
@@ -282,6 +283,30 @@ class AsyncRecording(Recording):
 
     async def count(self, collection_name, **options):
         return super().count(collection_name, **options)
+
+
+def test_a_search_with_a_filter_uses_acorn_unless_search_params_are_given():
+    client, own = Recording(), models.SearchParams(hnsw_ef=128)
+    f = And(In("tenant", ["acme"]), Or(In("allowed_users", ["ann", "*"]), In("allowed_groups", ["hr"])))
+    QdrantBackend(client, "docs", EMBED).search("leave", 5, f)
+    QdrantBackend(client, "docs", EMBED).search("leave", 5, In("allowed_groups", ["hr"]))
+    QdrantBackend(client, "docs", EMBED).search("leave", 5, f, exact=True)
+    QdrantBackend(client, "docs", EMBED, search_params=own).search("leave", 5, f)
+    QdrantBackend(client, "docs", EMBED).search("leave", 5)
+    QdrantBackend(client, "docs", EMBED, mode="keyword").search("leave", 5, f)
+    combined, single, exact, given, unfiltered, keyword = [request["search_params"] for _, request in client.calls]
+    acorn = models.SearchParams(acorn=models.AcornSearchParams(enable=True, max_selectivity=1.0))
+    assert combined == single == acorn
+    assert exact == models.SearchParams(exact=True) and given is own
+    assert unfiltered is None and keyword is None
+
+
+@pytest.mark.parametrize(("given", "sent"), [({}, 60_000), ({"full_scan_threshold": None}, None)])
+def test_a_new_collection_gets_a_higher_scan_threshold(given, sent):
+    client = Mock()
+    client.collection_exists.return_value = False
+    create_collection(client, "docs", 8, **given)
+    assert client.create_collection.call_args.kwargs["hnsw_config"].full_scan_threshold == sent
 
 
 def test_an_exact_search_forces_exact_on_a_copy_of_the_search_params():

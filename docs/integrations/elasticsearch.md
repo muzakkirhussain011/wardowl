@@ -67,7 +67,10 @@ the nearest chunks the user may read and still say `complete=True`; a shorter on
   the backend sends at least the `k` the retriever asks for. Keep full-precision vectors with
   `create_index(..., index_options={"type": "hnsw"})`, or, on Elasticsearch 8.13 and later, use
   `{"type": "flat"}`, which compares the query with every vector the filter admits: exact, and
-  slower as the index grows.
+  slower as the index grows. For users allowed part of 200,000 real passages of 384 dimensions, the
+  defaults found as little as 0.83 of the true top 10. `num_candidates=500` alone found at least
+  0.84, `{"type": "int8_hnsw"}` alone 0.88, and the two together 0.95, as fast as the defaults
+  ([Benchmarks](../benchmarks.md#tenant-and-group-filters-on-every-store)).
 - **OpenSearch:** the query takes no candidate count. With the Lucene engine (the default), HNSW
   examines as many neighbours as the query's `k`, which is the number of chunks the retriever asks
   for: `k`, more when post-filtering, or a [reranker's](../reranking.md) depth. With the Faiss
