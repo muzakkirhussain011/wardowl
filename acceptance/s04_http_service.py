@@ -30,6 +30,9 @@ Checks:
    service hammer the provider; an unreachable key endpoint answers 503.
 6. Keys rotated in Keycloak (a new key, the old one disabled) stop verifying within the
    authenticator's `lifespan`, and the new key verifies within its `cooldown`.
+7. `wardowl mcp` over the same documents, set up as its guide says: every persona signs in on
+   Keycloak's login page from an MCP client that knows only the server's address and its own id, and
+   gets the answers meant for them; another application's token gets 401.
 
 Keycloak runs in dev mode over plain HTTP, but `OIDCAuthenticator` accepts only an https:// key URL,
 as it should in production. A small TLS front end, with a CA made for this run, serves the realm's
@@ -90,6 +93,8 @@ from enterprise import (
 )
 from psycopg import sql
 from psycopg_pool import ConnectionPool
+from s04_mcp_sign_in import ask as ask_as_assistant
+from s04_mcp_sign_in import command, embedding, register
 
 from wardowl import AllOf, Document, MetadataACLAuthorizer, PermissionedRetriever, Subject, TenantAuthorizer
 from wardowl.backends.pgvector import PgVectorBackend, create_schema
@@ -1102,6 +1107,58 @@ class Scenario:
                 wrong.append(f"{p.id}: {ids}")
         report.check("after the rotation, every persona's new token gets its own answer", not wrong, "; ".join(wrong))
 
+    # ---- 7. signing in from an assistant ---------------------------------------------------------
+
+    def assistants(self) -> None:
+        register(self.keycloak, REALM, _mappers(AUDIENCE))
+        identity = (
+            f'[identity]\nkind = "oidc"\nissuer = "{self.directory.issuer}"\naudience = "{AUDIENCE}"\n'
+            f'jwks_url = "{self.endpoint.url(REALM)}"\ntenant_claim = "tenant"\nscopes = ["knowledge"]\n'
+        )
+        questions = [question for question, _ in QUESTIONS]
+        wrong, leaks = [], []
+        with (
+            embedding(self.embedder) as (url, asked),
+            command(self.tmp, url, self.pg_url, TABLE, identity) as (server, log),
+        ):
+            for p in PERSONAS:
+                try:
+                    answers = asyncio.run(ask_as_assistant(server, p.id, self.directory.passwords[p.id], questions, K))
+                except Exception as error:
+                    while isinstance(error, ExceptionGroup):
+                        error = error.exceptions[0]
+                    wrong.append(f"{p.id}: {type(error).__name__}: {error}")
+                    continue
+                for i, answer in enumerate(answers):
+                    ids = [hit["id"] for hit in answer["results"]]
+                    if ids != self.expected(p, i):
+                        wrong.append(f"{p.id} / {questions[i]}: {ids}, not {self.expected(p, i)}")
+                leaks += [f"{p.id}: {doc}" for doc in self.leaked(p, [json.dumps(a) for a in answers])]
+            before = len(asked)
+            other = self.directory.sign_in(self.keycloak, PERSONAS[0].id, REPORTING)["access_token"]
+            call = {"name": "search", "arguments": {"query": questions[0]}}
+            refused = self.http.post(
+                server,
+                json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call},
+                headers={"Authorization": f"Bearer {other}", "Accept": "application/json, text/event-stream"},
+            ).status_code
+            said = log.read_text(encoding="utf-8")
+        self.report.check(
+            "every persona signs in to `wardowl mcp` on Keycloak's login page and gets the answers meant for them",
+            not wrong,
+            "; ".join(wrong)[:1500],
+        )
+        self.report.check("no answer holds a document its reader may not read", not leaks, "; ".join(leaks))
+        self.report.check(
+            "another application's token is refused with 401, and nothing is searched",
+            refused == 401 and len(asked) == before,
+            f"HTTP {refused}, {len(asked) - before} embedded",
+        )
+        secret = [*self.directory.passwords.values(), *questions, "eyJ", "code="]
+        self.report.check(
+            "the command's log holds no password, question, token or code", not any(s in said for s in secret)
+        )
+
 
 def main() -> None:
     report = Report("s04 HTTP service with Keycloak")
@@ -1123,6 +1180,7 @@ def main() -> None:
                 report.run("4. 50 concurrent requests across personas", scenario.concurrency)
                 report.run("5. A slow, abused or failing key endpoint", scenario.key_endpoint)
                 report.run("6. Keys rotated in Keycloak", scenario.rotation)
+                report.run("7. People sign in to `wardowl mcp` from an assistant", scenario.assistants)
         finally:
             with contextlib.suppress(Exception):
                 scenario.stack.close()
