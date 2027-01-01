@@ -12,7 +12,9 @@ first, with what to change. The full list of changes is in the [changelog](chang
 
 wardowl 3.8.0 is a minor release. No code needs a change, and nothing needs indexing again. It adds
 the command `wardowl mcp`, which serves the search tool to AI assistants from a
-[configuration file](integrations/mcp-server.md).
+[configuration file](integrations/mcp-server.md). If you serve it over HTTP, use 3.8.1, and version 2.4 or
+later of the `mcp` package: with 3.8.0 many assistants cannot
+[sign in](integrations/mcp-server.md#let-people-sign-in).
 
 ## From 3.6 to 3.7
 
