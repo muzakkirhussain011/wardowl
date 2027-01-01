@@ -6,6 +6,11 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- The guide for AI coding tools names the permission syncs for Google Drive, Confluence and Jira, so
+  that a tool uses them instead of writing its own.
+
 ## [3.7.0] - 2027-01-01
 
 ### Added

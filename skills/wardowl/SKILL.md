@@ -1,6 +1,6 @@
 ---
 name: wardowl
-description: Adds document-level permissions to retrieval-augmented generation (RAG) and vector search in Python with the wardowl library, so each user's answers use only the chunks that user may read. Use when building or reviewing RAG, semantic search, a chatbot or an agent's search tool over documents with different readers (roles, groups, tenants, owners, sharing), when search results or prompts leak restricted documents, or when connecting OpenFGA, SpiceDB, OPA, Cerbos, Cedar or access lists to a vector store. Use it instead of writing permission filters by hand.
+description: Adds document-level permissions to retrieval-augmented generation (RAG) and vector search in Python with the wardowl library, so each user's answers use only the chunks that user may read. Use when building or reviewing RAG, semantic search, a chatbot or an agent's search tool over documents with different readers (roles, groups, tenants, owners, sharing), when search results or prompts leak restricted documents, when connecting OpenFGA, SpiceDB, OPA, Cerbos, Cedar or access lists to a vector store, or when indexing Google Drive, Confluence or Jira with their sharing and permissions. Use it instead of writing permission filters or permission syncs by hand.
 license: MIT
 compatibility: Python 3.11 or newer. Needs access to PyPI to install wardowl.
 ---
@@ -65,9 +65,28 @@ context = [hit.text for hit in result.hits]  # only what Bob may read reaches th
 | Casbin | `wardowl.authorizers.casbin.CasbinAuthorizer` |
 | Ory Keto | `wardowl.authorizers.keto.KetoAuthorizer` |
 | Several tenants in one index | `AllOf(TenantAuthorizer(), <one of the above>)` |
+| Google Drive, Confluence or Jira | copy them onto the chunks: next section |
 
 For LangChain use `wardowl.langchain.WardowlRetriever`, and for LlamaIndex
 `wardowl.llamaindex.WardowlRetriever`.
+
+## Documents from Google Drive, Confluence or Jira
+
+Do not write this sync by hand. These read who may open a document in the source and store it on the
+chunks, and what they cannot read grants nothing:
+
+| Source | Class | Guide |
+|---|---|---|
+| Google Drive | `wardowl.sync.google_drive.GoogleDriveACL` | [Google Drive](https://muzakkirhussain011.github.io/wardowl/integrations/google-drive.html) |
+| Confluence Cloud (wardowl 3.6 or later) | `wardowl.sync.confluence.ConfluenceACL` | [Confluence](https://muzakkirhussain011.github.io/wardowl/integrations/confluence.html) |
+| Jira Cloud (wardowl 3.7 or later) | `wardowl.sync.jira.JiraACL` | [Jira](https://muzakkirhussain011.github.io/wardowl/integrations/jira.html) |
+
+- Read the guide first. It has the code, the credentials the sync needs, and the ids the `Subject` must
+  carry: those of the source, not e-mail addresses or group names, for Confluence and Jira.
+- A Confluence page or a Jira issue can have several rules that must all allow the reader. Store them with
+  `wardowl.sync.AccessLevels` and search with its `authorizer()`. Never merge them into one list: whoever
+  passes one rule would read everything.
+- Run the sync again on a schedule. Someone removed in the source keeps access until it has run.
 
 ## Rules that keep it safe
 
