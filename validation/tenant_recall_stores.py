@@ -42,6 +42,7 @@ def main() -> None:
     p.add_argument("--max-scan-tuples", type=int, help="pgvector's max_scan_tuples, with 4 times the scan memory")
     p.add_argument("--refine-factor", type=int, help="LanceDB's refine_factor")
     p.add_argument("--index-type", help="Elasticsearch's index type, such as int8_hnsw, or its index_options as JSON")
+    p.add_argument("--skip", type=int, default=0, help="leave out this many of the 30 rows, which an earlier run did")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     with np.load(a.embeddings) as saved:
@@ -67,24 +68,30 @@ def main() -> None:
     }
     result |= {
         name: value
-        for name in ("refine_factor", "index_type", "candidates", "max_scan_tuples")
+        for name in ("refine_factor", "index_type", "candidates", "max_scan_tuples", "skip")
         if (value := getattr(a, name))
     }
+    done = 0
     for by, groups in layouts.items():
         metadata = [
             {"tenant": names[t], "allowed_groups": [f"group-{g}", f"{names[t]}/group-{g}"]}
             for t, g in zip(tenants, groups, strict=True)
         ]
-        loaded = store.load(ids, ["text"] * count, stored, metadata)
-        print(by, json.dumps(loaded), flush=True)
-        backend = store.backend(None, 1)
-        if a.candidates:
-            backend.candidates = a.candidates
-        if a.max_scan_tuples:
-            backend.max_scan_tuples, backend.scan_mem_multiplier = a.max_scan_tuples, 4
+        backend = None
         for tenant in ("half", "fifth", "tenth", "twentieth", "small-0"):
             for many in (1, 3, 8):
                 mine = np.sort(rng.choice(GROUPS, many, replace=False))
+                done += 1
+                if done <= a.skip:
+                    continue
+                if backend is None:
+                    loaded = store.load(ids, ["text"] * count, stored, metadata)
+                    print(by, json.dumps(loaded), flush=True)
+                    backend = store.backend(None, 1)
+                    if a.candidates:
+                        backend.candidates = a.candidates
+                    if a.max_scan_tuples:
+                        backend.max_scan_tuples, backend.scan_mem_multiplier = a.max_scan_tuples, 4
                 allowed = (tenants == names.index(tenant)) & np.isin(groups, mine)
                 may = np.flatnonzero(allowed)
                 best = [{int(may[j]) for j in row} for row in np.argsort(-(queries @ stored[may].T), axis=1)[:, :K]]
