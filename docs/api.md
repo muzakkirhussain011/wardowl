@@ -135,13 +135,16 @@ modules and need their extra.
 
 ## Permission sync
 
-See [Google Drive](integrations/google-drive.md).
+See [Google Drive](integrations/google-drive.md) and [Confluence](integrations/confluence.md).
 
 ```{eval-rst}
 .. autoclass:: wardowl.sync.Access
    :members: metadata
 
 .. autofunction:: wardowl.sync.with_access
+
+.. autoclass:: wardowl.sync.AccessLevels
+   :members: with_access, authorizer, fits, fields
 
 .. autoclass:: wardowl.sync.google_drive.GoogleDriveACL
    :members: access, permissions
@@ -151,6 +154,15 @@ See [Google Drive](integrations/google-drive.md).
 .. autodata:: wardowl.sync.google_drive.FIELDS
 
 .. autodata:: wardowl.sync.google_drive.READ_ROLES
+
+.. autoclass:: wardowl.sync.confluence.ConfluenceACL
+   :members: access, access_many
+
+.. autofunction:: wardowl.sync.confluence.space_access
+
+.. autofunction:: wardowl.sync.confluence.restriction_access
+
+.. autodata:: wardowl.sync.confluence.USER_CLASSES
 ```
 
 ## Events, audit and tracing

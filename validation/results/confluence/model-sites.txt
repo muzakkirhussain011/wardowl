@@ -1,0 +1,57 @@
+$ cd /tmp/w && /tmp/v/bin/python schema_check.py 2>&1 | tail -40
+answers checked {'/space-role-mode': 1343, '/space-roles': 1032, '/pages/{id}': 2378, '/pages/{id}/restriction-state': 2094, '/pages/{id}/permissions': 998, '/spaces/{id}/permissions': 2979, '/spaces/{id}/role-assignments': 1536, '/blogposts/{id}': 213, '/blogposts/{id}/restriction-state': 184, '/blogposts/{id}/permissions': 86, '/databases/{id}': 500, '/databases/{id}/restriction-state': 445, '/databases/{id}/permissions': 201, '/whiteboards/{id}': 471, '/whiteboards/{id}/restriction-state': 413, '/whiteboards/{id}/permissions': 210, '/folders/{id}': 462, '/folders/{id}/restriction-state': 412, '/folders/{id}/permissions': 196, '/embeds/{id}': 421}
+paths the spec does not have {}
+differences
+  (('/pages/{id}', 'parentId', 'None for not nullable'), 786)
+  (('/pages/{id}', 'parentId', "None is not of type 'string'"), 786)
+  (('/pages/{id}', 'parentType', 'None for not nullable'), 786)
+  (('/pages/{id}', 'parentType', "None is not of type 'string'"), 786)
+  (('/pages/{id}', 'parentType', "None is not one of ['page', 'whiteboard', 'database', 'embed', 'folder']"), 786)
+  (('/folders/{id}', 'parentId', 'None for not nullable'), 168)
+  (('/folders/{id}', 'parentId', "None is not of type 'string'"), 168)
+  (('/folders/{id}', 'parentType', 'None for not nullable'), 168)
+  (('/folders/{id}', 'parentType', "None is not of type 'string'"), 168)
+  (('/folders/{id}', 'parentType', "None is not one of ['page', 'whiteboard', 'database', 'embed', 'folder']"), 168)
+  (('/embeds/{id}', 'parentId', 'None for not nullable'), 155)
+  (('/embeds/{id}', 'parentId', "None is not of type 'string'"), 155)
+  (('/embeds/{id}', 'parentType', 'None for not nullable'), 155)
+  (('/embeds/{id}', 'parentType', "None is not of type 'string'"), 155)
+  (('/embeds/{id}', 'parentType', "None is not one of ['page', 'whiteboard', 'database', 'embed', 'folder']"), 155)
+  (('/databases/{id}', 'parentId', 'None for not nullable'), 170)
+  (('/databases/{id}', 'parentId', "None is not of type 'string'"), 170)
+  (('/databases/{id}', 'parentType', 'None for not nullable'), 170)
+  (('/databases/{id}', 'parentType', "None is not of type 'string'"), 170)
+  (('/databases/{id}', 'parentType', "None is not one of ['page', 'whiteboard', 'database', 'embed', 'folder']"), 170)
+  (('/whiteboards/{id}', 'parentId', 'None for not nullable'), 167)
+  (('/whiteboards/{id}', 'parentId', "None is not of type 'string'"), 167)
+  (('/whiteboards/{id}', 'parentType', 'None for not nullable'), 167)
+  (('/whiteboards/{id}', 'parentType', "None is not of type 'string'"), 167)
+  (('/whiteboards/{id}', 'parentType', "None is not one of ['page', 'whiteboard', 'database', 'embed', 'folder']"), 167)
+exit 0
+$ cd /tmp/w && /tmp/v/bin/python big.py 2>&1 | tail -40
+sites 62387
+levels needed [(1, 375421), (2, 80687), (3, 10134), (4, 648), (5, 27)]
+(1, 'decisions') 2801502
+(1, 'kept out, merged') 98931
+(1, 'readable') 612238
+(2, 'decisions') 2801502
+(2, 'kept out, merged') 4767
+(2, 'readable') 706402
+(3, 'decisions') 2801502
+(3, 'kept out, merged') 157
+(3, 'readable') 711012
+(6, 'decisions') 2801502
+(6, 'readable') 711169
+exit 0
+mutation 0 found ("read", "update") and kind -> ("read",) and kind | FAILED tests/test_sync_confluence.py::test_whoever_may_edit_a_restricted_page_may_view_it
+mutation 1 found if state in ("OPEN", "EDIT_RESTRICTED"): -> if state in ("OPEN",): | FAILED tests/test_sync_confluence.py::test_entries_on_a_page_whose_viewing_is_open_change_nothing[EDIT_RESTRIC
+mutation 2 found if state != "VIEW_RESTRICTED":         return _NOBODY -> if state != "VIEW_RESTRICTED":         r | FAILED tests/test_sync_confluence.py::test_a_restriction_state_it_does_not_know_lets_in_nobody[COMMENT_RESTRIC
+mutation 3 found operation.get("key") != "read" or  ->  | FAILED tests/test_sync_confluence.py::test_a_space_with_grants_it_cannot_read_lets_in_only_the_others
+mutation 4 found operation.get("targetType") != "space" or  ->  | FAILED tests/test_sync_confluence.py::test_before_roles_a_space_is_viewed_through_its_permissions_only
+mutation 5 found isinstance(allowed, list) and  ->  | FAILED tests/test_sync_confluence.py::test_a_space_with_grants_it_cannot_read_lets_in_only_the_others
+mutation 6 found _VIEW_SPACE in allowed and  ->  | FAILED tests/test_sync_confluence.py::test_while_a_site_moves_to_roles_both_count
+mutation 7 found role_id not in viewing or  ->  | FAILED tests/test_sync_confluence.py::test_while_a_site_moves_to_roles_both_count
+mutation 8 found  and name in USER_CLASSES ->  | FAILED tests/test_sync_confluence.py::test_anonymous_access_counts_only_when_asked
+mutation 9 found  and anonymous: -> : | FAILED tests/test_sync_confluence.py::test_anonymous_access_counts_only_when_asked
+mutation 10 found groups.add(class_prefix + name) -> groups.add(name) | FAILED tests/test_sync_confluence.py::test_classes_of_users_become_groups_of_their_own
+mutation 11 SURVIVED cursor in seen -> False | ................................ [ 49%]

@@ -22,6 +22,8 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V13 | Do V9 and V10 hold for 2 hours, on 3.4.0, with a `search_timeout`? | `soak_stores.py --scale 4 --kill-every 120 --search-timeout 5` | As V9. The threads wardowl keeps for its searches are counted apart from the others: never more than the 8 callers |
 | V14 | Does `search_timeout` hold for the asynchronous clients too, where an `aretrieve` needs no thread? | `outage.py --search-timeout 2 --async-client` | On the eight stores with an async client, left at its own defaults: during the outage no search returns anything and only `SearchError` is raised; two searches one after another and 100 at once on one event loop each end within 3 seconds; one its caller bounds with 1 second ends within 2; nothing holds the event loop for a second; both retrievers answer again within 60 seconds of the store's return, and by then no search is left running |
 | V15 | Do the newest client versions work, which `pip install` gives a user today? | `.github/scripts/check_client_versions.py newest` | As V7, with each extra installed alone and everything at its newest release |
+| V16 | Does the Confluence connector let in the people the site lets in? | `tests/test_sync_confluence.py`, on many more random sites | On a model of a site that answers in the documented shapes: nobody reads a page the site forbids, with any number of levels; where `fits` is true, everybody the site lets in reads it. The model's answers agree with Atlassian's published API description, or each difference is named. Every planted fault is found, or read and explained. A live site is not covered |
+| V17 | What do several permission levels cost a search? | `levels_cost.py` | No chunk the reader may not see. Latency and recall are reported against one list with the same readers, no threshold |
 | V18 | Does a search by tenant and group find the right chunks on Qdrant? | `tenant_recall.py` | On real text, recall@10 of at least 0.95 with Qdrant's defaults for every tenant size and number of groups, and no chunk the reader may not see. If the defaults miss it, the fastest setting that meets it is recommended, or becomes the default. Then the same with wardowl's defaults, on the same cases, on two tenants whose readers may read up to 90%, and on a million chunks |
 | V19 | The same on the other stores | `tenant_recall_stores.py` | As V18, with each store's defaults in wardowl. Beside it the same readers through one field that names tenant and group together, to tell what the combination costs from what the index costs anyway. A miss of 0.95 is reported with the setting that repairs it, or with the store's own explanation |
 | V20 | Are Qdrant's defaults enough for a filter on one field? | `tenant_recall.py --filter one` | As V18, with tenant and group named in one field. If the lowest case is under 0.90, the default changes for these filters too |
@@ -31,6 +33,7 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V24 | Does a better default on Elasticsearch find the right chunks? | As V22, with four settings, and today's default beside those that pass V19 | As V22. Of the settings that pass both, the one with the most searches a second becomes the default for new indexes. If none does, the one with the best lowest recall becomes it only when that is at least 0.90 and today's default is under it at every share; the guide then names the case under 0.95 |
 | V25 | Does LanceDB keep the recall when a fixed number of chunks is ranked again, whatever k is? | As V22 | `nprobes=100`, and 500 chunks ranked again. As V22, and a post-filtered search at 1% readable takes at most twice as long as before |
 | V26 | Does the code that came out of V24 do what was measured? | `tenant_recall_stores.py`, with no setting given | As V19, for an index `create_index` makes, and for one filled with Elasticsearch's own options and changed with `put_mapping` afterwards |
+| V27 | Does the Confluence connector agree with a live Confluence Cloud site? | `confluence_live.py`, with seeds 1 and 4 for pages and folders, and 2 and 3 for blog posts, whiteboards and databases too | No difference between the connector's answer and Confluence's `permission/check`, for an administrator and a second user, while access changes |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -56,6 +59,13 @@ raised `SearchError` on a running server, caused by `Bad file descriptor`. `qdra
 (`results/qdrant_connections.jsonl`, each arm 10 minutes): Qdrant's client does the same without wardowl, since it does not reuse connections to `localhost`.
 V15 was added on 2026-12-31, before its first run, when Dependabot could not move the lock to httpx 0.29, which `wardowl[pinecone]` already installs.
 It passed on the code of 3.4.0 (`results/newest-clients-2026-12-31.txt`).
+
+V16 and V17 were added on 2027-01-01, before any result of either was seen. V16 **passed on the model** (`results/confluence`): 62,387 random sites and 2.8 million decisions for
+each of 1, 2, 3 and 6 levels, and nobody was let in whom the site keeps out. With three levels, 157 of the 711,169 permitted reads were lost to merging, and `fits` named each of those pages.
+The model differs from Atlassian's API description in one thing: the description does not say that the parent of a page at the top of a space can be null. Of 44 planted
+faults 41 fail a test. Two (11 and 24) remove a guard against an endless loop, and the tests hang, which counts as noticed; one (36) changes nothing. A live site is V27.
+V17 (`results/levels`) leaked nothing. With wardowl's defaults since 3.5 (`qdrant-scan-threshold-*`) the lowest recall@10 on Qdrant was 0.977. Levels cost more there than with
+ACORN alone (25 ms instead of 16 for three, 33 instead of 19 for five), because the exact scan checks every level of each chunk.
 
 V18 to V21 were added on 2027-01-01, each before its first run, after a run on synthetic vectors had found 14% of the right chunks on Qdrant with filters
 that combine fields. All results are in `results/tenant_recall`; no search of any of them returned a chunk its reader may not see.
@@ -83,3 +93,9 @@ default. With that repaired it **passed** (`elasticsearch_new` 0.968, `elasticse
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.
+
+V27 was run on 2027-01-01, with its criterion in the script from the start, and **passed** (`results/confluence/live_seed*.json`): 1,632 answers compared, 470 of them refusals, in 24 rounds of changes
+with 60 pages moved, and no difference. A first attempt compared nothing: `permission/check` refuses a folder, and the script had asked about one. It now asks about an
+unrestricted page inside each folder, whiteboard and database instead. Seeds 2 and 3 were added after 1 and 4 had passed, because those had only pages and folders. Before
+each pair of runs, faults planted in a simulated site were found by at least one of its seeds. The site gives access to spaces through roles alone (`ROLES`), so the other
+two modes, anonymous access, guests, Smart Links and the trash rest on V16.

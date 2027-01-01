@@ -56,8 +56,9 @@ wardowl stores no documents and keeps no history of its own:
   ([Operations](operations.md#sharing-the-cache-across-processes)).
 - **Permissions on other people's documents** name the people they are shared with. A sync
   connector writes them into the chunks' metadata: the Google Drive connector puts each grantee's
-  address, lowercased, in `allowed_users` on every chunk of every document shared with them. They
-  stay there until the document is synced again or its chunks' metadata is replaced with
+  address, lowercased, in `allowed_users` on every chunk of every document shared with them, and the
+  Confluence connector the Atlassian account ids of the people a space or a page names. They stay
+  there until the document is synced again or its chunks' metadata is replaced with
   `set_metadata`.
 - **Audit events** contain the subject id, chunk ids, counts and outcome, and the query only as an
   HMAC when you supply a key. Where they are kept and for how long is set by your observer and your

@@ -1,0 +1,32 @@
+{
+ "seed": 2,
+ "rounds": 6,
+ "kinds": "folder,page,blogpost,whiteboard,page,database",
+ "when": "2027-01-01",
+ "space role mode": "ROLES",
+ "compared": {
+  "administrator folder reads": 24,
+  "other folder does not read": 11,
+  "administrator page reads": 120,
+  "other page does not read": 74,
+  "administrator blogpost reads": 24,
+  "other blogpost reads": 8,
+  "administrator whiteboard reads": 24,
+  "other whiteboard reads": 7,
+  "other page reads": 46,
+  "administrator database reads": 24,
+  "other database does not read": 15,
+  "other folder reads": 13,
+  "other whiteboard does not read": 17,
+  "other blogpost does not read": 16,
+  "other database reads": 9
+ },
+ "moves": {
+  "page below page moved": 8,
+  "page below whiteboard moved": 5,
+  "page below database moved": 2,
+  "page below folder moved": 1
+ },
+ "most levels": 5,
+ "differences": []
+}

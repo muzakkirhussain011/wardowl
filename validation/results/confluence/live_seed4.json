@@ -1,0 +1,21 @@
+{
+ "seed": 4,
+ "rounds": 6,
+ "kinds": "folder,page,page",
+ "when": "2027-01-01",
+ "space role mode": "ROLES",
+ "compared": {
+  "administrator folder reads": 48,
+  "other folder does not read": 37,
+  "administrator page reads": 144,
+  "other page does not read": 105,
+  "other page reads": 39,
+  "other folder reads": 11
+ },
+ "moves": {
+  "page below page moved": 11,
+  "page below folder moved": 2
+ },
+ "most levels": 5,
+ "differences": []
+}
