@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.7.0] - 2027-01-01
+
 ### Added
 
 - `wardowl.sync.jira` copies who may read a Jira Cloud issue onto its chunks: the project's permission
@@ -2336,7 +2338,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.6.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.2...v3.4.0

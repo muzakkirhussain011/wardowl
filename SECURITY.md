@@ -20,7 +20,7 @@ releases, for six months after its successor came out. Older releases get none, 
 date published in the table below is kept when a newer release comes out: 2.0.x keeps the date it
 was given when 2.1.0 came out, 2.1.x the date it was given when 3.0.0 came out, and 3.0.x the
 date it was given when 3.1.0 came out. The same applies to 3.1.x after 3.2.0, to
-3.2.x after 3.3.0, to 3.3.x after 3.4.0 and to 3.4.x after 3.5.0.
+3.2.x after 3.3.0, to 3.3.x after 3.4.0, to 3.4.x after 3.5.0 and to 3.5.x after 3.6.0.
 
 The project was called needtoknow until 2.0.0. needtoknow is archived on PyPI, and its last release,
 2.0.0, has no code: it installs wardowl and says so. needtoknow 1.x gets no security fixes: the
@@ -30,7 +30,8 @@ dates published for needtoknow 1.3 to 1.6 no longer apply.
 
 | Version | Security fixes | Until |
 |---|---|---|
-| 3.6.x | Yes (latest) | |
+| 3.7.x | Yes (latest) | |
+| 3.6.x | Yes | 2027-07-01, six months after 3.7.0 |
 | 3.5.x | Yes | 2027-07-01, six months after 3.6.0 |
 | 3.4.x | Yes | 2027-07-01, six months after 3.5.0 |
 | 3.3.x | Yes | 2027-06-30, six months after 3.4.0 |
@@ -115,7 +116,7 @@ also stored as a GitHub attestation. With the GitHub CLI, naming the workflow th
 the file and the tag it must have been built from:
 
 ```bash
-gh attestation verify wardowl-3.6.0-py3-none-any.whl --repo muzakkirhussain011/wardowl \
+gh attestation verify wardowl-3.7.0-py3-none-any.whl --repo muzakkirhussain011/wardowl \
   --signer-workflow muzakkirhussain011/wardowl/.github/workflows/release.yml \
-  --source-ref refs/tags/v3.6.0
+  --source-ref refs/tags/v3.7.0
 ```

@@ -1,5 +1,5 @@
 ---
-description: How to upgrade wardowl to 3.6 and migrate from earlier releases, including needtoknow 1.x.
+description: How to upgrade wardowl to 3.7 and migrate from earlier releases, including needtoknow 1.x.
 ---
 
 # Upgrading
@@ -7,6 +7,12 @@ description: How to upgrade wardowl to 3.6 and migrate from earlier releases, in
 A major version can change behaviour that code written for the one before relies on; a minor
 version adds features, and can refuse wrong input sooner. This page lists those changes, newest
 first, with what to change. The full list of changes is in the [changelog](changelog.md).
+
+## From 3.6 to 3.7
+
+wardowl 3.7.0 is a minor release. No code needs a change, and nothing needs indexing again. It adds
+the [Jira sync](integrations/jira.md), which uses the `AccessLevels` of 3.6 for a project and a
+security level that must both allow the reader.
 
 ## From 3.5 to 3.6
 
