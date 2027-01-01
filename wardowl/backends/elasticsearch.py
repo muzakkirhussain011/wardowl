@@ -17,6 +17,7 @@ by another tool searchable with permissions, add `wardowl_terms` to its document
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -30,12 +31,26 @@ from wardowl.backends._engines import (
     mappings,
 )
 
+_log = logging.getLogger(__name__)
+
 __all__ = ["TERMS_FIELD", "ElasticsearchBackend", "create_index", "filter_to_query", "permission_terms"]
 
 
 def permission_terms(metadata: Mapping[str, Any]) -> list[str]:
     """The value of `wardowl_terms` for a chunk with this metadata."""
     return engine_terms("metadata", metadata)
+
+
+def _one_bit_by_default(client: Any, dim: int) -> bool:
+    """Whether the server itself would index vectors of this size with `bbq_hnsw`."""
+    if dim < 384:
+        return False
+    try:
+        major, minor = str(client.info()["version"]["number"]).split(".")[:2]
+        return (int(major), int(minor)) >= (9, 1)
+    except Exception:  # a user that may not ask, or a server that answers something else
+        _log.warning("Could not read Elasticsearch's version, so the new index keeps the server's own vector options")
+        return False
 
 
 def create_index(
@@ -52,8 +67,10 @@ def create_index(
     """Create the index if it does not exist, with a cosine `dense_vector` field.
 
     Elasticsearch quantizes dense vectors by default (`int8_hnsw` below 384 dimensions, `bbq_hnsw`
-    from 384 in 9.1 and later), which saves memory and costs some recall. Pass
-    `index_options={"type": "hnsw"}` to keep full-precision vectors.
+    from 384 in 9.1 and later), which saves memory and costs some recall. Where it would use
+    `bbq_hnsw`, a search ranks 10 times k chunks again with their full vectors, instead of the
+    server's 3 times. Pass `index_options={"type": "hnsw"}` to keep full-precision vectors, or any
+    other `index_options` to decide for yourself.
 
     An existing index is left as it is, after one check: if its mapping is needtoknow 1.x's
     (`needtoknow_terms` mapped, `wardowl_terms` not), which no filtered search can match, it raises
@@ -67,6 +84,8 @@ def create_index(
     vector: dict[str, Any] = {"type": "dense_vector", "dims": dim, "index": True, "similarity": "cosine"}
     if index_options is not None:
         vector["index_options"] = dict(index_options)
+    elif _one_bit_by_default(client, dim):
+        vector["index_options"] = {"type": "bbq_hnsw", "rescore_vector": {"oversample": 10}}
     kwargs: dict[str, Any] = {"mappings": mappings(vector, vector_field, content_field, metadata_field)}
     if settings is not None:
         kwargs["settings"] = dict(settings)
@@ -77,8 +96,8 @@ class ElasticsearchBackend(EngineBackend):
     """Search an Elasticsearch index with the permission filter applied during the kNN search.
 
     `embed` turns text into a vector; without it, search with `Query(vector=...)` and pass
-    `embeddings` to `add`. `num_candidates` is how many nearest neighbours each shard considers (at
-    least k, at most 10,000): higher finds more of the true nearest chunks and takes longer. Scores
+    `embeddings` to `add`. `num_candidates` (1,000) is how many nearest neighbours each shard
+    considers (at least k, at most 10,000): higher finds more of the true nearest chunks and takes longer. Scores
     are Elasticsearch's: `(1 + cosine) / 2` for a cosine field. `refresh` is passed to bulk writes
     (`"wait_for"` by default, so written chunks are searchable when `add` returns).
     `mode="keyword"` searches the text with BM25 instead, under the same permission filter, for
