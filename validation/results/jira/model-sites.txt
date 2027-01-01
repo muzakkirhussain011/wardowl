@@ -1,0 +1,17 @@
+===== schema
+answers checked {'get /rest/api/3/mypermissions': 1950, 'post /rest/api/3/issue/bulkfetch': 2458, 'get /rest/api/3/issue/{issueIdOrKey}': 239, 'get /rest/api/3/project/{projectIdOrKey}': 2052, 'get /rest/api/3/project/{projectKeyOrId}/permissionscheme': 1750, 'get /rest/api/3/project/{projectKeyOrId}/issuesecuritylevelscheme': 1750, 'get /rest/api/3/issuesecurityschemes/level/member': 1573, 'get /
+paths the spec does not have {}
+differences
+exit 0
+===== big1
+{'sites': 7468, 'refused': 360276, 'may read': 87804}
+exit 0
+===== big2
+{'sites': 7442, 'may read': 87990, 'refused': 358530}
+exit 0
+===== big3
+{'sites': 7472, 'may read': 88097, 'refused': 360223}
+exit 0
+===== big4
+{'sites': 7490, 'may read': 87124, 'refused': 362276}
+exit 0

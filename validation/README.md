@@ -34,6 +34,7 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V25 | Does LanceDB keep the recall when a fixed number of chunks is ranked again, whatever k is? | As V22 | `nprobes=100`, and 500 chunks ranked again. As V22, and a post-filtered search at 1% readable takes at most twice as long as before |
 | V26 | Does the code that came out of V24 do what was measured? | `tenant_recall_stores.py`, with no setting given | As V19, for an index `create_index` makes, and for one filled with Elasticsearch's own options and changed with `put_mapping` afterwards |
 | V27 | Does the Confluence connector agree with a live Confluence Cloud site? | `confluence_live.py`, with seeds 1 and 4 for pages and folders, and 2 and 3 for blog posts, whiteboards and databases too | No difference between the connector's answer and Confluence's `permission/check`, for an administrator and a second user, while access changes |
+| V28 | Does the Jira connector agree with a live Jira Cloud site? | `jira_live.py --seeds 1 2 3 4`, and `tests/test_sync_jira.py` on many more random sites | No difference, in either direction, between the connector's answer and Jira's `permissions/check`, for an administrator and a second user, while access changes: at least 3 seeds, 1,000 answers and 200 refusals, with every kind of holder the site lets the script set. Before that, on a simulated site, ignored security levels and ignored groups of a role are found with every seed |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -100,3 +101,15 @@ with 60 pages moved, and no difference. A first attempt compared nothing: `permi
 unrestricted page inside each folder, whiteboard and database instead. Seeds 2 and 3 were added after 1 and 4 had passed, because those had only pages and folders. Before
 each pair of runs, faults planted in a simulated site were found by at least one of its seeds. The site gives access to spaces through roles alone (`ROLES`), so the other
 two modes, anonymous access, guests, Smart Links and the trash rest on V16.
+
+V28 was written down on 2027-01-01, before any run, and **passed** (`results/jira/live_seeds.json`): 3,200 answers compared, 675 of them refusals, in 40 rounds of rules, and no difference.
+All refusals are the second user's, since the rules always let the administrator in. Without the security levels 325 answers would have been wrong. The site has comments for
+groups switched off, and Jira has no call that says whether another user may read a comment, so the 480 comments were compared with the role they were given.
+The **first run that compared anything had 35 differences** in 240 answers (`results/jira/live_first_run.json`), each time access that the connector gave and Jira did not. Jira's own answers
+were not settled: for eight minutes after a user had joined a group, `permissions/check` gave the old and the new answer in turn, with nothing else changed, and then the new one for the
+30 minutes that were watched (`results/jira/steady.txt`). The criterion stayed as it was, and the script changed: it fills the groups once, waits ten minutes, and
+before each comparison waits until Jira has given the same answer for 45 seconds, whatever the connector says. Who is in a group therefore no longer changes between rounds; the sync does not read that.
+The same change let it set groups in a level and custom fields, which Jira had refused. Before the run that counts, on a simulated site that also answers late, ignored levels, groups of a role, people of a role,
+assignees, reporters and custom fields were found with 8 of 8 seeds, and a wrong project lead with 7. On the model in
+`tests/test_sync_jira.py`, 29,872 random sites and 1.8 million decisions, 1.4 million of them refusals, had no wrong answer in either direction, the model's answers fit Atlassian's API
+description, and all 21 planted faults fail a test. Team-managed and archived projects, readers who are not signed in, customers of a service portal and comments for groups rest on that model.

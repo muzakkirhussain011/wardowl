@@ -55,10 +55,12 @@ every reader of the issue may see, so index a restricted comment in chunks of it
 ```python
 acl = AccessLevels(3)
 found = jira.comments("EX-1")  # the levels of each comment, by its id
-backend.set_metadata({
-    cid: acl.with_access(metadata, found.get(comment_id, (Access(),)))
-    for cid, (comment_id, metadata) in comment_chunks.items()
-})
+backend.set_metadata(
+    {
+        cid: acl.with_access(metadata, found.get(comment_id, (Access(),)))
+        for cid, (comment_id, metadata) in comment_chunks.items()
+    }
+)
 ```
 
 `Access` comes from `wardowl.sync`, and `(Access(),)` lets in nobody. It is the right answer for a
@@ -182,7 +184,14 @@ was.
 
 ## Checking the mapping
 
-@@LIVE@@
+The connector was compared with a live Jira Cloud site on 2027-01-01: 3,200 answers for an
+administrator and a second user, without a difference ([results](../validation.md)). The projects,
+security levels, roles and issues had random rules, and between rounds the permission schemes, the
+roles, the levels, the project leads and the fields of a quarter of the issues changed. Not covered
+there: team-managed and archived projects, readers who are not signed in, and comments shown to a
+group, which the site had switched off. Those rest on tests with a model of a site, which answers in
+the shapes Atlassian documents. Jira has no call that says whether another user may read a comment, so
+comments shown to a role were compared with the role they were given.
 
 [`jira_live.py`](https://github.com/muzakkirhussain011/wardowl/blob/main/validation/jira_live.py)
 repeats the comparison on a test site of yours. It creates projects, groups, roles, schemes and
@@ -207,3 +216,7 @@ assert acl.authorizer().check(subject, hits) == [hit.id in readable for hit in h
 
 Try issues with and without a security level, in a project that only some groups may browse, each
 with a user who may read them and one who may not.
+
+Wait about ten minutes after you change who is in a group. On our test site Jira gave the old answer
+and the new one in turn for eight minutes after a user had joined a group, and a steady answer after
+that. A comparison made in between shows differences that are Jira's own.
