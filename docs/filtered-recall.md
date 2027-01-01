@@ -128,7 +128,7 @@ Or set `EF_RUNTIME 200` on the field in `FT.CREATE`; an existing index cannot be
 
 Ask for more rows than you need, inside a transaction, and keep the nearest:
 
-```sql
+```postgresql
 SET LOCAL hnsw.iterative_scan = relaxed_order;
 
 WITH candidates AS MATERIALIZED (
