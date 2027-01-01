@@ -84,7 +84,8 @@ V22 to V25 were added on the same day, each before its first run. All three stor
 **LanceDB passed**, but at 1% readable a post-filtered search took 1.4 seconds instead of 0.1, because `refine_factor` multiplies the 1,000 chunks it asks for.
 V22 had not asked about that, so the setting was not used, and V25 was written for a fixed 500 chunks. **V25 passed** (`lancedb_500_ranked_again`): the
 post-filtered search takes 1.7 times as long as before. The peak falls from 236 searches a second to 52; no criterion covered that, and the guide says so.
-V23 **passed on Milvus and MongoDB** at wardowl's defaults (`milvus`, `mongodb`). Chroma's part was still running when this was written.
+V23 **passed on Milvus, MongoDB and Chroma** at wardowl's defaults (`milvus`, `mongodb`, `chroma`). Chroma's first run reached its time limit after 26 of the 30 rows. A second one
+(`--skip`) did the rest and repeated the 26th, with the same recall, and the file holds both. Its lowest case is 0.9735, and 0.9895 with a breadth of 400 (`chroma_ef400`).
 V24: three of the four settings pass V19's cases (`elasticsearch_bbq_x10_1000`, `elasticsearch_int8_1000`, `elasticsearch_int8_x3_500`), and **none passes the
 published benchmark**: at 10% readable they found 0.9410, 0.9307 and 0.9407. Full-precision `hnsw` had found 0.928 there in November, so quantization is not the
 reason. By the rule for that case `bbq_hnsw`, rescoring 10 times k, with 1,000 candidates became the default. Its lead over the third setting is one chunk in 3,000.

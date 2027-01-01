@@ -1,12 +1,12 @@
 ---
-description: Vector search with a metadata or permission filter can miss most of the best results without an error. Measured on nine vector stores, with the settings that repair those that fall short.
+description: Vector search with a metadata or permission filter can miss most of the best results without an error. Measured on ten vector stores, with the settings that repair those that fall short.
 ---
 
 # When a filter makes vector search miss results
 
 Add a filter to a vector search, such as a tenant, a group or a permission, and the store can return ten
 results that match the filter and still not return the best ten. Nothing tells you: there is no error, and the
-results look right. This page shows how often that happens on nine stores, and the settings that repair the
+results look right. This page shows how often that happens on ten stores, and the settings that repair the
 five that fall short. You don't need wardowl to use them.
 
 ## What we measured
@@ -24,11 +24,15 @@ what the user may read, found by comparing the question with every passage.
 | Redis 8.10.2 | its defaults | 0.85 | 15 |
 | pgvector 0.8.7 | its defaults and `iterative_scan = relaxed_order` | 0.88 | 40 |
 | Milvus 3.0.2 | HNSW index, `ef=100` | 0.96 | 0 |
+| Chroma 1.5.9 | its defaults | 0.97 | 0 |
 | Weaviate 1.39.12 | its defaults | 0.98 | 0 |
 | MongoDB Atlas Local 8.0.30 | `numCandidates=100` | 0.98 | 0 |
 | OpenSearch 3.9.0, Lucene engine | its defaults | 0.99 | 0 |
 
 No store returned a passage that the filter should have kept out. The problem is only what is missing.
+
+Chroma finds the right passages but takes long: 0.83 seconds for the median search, where the others took 3
+to 24 milliseconds, with these settings or the ones below.
 
 ## Why it happens
 

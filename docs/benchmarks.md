@@ -359,6 +359,7 @@ group in two fields and in one, so 60 cases for each row.
 | OpenSearch | defaults | 0.988 | 0 of 60 | 8.1 ms |
 | Weaviate | defaults | 0.983 | 0 | 6.3 ms |
 | MongoDB | defaults | 0.983 | 0 | 8.5 ms |
+| Chroma | defaults | 0.974 | 0 | 826 ms |
 | Milvus | defaults | 0.965 | 0 | 9.5 ms |
 | Qdrant | wardowl's defaults since 3.5 | 0.974 | 0 | 7.4 ms |
 | | Qdrant's defaults, used up to 3.4 | 0.360 | 15 | 5.5 ms |
@@ -380,6 +381,8 @@ group in two fields and in one, so 60 cases for each row.
   data, or let wardowl [sample it in production](operations.md).
 - **Naming tenant and group in two fields costs recall on no store but Qdrant**, where
   [the filter decides how the index is searched](integrations/qdrant.md#permission-filters-and-recall).
+- **Chroma finds the right chunks, but slowly.** Depending on the user, the median search took 0.5 to 2 seconds
+  ([what helps](integrations/chroma.md#performance)).
 - **pgvector keeps its defaults.** An iterative scan stops as soon as it has
   as many rows as were asked for, which need not be the nearest. Asking for more repairs every case here
   ([`candidates`](integrations/pgvector.md#search-depth)), but on a million chunks the two settings above each

@@ -184,7 +184,8 @@ such as `ef_search` in the collection's `hnsw` configuration, trade latency for 
 
 In the [benchmarks](../benchmarks.md) (57,600 chunks, local Chroma 1.5.9), pre-filtered queries kept
 recall at 0.986 or better, but took 200 to 900 ms against about 16 ms unfiltered, rising with the
-number of groups in the filter. So:
+number of groups in the filter. On [200,000 chunks](../benchmarks.md#tenant-and-group-filters-by-store), for
+users in up to eight groups of a tenant, the median search took 0.5 to 2 seconds. So:
 
 - When users may read a small part of the collection, keep the default (`auto`, which pre-filters):
   it is the only strategy that finds their documents.
