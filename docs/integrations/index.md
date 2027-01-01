@@ -35,6 +35,7 @@ client.
 | [Casbin](casbin.md) | Authorizer, in process | `wardowl[casbin]` | No: post-filters, every candidate decided by Casbin |
 | [Ory Keto](keto.md) | Authorizer | none | No: post-filters, Keto has no reverse lookup |
 | [Google Drive](google-drive.md) | Permission sync onto the chunks | none (bring Google's client) | Through `MetadataACLAuthorizer` |
+| [Confluence](confluence.md) | Permission sync onto the chunks | none (bring your HTTP client) | Through `AccessLevels` |
 | [LangChain](langchain.md) | Framework, and any LangChain vector store as a backend | `wardowl[langchain]` | Wrapped stores post-filter |
 | [LlamaIndex](llamaindex.md) | Framework, and any LlamaIndex index as a backend | `wardowl[llamaindex]` | Wrapped indexes post-filter |
 | [Haystack](haystack.md) | Framework | `wardowl[haystack]` | Through any wardowl backend |

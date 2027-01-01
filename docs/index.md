@@ -215,7 +215,8 @@ engine = RetrieverQueryEngine.from_args(retriever)  # uses your configured LLM
 - [Casbin](integrations/casbin.md)
 - [Ory Keto](integrations/keto.md)
 - [Open Policy Agent](integrations/opa.md)
-- Permissions on the chunks, synced from [Google Drive](integrations/google-drive.md)
+- Permissions on the chunks, synced from [Google Drive](integrations/google-drive.md) or
+  [Confluence](integrations/confluence.md)
 - Permissions on the chunks, or [your own rules](extending.md)
 :::
 
@@ -336,6 +337,7 @@ integrations/cedar
 integrations/casbin
 integrations/keto
 integrations/google-drive
+integrations/confluence
 integrations/langchain
 integrations/llamaindex
 integrations/haystack

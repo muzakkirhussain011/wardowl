@@ -9,7 +9,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from wardowl import Document, Hit, InMemoryBackend, MetadataACLAuthorizer, PermissionedRetriever, Subject
-from wardowl.sync import Access, with_access
+from wardowl.sync import Access, AccessLevels, with_access
 from wardowl.sync.google_drive import FIELDS, GoogleDriveACL, drive_access
 
 NOW = datetime(2026, 10, 17, 12, 0, tzinfo=UTC)
@@ -88,6 +88,121 @@ def test_the_acl_authorizer_reads_synced_metadata_as_access_means(users, groups,
     hit = Hit("doc", "text", 1.0, with_access(stale, Access(users, groups, everyone)))
     expected = everyone or subject.id in users or bool(subject.groups & groups)
     assert MetadataACLAuthorizer().check(subject, [hit]) == [expected]
+
+
+# ---- AccessLevels -------------------------------------------------------------------------------
+
+
+def test_each_level_has_fields_of_its_own_and_the_plain_ones_are_left_empty():
+    acl = AccessLevels(3)
+    chunk = acl.with_access({"title": "Plan"}, [Access(groups=["staff"]), Access(["ann"], ["hr"])])
+    assert chunk == {
+        "title": "Plan",
+        "allowed_users": [],
+        "allowed_groups": [],
+        "allowed_users_1of3": [],
+        "allowed_groups_1of3": ["staff"],
+        "allowed_users_2of3": ["ann"],
+        "allowed_groups_2of3": ["hr"],
+        "allowed_users_3of3": [],
+        "allowed_groups_3of3": ["*"],
+    }
+    assert set(acl.fields) == {key for key in chunk if key.endswith("of3")}
+
+
+def test_other_field_names_and_another_marker_reach_the_chunks_and_the_authorizer():
+    acl = AccessLevels(
+        2, users_field="u", groups_field="g", everyone="all", expires_field="until", actions=["read", "list"]
+    )
+    soon = datetime(2026, 10, 17, 12, 0, tzinfo=UTC)
+    chunk = acl.with_access({}, [Access(["ann"], expires_at=soon)])
+    assert chunk == {
+        "u": [],
+        "g": [],
+        "until": "2026-10-17T12:00:00Z",
+        "u_1of2": ["ann"],
+        "g_1of2": [],
+        "u_2of2": [],
+        "g_2of2": ["all"],
+    }
+    assert acl.authorizer().check(Subject("ann"), [Hit("doc", "text", 1.0, chunk)], "list") == [True]
+
+
+def test_a_chunk_written_with_another_count_is_read_by_nobody_until_it_is_synced_again():
+    three, two = AccessLevels(3), AccessLevels(2)
+    everything = [Access(everyone=True)]
+    ann = Subject("ann", ["staff"])
+    old = three.with_access({"title": "Plan"}, everything)
+    assert three.authorizer().check(ann, [Hit("doc", "text", 1.0, old)]) == [True]
+    assert two.authorizer().check(ann, [Hit("doc", "text", 1.0, old)]) == [False]
+    new = two.with_access(old, everything)
+    assert not any(key.endswith("of3") for key in new)
+    assert new["title"] == "Plan"
+    assert three.authorizer().check(ann, [Hit("doc", "text", 1.0, new)]) == [False]
+    assert two.authorizer().check(ann, [Hit("doc", "text", 1.0, new)]) == [True]
+
+
+def test_the_earliest_expiry_of_any_level_is_written_and_a_later_sync_removes_it():
+    early, late = (datetime(2026, 10, day, 12, 0, tzinfo=UTC) for day in (17, 18))
+    # The second level names everybody the first one does, so it is not stored: its end still counts.
+    levels = [Access(["ann"], expires_at=late), Access(["ann", "bob"], expires_at=early)]
+    acl = AccessLevels(2)
+    chunk = acl.with_access({}, levels)
+    assert chunk["access_expires_at"] == "2026-10-17T12:00:00Z"
+    assert chunk["allowed_users_1of2"] == ["ann"] and chunk["allowed_groups_2of2"] == ["*"]
+    assert "access_expires_at" not in acl.with_access(chunk, [Access(["ann"])])
+
+
+def test_levels_that_change_nothing_need_no_fields():
+    acl = AccessLevels(1)
+    staff = Access(groups=["staff"])
+    assert acl.fits([staff, Access(everyone=True), staff, Access(["ann"], ["staff", "hr"])])
+    assert acl.fits([Access(["ann", "bob"]), Access(["bob", "cat"])])  # only users: the same as bob
+    assert acl.with_access({}, [Access(["ann", "bob"]), Access(["bob", "cat"])])["allowed_users_1of1"] == ["bob"]
+    assert acl.with_access({}, [staff, Access()])["allowed_groups_1of1"] == []  # one level lets in nobody
+    assert not acl.fits([staff, Access(groups=["hr"])])
+
+
+def test_with_too_few_fields_the_levels_with_the_most_names_in_common_are_merged():
+    levels = [Access(groups=["staff"]), Access(["ann", "bob"], ["hr", "eng"]), Access(["ann"], ["hr", "it"])]
+    chunk = AccessLevels(2).with_access({}, levels)
+    assert (chunk["allowed_users_1of2"], chunk["allowed_groups_1of2"]) == ([], ["staff"])
+    assert (chunk["allowed_users_2of2"], chunk["allowed_groups_2of2"]) == (["ann"], ["hr"])
+    hit = Hit("doc", "text", 1.0, chunk)
+    check = AccessLevels(2).authorizer().check
+    assert check(Subject("cat", ["staff", "hr"]), [hit]) == [True]
+    assert check(Subject("dan", ["staff", "eng", "it"]), [hit]) == [False]  # every level lets dan in: kept out, safely
+
+
+every_access = st.builds(Access, names, names, st.sampled_from([False, False, False, True]))
+
+
+@given(st.lists(every_access, min_size=1, max_size=6), st.integers(1, 4), subjects)
+def test_stored_levels_never_let_in_a_reader_whom_one_of_them_keeps_out(levels, count, subject):
+    acl = AccessLevels(count)
+    stale = acl.with_access({"title": "Plan"}, [Access(everyone=True)])
+    hit = Hit("doc", "text", 1.0, acl.with_access(stale, levels))
+    allowed = all(a.everyone or subject.id in a.users or bool(subject.groups & a.groups) for a in levels)
+    assert acl.authorizer().check(subject, [hit]) == [allowed] or (not acl.fits(levels) and allowed)
+    assert MetadataACLAuthorizer().check(subject, [hit]) == [False]
+
+
+def test_levels_and_arguments_that_cannot_be_meant_are_refused():
+    acl = AccessLevels()
+    with pytest.raises(ValueError, match="no levels"):
+        acl.with_access({}, [])
+    with pytest.raises(TypeError, match="a collection of Access"):
+        acl.with_access({}, Access(["ann"]))
+    with pytest.raises(ValueError, match="would read as everyone"):
+        acl.with_access({}, [Access(groups=["*"])])
+    for count in (0, -1, True, 2.0, "3"):
+        with pytest.raises(ValueError, match="whole number"):
+            AccessLevels(count)
+    for everyone in ("", " ", None):
+        with pytest.raises(ValueError, match="blank"):
+            AccessLevels(everyone=everyone)
+    with pytest.raises(ValueError, match="must differ"):
+        AccessLevels(users_field="acl", groups_field="acl")
 
 
 # ---- drive_access -------------------------------------------------------------------------------

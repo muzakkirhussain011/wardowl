@@ -1,0 +1,77 @@
+{
+ "store": "qdrant",
+ "chunks": 100000,
+ "dimensions": 256,
+ "readable share": 0.165,
+ "arms": {
+  "one list": {
+   "seconds to load": 103,
+   "rounds": [
+    {
+     "median ms": 10.97,
+     "p99 ms": 14.11,
+     "recall@10": 0.9641,
+     "chunks the reader may not see": 0
+    },
+    {
+     "median ms": 11.1,
+     "p99 ms": 14.55,
+     "recall@10": 0.9641,
+     "chunks the reader may not see": 0
+    },
+    {
+     "median ms": 11.0,
+     "p99 ms": 14.12,
+     "recall@10": 0.9641,
+     "chunks the reader may not see": 0
+    }
+   ]
+  },
+  "AccessLevels(3)": {
+   "seconds to load": 64,
+   "rounds": [
+    {
+     "median ms": 5.28,
+     "p99 ms": 6.89,
+     "recall@10": 0.135,
+     "chunks the reader may not see": 0
+    },
+    {
+     "median ms": 5.41,
+     "p99 ms": 7.16,
+     "recall@10": 0.135,
+     "chunks the reader may not see": 0
+    },
+    {
+     "median ms": 5.47,
+     "p99 ms": 6.83,
+     "recall@10": 0.135,
+     "chunks the reader may not see": 0
+    }
+   ]
+  },
+  "AccessLevels(5)": {
+   "seconds to load": 67,
+   "rounds": [
+    {
+     "median ms": 5.67,
+     "p99 ms": 7.0,
+     "recall@10": 0.1203,
+     "chunks the reader may not see": 0
+    },
+    {
+     "median ms": 5.72,
+     "p99 ms": 7.76,
+     "recall@10": 0.1203,
+     "chunks the reader may not see": 0
+    },
+    {
+     "median ms": 5.96,
+     "p99 ms": 7.73,
+     "recall@10": 0.1203,
+     "chunks the reader may not see": 0
+    }
+   ]
+  }
+ }
+}

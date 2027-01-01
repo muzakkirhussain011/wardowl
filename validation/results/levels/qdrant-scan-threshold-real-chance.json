@@ -1,0 +1,120 @@
+{
+ "store": "qdrant",
+ "chunks": 200000,
+ "vectors": "real text",
+ "dimensions": 384,
+ "spaces by": "chance",
+ "readable share": 0.165,
+ "arms": {
+  "one list": {
+   "seconds to load": 130,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 13.47,
+      "p99 ms": 15.79,
+      "recall@10": 0.9958,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 13.58,
+      "p99 ms": 15.77,
+      "recall@10": 0.9958,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 1000
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 200000
+  },
+  "spaces only": {
+   "seconds to load": 120,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 16.22,
+      "p99 ms": 17.89,
+      "recall@10": 0.9887,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 550,
+       "filtered_acorn": 450
+      }
+     },
+     {
+      "median ms": 16.43,
+      "p99 ms": 18.68,
+      "recall@10": 0.9887,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 550,
+       "filtered_acorn": 450
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 200000
+  },
+  "AccessLevels(3)": {
+   "seconds to load": 133,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 28.56,
+      "p99 ms": 34.56,
+      "recall@10": 0.9958,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 28.41,
+      "p99 ms": 31.28,
+      "recall@10": 0.9958,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 1000
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 200000
+  },
+  "AccessLevels(5)": {
+   "seconds to load": 156,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 36.51,
+      "p99 ms": 41.43,
+      "recall@10": 0.9958,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 36.48,
+      "p99 ms": 112.1,
+      "recall@10": 0.9958,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_small_cardinality": 1000
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 200000
+  }
+ }
+}

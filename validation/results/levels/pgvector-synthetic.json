@@ -1,0 +1,86 @@
+{
+ "store": "pgvector",
+ "chunks": 100000,
+ "vectors": "synthetic",
+ "dimensions": 256,
+ "spaces by": "chance",
+ "readable share": 0.1648,
+ "arms": {
+  "one list": {
+   "seconds to load": 203,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 4.49,
+      "p99 ms": 6.29,
+      "recall@10": 0.9986,
+      "chunks the reader may not see": 0
+     },
+     {
+      "median ms": 4.29,
+      "p99 ms": 5.83,
+      "recall@10": 0.9986,
+      "chunks the reader may not see": 0
+     }
+    ]
+   }
+  },
+  "spaces only": {
+   "seconds to load": 196,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 2.95,
+      "p99 ms": 3.97,
+      "recall@10": 0.9782,
+      "chunks the reader may not see": 0
+     },
+     {
+      "median ms": 2.72,
+      "p99 ms": 3.81,
+      "recall@10": 0.9782,
+      "chunks the reader may not see": 0
+     }
+    ]
+   }
+  },
+  "AccessLevels(3)": {
+   "seconds to load": 204,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 8.63,
+      "p99 ms": 10.27,
+      "recall@10": 0.9454,
+      "chunks the reader may not see": 0
+     },
+     {
+      "median ms": 8.6,
+      "p99 ms": 10.6,
+      "recall@10": 0.9454,
+      "chunks the reader may not see": 0
+     }
+    ]
+   }
+  },
+  "AccessLevels(5)": {
+   "seconds to load": 206,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 13.36,
+      "p99 ms": 15.23,
+      "recall@10": 0.9666,
+      "chunks the reader may not see": 0
+     },
+     {
+      "median ms": 13.65,
+      "p99 ms": 15.08,
+      "recall@10": 0.9666,
+      "chunks the reader may not see": 0
+     }
+    ]
+   }
+  }
+ }
+}

@@ -23,6 +23,17 @@ All notable changes are recorded here. The format follows
   [Permission filters and recall](https://muzakkirhussain011.github.io/wardowl/integrations/qdrant.html#permission-filters-and-recall)
   has the numbers, and how to keep Qdrant's defaults.
 
+### Added
+
+- `wardowl.sync.confluence` copies who may read a Confluence Cloud page onto its chunks: access to
+  the page's space, and every restriction on the page and on the pages and folders above it. It
+  uses your own `httpx.Client` or `requests.Session`.
+  [The guide](https://muzakkirhussain011.github.io/wardowl/integrations/confluence.html) says how
+  spaces, groups and restrictions map onto subjects, and what grants nothing.
+- `AccessLevels` stores several `Access` rules on a chunk, each of which must allow the reader, and
+  gives the authorizer that requires them all, with an exact filter. Confluence needs it, since one
+  pair of fields holds one rule.
+
 ### Fixed
 
 - `create_indexes` for LanceDB no longer uses two calls that LanceDB deprecated. The indexes it builds

@@ -1,0 +1,518 @@
+{
+ "store": "qdrant",
+ "chunks": 100000,
+ "vectors": "synthetic",
+ "dimensions": 256,
+ "spaces by": "chance",
+ "readable share": 0.1648,
+ "arms": {
+  "one list": {
+   "seconds to load": 93,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 9.24,
+      "p99 ms": 12.05,
+      "recall@10": 0.974,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 9.31,
+      "p99 ms": 12.08,
+      "recall@10": 0.974,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=256": [
+     {
+      "median ms": 17.45,
+      "p99 ms": 23.07,
+      "recall@10": 0.9823,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 17.32,
+      "p99 ms": 23.62,
+      "recall@10": 0.9823,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=512": [
+     {
+      "median ms": 29.46,
+      "p99 ms": 40.41,
+      "recall@10": 0.987,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 29.52,
+      "p99 ms": 39.39,
+      "recall@10": 0.987,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "ACORN": [
+     {
+      "median ms": 67.04,
+      "p99 ms": 85.55,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 65.97,
+      "p99 ms": 84.29,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "ACORN, hnsw_ef=256": [
+     {
+      "median ms": 90.1,
+      "p99 ms": 107.64,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 90.42,
+      "p99 ms": 109.76,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "exact": [
+     {
+      "median ms": 7.77,
+      "p99 ms": 9.49,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     },
+     {
+      "median ms": 7.85,
+      "p99 ms": 9.42,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 100000
+  },
+  "spaces only": {
+   "seconds to load": 39,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 3.62,
+      "p99 ms": 4.73,
+      "recall@10": 0.3239,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 3.52,
+      "p99 ms": 4.62,
+      "recall@10": 0.3239,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=256": [
+     {
+      "median ms": 4.03,
+      "p99 ms": 5.22,
+      "recall@10": 0.5189,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 4.24,
+      "p99 ms": 5.73,
+      "recall@10": 0.5189,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=512": [
+     {
+      "median ms": 4.97,
+      "p99 ms": 6.46,
+      "recall@10": 0.6683,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 4.99,
+      "p99 ms": 6.25,
+      "recall@10": 0.6683,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "ACORN": [
+     {
+      "median ms": 5.04,
+      "p99 ms": 6.24,
+      "recall@10": 0.9999,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 4.99,
+      "p99 ms": 6.55,
+      "recall@10": 0.9999,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "ACORN, hnsw_ef=256": [
+     {
+      "median ms": 7.52,
+      "p99 ms": 9.34,
+      "recall@10": 0.9999,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 7.22,
+      "p99 ms": 9.2,
+      "recall@10": 0.9999,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "exact": [
+     {
+      "median ms": 8.38,
+      "p99 ms": 9.99,
+      "recall@10": 0.9999,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     },
+     {
+      "median ms": 8.31,
+      "p99 ms": 9.42,
+      "recall@10": 0.9999,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 100000
+  },
+  "AccessLevels(3)": {
+   "seconds to load": 51,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 4.17,
+      "p99 ms": 5.31,
+      "recall@10": 0.1397,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 4.12,
+      "p99 ms": 5.64,
+      "recall@10": 0.1397,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=256": [
+     {
+      "median ms": 4.8,
+      "p99 ms": 6.5,
+      "recall@10": 0.2646,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 4.77,
+      "p99 ms": 5.94,
+      "recall@10": 0.2646,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=512": [
+     {
+      "median ms": 5.66,
+      "p99 ms": 6.98,
+      "recall@10": 0.3642,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 5.62,
+      "p99 ms": 7.43,
+      "recall@10": 0.3642,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "ACORN": [
+     {
+      "median ms": 6.03,
+      "p99 ms": 8.01,
+      "recall@10": 0.9989,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 5.97,
+      "p99 ms": 7.24,
+      "recall@10": 0.9989,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "ACORN, hnsw_ef=256": [
+     {
+      "median ms": 8.73,
+      "p99 ms": 10.67,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 8.41,
+      "p99 ms": 10.54,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "exact": [
+     {
+      "median ms": 13.37,
+      "p99 ms": 15.6,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     },
+     {
+      "median ms": 13.39,
+      "p99 ms": 17.36,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 100000
+  },
+  "AccessLevels(5)": {
+   "seconds to load": 64,
+   "settings": {
+    "defaults": [
+     {
+      "median ms": 4.54,
+      "p99 ms": 6.43,
+      "recall@10": 0.1425,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 4.6,
+      "p99 ms": 5.8,
+      "recall@10": 0.1425,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=256": [
+     {
+      "median ms": 5.36,
+      "p99 ms": 6.59,
+      "recall@10": 0.2426,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 5.51,
+      "p99 ms": 7.44,
+      "recall@10": 0.2426,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "hnsw_ef=512": [
+     {
+      "median ms": 6.23,
+      "p99 ms": 8.13,
+      "recall@10": 0.3539,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     },
+     {
+      "median ms": 6.74,
+      "p99 ms": 8.25,
+      "recall@10": 0.3539,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_large_cardinality": 1000
+      }
+     }
+    ],
+    "ACORN": [
+     {
+      "median ms": 6.39,
+      "p99 ms": 7.77,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 6.62,
+      "p99 ms": 8.55,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "ACORN, hnsw_ef=256": [
+     {
+      "median ms": 9.34,
+      "p99 ms": 12.26,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     },
+     {
+      "median ms": 9.64,
+      "p99 ms": 11.7,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_acorn": 1000
+      }
+     }
+    ],
+    "exact": [
+     {
+      "median ms": 17.71,
+      "p99 ms": 22.12,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     },
+     {
+      "median ms": 17.83,
+      "p99 ms": 21.64,
+      "recall@10": 1.0,
+      "chunks the reader may not see": 0,
+      "segment searches": {
+       "filtered_exact": 1000
+      }
+     }
+    ]
+   },
+   "segments": 2,
+   "vectors indexed": 100000
+  }
+ }
+}

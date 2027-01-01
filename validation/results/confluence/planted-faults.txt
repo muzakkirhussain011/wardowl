@@ -1,0 +1,45 @@
+mutation 0 found ("read", "update") and kind -> ("read",) and kind | FAILED tests/test_sync_confluence.py::test_whoever_may_edit_a_restricted_page_may_view_it
+mutation 1 found if state in ("OPEN", "EDIT_RESTRICTED"): -> if state in ("OPEN",): | FAILED tests/test_sync_confluence.py::test_entries_on_a_page_whose_viewing_is_open_change_nothing[EDIT_RESTRIC
+mutation 2 found if state != "VIEW_RESTRICTED":         return _NOBODY -> if state != "VIEW_RESTRICTED":         r | FAILED tests/test_sync_confluence.py::test_a_restriction_state_it_does_not_know_lets_in_nobody[COMMENT_RESTRIC
+mutation 3 found operation.get("key") != "read" or  ->  | FAILED tests/test_sync_confluence.py::test_a_space_with_grants_it_cannot_read_lets_in_only_the_others
+mutation 4 found operation.get("targetType") != "space" or  ->  | FAILED tests/test_sync_confluence.py::test_before_roles_a_space_is_viewed_through_its_permissions_only
+mutation 5 found isinstance(allowed, list) and  ->  | FAILED tests/test_sync_confluence.py::test_a_space_with_grants_it_cannot_read_lets_in_only_the_others
+mutation 6 found _VIEW_SPACE in allowed and  ->  | FAILED tests/test_sync_confluence.py::test_while_a_site_moves_to_roles_both_count
+mutation 7 found role_id not in viewing or  ->  | FAILED tests/test_sync_confluence.py::test_while_a_site_moves_to_roles_both_count
+mutation 8 found  and name in USER_CLASSES ->  | FAILED tests/test_sync_confluence.py::test_anonymous_access_counts_only_when_asked
+mutation 9 found  and anonymous: -> : | FAILED tests/test_sync_confluence.py::test_anonymous_access_counts_only_when_asked
+mutation 10 found groups.add(class_prefix + name) -> groups.add(name) | FAILED tests/test_sync_confluence.py::test_classes_of_users_become_groups_of_their_own
+mutation 11 SURVIVED cursor in seen -> False | ................................ [ 49%]
+mutation 12 found if not item.viewers.everyone:                 found.append(i -> if not found and not item.viewers.everyo | FAILED tests/test_sync_confluence.py::test_each_restricted_item_above_a_page_is_a_level_of_its_own
+mutation 13 found above = item.parent -> above = None | FAILED tests/test_sync_confluence.py::test_a_restricted_page_needs_the_space_and_the_restriction_and_so_does_e
+mutation 14 found item is None or (space_id is not None and item.space_id != s -> item is None | FAILED tests/test_sync_confluence.py::test_content_listed_in_another_space_than_the_item_above_it_is_read_by_n
+mutation 15 found if body.get("status") not in _READABLE:             return N -> pass | FAILED tests/test_sync_confluence.py::test_content_that_is_not_published_is_read_by_nobody[draft]
+mutation 16 found _READABLE = frozenset({"current", "archived"}) -> _READABLE = frozenset({"current"}) | FAILED tests/test_sync_confluence.py::test_an_archived_page_keeps_its_readers
+mutation 17 found if kind == "embed": -> if kind == "nothing": | FAILED tests/test_sync_confluence.py::test_a_smart_link_has_no_restriction_of_its_own_but_passes_on_what_is_ab
+mutation 18 found permissions = [] if self.mode == "ROLES" else -> permissions = | FAILED tests/test_sync_confluence.py::test_on_a_site_with_roles_alone_what_is_left_of_the_old_permissions_does
+mutation 19 found assignments = [] if self.mode == "PRE_ROLES" else -> assignments = | FAILED tests/test_sync_confluence.py::test_before_roles_a_space_is_viewed_through_its_permissions_only
+mutation 20 found self.spaces[space_id] = _NOBODY -> self.spaces[space_id] = _EVERYONE | FAILED tests/test_sync_confluence.py::test_an_answer_that_goes_away_while_it_is_read_leaves_nobody[/spaces/1/r
+mutation 21 found if "parentId" not in body: -> if False: | FAILED tests/test_sync_confluence.py::test_an_answer_it_cannot_read_is_an_error[/pages/10-answer8]
+mutation 22 found if self.mode not in _MODES: -> if False: | FAILED tests/test_sync_confluence.py::test_an_answer_it_cannot_read_is_an_error[/space-role-mode-answer0]
+mutation 23 found if response.status_code != 200: -> if False: | FAILED tests/test_sync_confluence.py::test_an_answer_it_cannot_read_is_an_error[/space-role-mode-answer3]
+mutation 24 SURVIVED if above in seen: -> if False: | .............................. [ 49%]
+mutation 25 found content_id.isascii() and content_id.isdigit()):              -> True):             return None | FAILED tests/test_sync_confluence.py::test_a_parent_it_does_not_know_leaves_nobody[parent2]
+mutation 26 found content_id.isascii() and content_id.isdigit()):              -> content_id.isdigit()):                 r | FAILED tests/test_sync_confluence.py::test_a_content_id_is_a_number[\u0663]
+mutation 27 found exc.add_note( -> str( | FAILED tests/test_sync_confluence.py::test_an_error_is_raised_and_names_the_content
+mutation 28 found return (self.space(space_id), *found) -> return (*found, self.space(space_id)) | FAILED tests/test_sync_confluence.py::test_a_restricted_page_needs_the_space_and_the_restriction_and_so_does_e
+mutation 29 found return (self.space(space_id), *found) -> return tuple(found) or (self.space(space | FAILED tests/test_sync_confluence.py::test_a_restricted_page_needs_the_space_and_the_restriction_and_so_does_e
+mutation 30 found return Access(a.users & b.users, a.groups & b.groups) -> return Access(a.users | b.users, a.group | FAILED tests/test_sync.py::test_the_earliest_expiry_of_any_level_is_written_and_a_later_sync_removes_it
+mutation 31 found return Access(a.users & b.users, a.groups & b.groups) -> return Access(a.users & b.users, a.group | FAILED tests/test_sync.py::test_with_too_few_fields_the_levels_with_the_most_names_in_common_are_merged
+mutation 32 found narrow.users <= wide.users and narrow.groups <= wide.groups -> narrow.groups <= wide.groups | FAILED tests/test_sync.py::test_stored_levels_never_let_in_a_reader_whom_one_of_them_keeps_out
+mutation 33 found narrow.users <= wide.users and narrow.groups <= wide.groups -> narrow.users <= wide.users | FAILED tests/test_sync.py::test_each_level_has_fields_of_its_own_and_the_plain_ones_are_left_empty
+mutation 34 found if level.groups:             kept -> if True:             kept | FAILED tests/test_sync.py::test_levels_that_change_nothing_need_no_fields - A...
+mutation 35 found  or j < i) -> ) | FAILED tests/test_sync.py::test_levels_that_change_nothing_need_no_fields - A...
+mutation 36 SURVIVED (not _covers(o, level) or j < i) -> (not _covers(o, level) or j > i) | 146 passed in 1.74s
+mutation 37 found max(pairs, -> min(pairs, | FAILED tests/test_sync.py::test_with_too_few_fields_the_levels_with_the_most_names_in_common_are_merged
+mutation 38 found if not self._level_field.fullmatch(key) -> if True | FAILED tests/test_sync.py::test_a_chunk_written_with_another_count_is_read_by_nobody_until_it_is_synced_again
+mutation 39 found min(ends) if ends -> max(ends) if ends | FAILED tests/test_sync.py::test_the_earliest_expiry_of_any_level_is_written_and_a_later_sync_removes_it
+mutation 40 found _{n}of{count}", f"{groups_field}_{n}of{count}" -> _{n}", f"{groups_field}_{n}" | FAILED tests/test_sync.py::test_each_level_has_fields_of_its_own_and_the_plain_ones_are_left_empty
+mutation 41 found return AllOf(             *( -> from wardowl.authz import AnyOf          | FAILED tests/test_sync.py::test_with_too_few_fields_the_levels_with_the_most_names_in_common_are_merged
+mutation 42 found if not given: -> if False: | FAILED tests/test_sync.py::test_levels_and_arguments_that_cannot_be_meant_are_refused
+mutation 43 found actions=self.actions -> actions=("read",) | FAILED tests/test_sync.py::test_other_field_names_and_another_marker_reach_the_chunks_and_the_authorizer
+survived [11, 24, 36] of 44

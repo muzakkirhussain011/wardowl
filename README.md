@@ -167,6 +167,7 @@ Each integration is an optional extra, so the core stays dependency-free.
 | [Ory Keto](https://muzakkirhussain011.github.io/wardowl/integrations/keto.html) | Permission system | none | Post-filter |
 | [Open Policy Agent](https://muzakkirhussain011.github.io/wardowl/integrations/opa.html) | Permission system | none | Pre-filter when the policy returns one |
 | [Google Drive](https://muzakkirhussain011.github.io/wardowl/integrations/google-drive.html) | Permission sync | none (bring Google's client) | Copies Drive sharing onto the chunks |
+| [Confluence](https://muzakkirhussain011.github.io/wardowl/integrations/confluence.html) | Permission sync | none (bring your HTTP client) | Copies space access and page restrictions onto the chunks |
 | [LangChain](https://muzakkirhussain011.github.io/wardowl/integrations/langchain.html) | Framework | `wardowl[langchain]` | Retriever and agent tools; any store |
 | [LlamaIndex](https://muzakkirhussain011.github.io/wardowl/integrations/llamaindex.html) | Framework | `wardowl[llamaindex]` | Retriever and postprocessor; any index |
 | [Haystack](https://muzakkirhussain011.github.io/wardowl/integrations/haystack.html) | Framework | `wardowl[haystack]` | Retriever component; any wardowl backend |
@@ -461,6 +462,26 @@ backend.set_metadata({cid: with_access(metadata, access) for cid, metadata in ch
 </details>
 
 <details>
+<summary><b>Confluence</b></summary>
+
+**Confluence Cloud** (bring an `httpx.Client` or a `requests.Session`). `ConfluenceACL` reads who may
+view a page's space, and whom each restriction on the page and above it lets in. A reader must pass
+all of them, so `AccessLevels` stores each one in fields of its own and gives the authorizer that
+requires them all, as an exact filter.
+
+```python
+from wardowl.sync import AccessLevels
+from wardowl.sync.confluence import ConfluenceACL
+
+acl = AccessLevels(3)
+levels = ConfluenceACL(client, "https://example.atlassian.net/wiki").access(page_id)
+backend.set_metadata({cid: acl.with_access(metadata, levels) for cid, metadata in chunks.items()})
+retriever = PermissionedRetriever(backend, acl.authorizer())
+```
+
+</details>
+
+<details>
 <summary><b>LangChain</b></summary>
 
 **LangChain** (`pip install "wardowl[langchain]"`). `WardowlRetriever` is a LangChain
@@ -641,8 +662,8 @@ groups, invalidates a subject in a shared Redis cache without scanning the datab
 malformed filters and search replies, and stores left in needtoknow 1.x's layout, with an error
 that says why. 3.2 has the write methods return the ids they found, can bound the groups a token
 gives the HTTP service, writes and finds long permission values on Elasticsearch, OpenSearch and
-Cassandra, and supports Python 3.15. Next, in rough order: permission sync from SharePoint and
-Confluence, and an Azure AI Search backend. Contributions are welcome; see
+Cassandra, and supports Python 3.15. Next, in rough order: permission sync from SharePoint,
+and an Azure AI Search backend. Contributions are welcome; see
 [CONTRIBUTING.md](https://github.com/muzakkirhussain011/wardowl/blob/main/CONTRIBUTING.md).
 
 ## Example deployment
