@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.muzakkirhussain011/wardowl",
+  "title": "wardowl",
+  "description": "Search your documents from an AI assistant, and get only what the person asking may read.",
+  "websiteUrl": "https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html",
+  "repository": {
+    "url": "https://github.com/muzakkirhussain011/wardowl",
+    "source": "github"
+  },
+  "version": "3.8.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "wardowl",
+      "version": "3.8.0",
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--with",
+          "value": "wardowl[mcp,server,qdrant,pgvector,elasticsearch,opensearch,chroma]==3.8.0",
+          "description": "The MCP server and the stores' clients, which a plain installation leaves out"
+        }
+      ],
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" },
+        {
+          "type": "named",
+          "name": "--config",
+          "description": "The configuration file: which store to search, who may read what, and who is asking",
+          "format": "filepath",
+          "isRequired": true,
+          "placeholder": "/home/ann/wardowl.toml"
+        }
+      ],
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
