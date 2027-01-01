@@ -150,7 +150,14 @@ In Keycloak (tested with 26.8):
    assistant on the person's own machine waits for the answer.
 3. Add the client scope `knowledge` to that client, as optional or default.
 
-An assistant that starts its servers as programs reaches this one through
+For example, [Claude Code](https://code.claude.com/docs/en/mcp) signs in with:
+
+```bash
+claude mcp add --transport http --client-id assistant --callback-port 8080 knowledge https://knowledge.example.com/mcp
+claude mcp login knowledge
+```
+
+An assistant that only starts its servers as programs reaches this one through
 [mcp-remote](https://github.com/geelen/mcp-remote):
 
 ```json
@@ -167,7 +174,7 @@ An assistant that starts its servers as programs reaches this one through
 }
 ```
 
-One that connects by itself asks for the address and the client id in its own settings.
+Others ask for the address and the client id in their own settings.
 
 - **Register the application yourself**, as above. Keycloak refuses one that tries to register itself,
   unless you change its policy for that, and other providers have no such registration at all.
