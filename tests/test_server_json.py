@@ -28,7 +28,7 @@ def test_the_entry_names_this_package_and_this_version():
     assert f"<!-- mcp-name: {entry['name']} -->" in (ROOT / "README.md").read_text(encoding="utf-8")
 
 
-def test_the_entry_installs_what_every_store_needs_and_starts_the_command(tmp_path, capsys):
+def test_the_entry_installs_what_every_store_needs():
     (package,) = json.loads(SERVER.read_text(encoding="utf-8"))["packages"]
     (extra,) = package["runtimeArguments"]
     extras = re.fullmatch(rf"wardowl\[([a-z,]+)\]=={re.escape(wardowl.__version__)}", extra["value"])
@@ -38,6 +38,10 @@ def test_the_entry_installs_what_every_store_needs_and_starts_the_command(tmp_pa
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert wanted <= set(project["optional-dependencies"])
 
+
+def test_the_entry_starts_the_command(tmp_path, capsys):
+    pytest.importorskip("mcp.server.mcpserver")
+    (package,) = json.loads(SERVER.read_text(encoding="utf-8"))["packages"]
     missing = tmp_path / "wardowl.toml"
     command = [a.get("value") or a["name"] for a in package["packageArguments"]]
     assert cli.main([*command, str(missing)]) == 2
