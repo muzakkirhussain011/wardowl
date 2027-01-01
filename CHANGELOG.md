@@ -6,6 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `wardowl mcp` serves a permission-aware search tool to AI assistants from a configuration file, over
+  stdio or HTTP, for Qdrant, pgvector, Elasticsearch, OpenSearch and Chroma. Permissions are read from
+  the chunks or from OpenFGA, and the person asking comes from a token your identity provider signed.
+  The file has no setting that searches without permissions, and whatever is missing, misspelt or
+  unclear in it stops the start. The [guide](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html)
+  has an example to try on your own machine.
+
 ### Documentation
 
 - The guide for AI coding tools names the permission syncs for Google Drive, Confluence and Jira, so

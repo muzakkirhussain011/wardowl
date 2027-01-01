@@ -7,7 +7,8 @@ subject, and the framework never sees a chunk the user may not read.
 
 ## The pattern
 
-1. Run the wardowl MCP server over streamable HTTP with a token verifier, as in [MCP](mcp.md).
+1. Run the wardowl MCP server over streamable HTTP with a token verifier, as in [MCP](mcp.md),
+   or without code [from a configuration file](mcp-server.md).
 2. In your application, get an access token **for the user** the agent is acting for (for example
    through OAuth token exchange), not a shared service token.
 3. Connect the framework's MCP client to the server's URL with that token in the

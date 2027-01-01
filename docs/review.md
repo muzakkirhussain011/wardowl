@@ -35,6 +35,7 @@ separate deployment with its
 | `wardowl/authorizers/` | Requests to OPA, OpenFGA, SpiceDB and Cerbos, and the parsing of their answers | Partial, malformed and truncated answers. |
 | `wardowl/backends/` | Each store's translation of a filter into its query | Injection, type confusion, a filter made broader. |
 | `wardowl/mcp.py`, `langchain.py`, `llamaindex.py`, `haystack.py` | How each framework binds the subject | Impersonation by a client or a model. |
+| `wardowl/cli.py`, `_config.py`, `_mcp_serve.py` | How `wardowl mcp` turns a configuration file into a server | A setting that is missing or misspelt opens access, or a secret reaches a message. |
 
 ## The contracts
 

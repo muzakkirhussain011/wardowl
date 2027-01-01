@@ -4,6 +4,8 @@
 pip install "wardowl[mcp]"
 ```
 
+No code of your own: [`wardowl mcp`](mcp-server.md) serves the same tool from a configuration file.
+
 `add_search_tool` gives an [MCP](https://modelcontextprotocol.io) server a search tool that returns
 only what the calling user may read. Any MCP client, such as an AI assistant or an agent framework,
 can then search your documents with the user's own permissions. It uses the MCP Python SDK,

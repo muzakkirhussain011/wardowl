@@ -41,6 +41,7 @@ client.
 | [LlamaIndex](llamaindex.md) | Framework, and any LlamaIndex index as a backend | `wardowl[llamaindex]` | Wrapped indexes post-filter |
 | [Haystack](haystack.md) | Framework | `wardowl[haystack]` | Through any wardowl backend |
 | [MCP](mcp.md) | Agent tool server | `wardowl[mcp]` | Through any wardowl backend |
+| [Ready-to-run MCP server](mcp-server.md) | `wardowl mcp`, from a configuration file | `wardowl[mcp]` and the store's | pgvector, Qdrant, Elasticsearch, OpenSearch, Chroma |
 | [Agent frameworks](agents.md) | OpenAI Agents SDK, Pydantic AI, CrewAI, AutoGen, Semantic Kernel, DSPy, through MCP | none (the framework's MCP client) | Through any wardowl backend |
 | [HTTP service](http.md) | Retrieval for any language, OIDC tokens | `wardowl[server]` | Through any wardowl backend |
 | [FastAPI](fastapi.md) | Reference RAG service: verified tokens, tenants, safe errors | none (your app's FastAPI) | Through any wardowl backend |

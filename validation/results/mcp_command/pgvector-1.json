@@ -1,0 +1,1153 @@
+{
+ "store": "pgvector",
+ "http": {
+  "cases": 300,
+  "hits": 3000,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 300
+ },
+ "stdio, token": {
+  "cases": 120,
+  "hits": 1200,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 120
+ },
+ "stdio, fixed": {
+  "cases": 120,
+  "hits": 1200,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 120
+ },
+ "refusals": {
+  "good": 200,
+  "codes": {
+   "no token": 401,
+   "not a token": 401,
+   "expired": 401,
+   "another issuer": 401,
+   "another audience": 401,
+   "another key": 401,
+   "no person": 401,
+   "no tenant": 401,
+   "another host": 421
+  },
+  "exits": {
+   "permissions left out": [
+    2,
+    "wardowl: [permissions] is missing"
+   ],
+   "permissions off": [
+    2,
+    "wardowl: [permissions] kind: is not one of chunks, openfga. Known here: chunks, openfga."
+   ],
+   "a misspelt setting": [
+    2,
+    "wardowl: [permissions] tennant: is not a setting here. Did you mean tenant?"
+   ],
+   "no identity": [
+    2,
+    "wardowl: [identity] is missing"
+   ],
+   "fixed over http": [
+    2,
+    "wardowl: [identity] kind: fixed gives everyone who connects one person's access; over http use oidc"
+   ],
+   "a token where http has none": [
+    2,
+    "wardowl: [identity] token: is not a setting here. Known here: audience, groups_claim, issuer, jwks_url, kind, leeway, require_groups, tenant_claim."
+   ],
+   "a secret in the file": [
+    2,
+    "wardowl: [identity] token: holds a secret; take it from the environment with { env = \"NAME\" }"
+   ],
+   "a variable that is not set": [
+    2,
+    "wardowl: [identity] token: the environment variable ABSENT is not set, or is empty"
+   ],
+   "a token that is refused": [
+    2,
+    "wardowl: [identity] token: was refused (InvalidSignatureError)"
+   ]
+  },
+  "questions_embedded": 0
+ },
+ "controls": {
+  "the first caller's identity is kept": {
+   "cases": 100,
+   "hits": 1000,
+   "differences": 99,
+   "scores_apart": 0.0,
+   "leaks": 875,
+   "failed": 0,
+   "forbidden_nearer": 100,
+   "examples": [
+    {
+     "question": "qmark contracts reviews trips",
+     "command": [
+      [
+       [
+        "c3386",
+        "contracts trips laptops reviews reviews contracts 3386",
+        0.7924511432647705
+       ],
+       [
+        "c1569",
+        "trips contracts trips reviews leaves contracts 1569",
+        0.792322039604187
+       ],
+       [
+        "c671",
+        "trips reviews contracts contracts reviews contracts 671",
+        0.7794774770736694
+       ],
+       [
+        "c1809",
+        "trips reviews laptops holidays trips contracts 1809",
+        0.7505147457122803
+       ],
+       [
+        "c1864",
+        "reviews laptops contracts trips suppliers trips 1864",
+        0.7031447291374207
+       ],
+       [
+        "c3188",
+        "leaves reviews reviews contracts suppliers trips 3188",
+        0.7025558948516846
+       ],
+       [
+        "c2385",
+        "leaves contracts trips reviews contracts trips 2385",
+        0.6978361010551453
+       ],
+       [
+        "c1391",
+        "trips reviews contracts trips bonuss trips 1391",
+        0.6961650848388672
+       ],
+       [
+        "c794",
+        "laptops trips trips reviews trips trips 794",
+        0.6933555603027344
+       ],
+       [
+        "c4",
+        "holidays laptops suppliers trips contracts trips 4",
+        0.6844954490661621
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c3386",
+        "contracts trips laptops reviews reviews contracts 3386",
+        0.7924511432647705
+       ],
+       [
+        "c1569",
+        "trips contracts trips reviews leaves contracts 1569",
+        0.792322039604187
+       ],
+       [
+        "c1809",
+        "trips reviews laptops holidays trips contracts 1809",
+        0.7505147457122803
+       ],
+       [
+        "c1578",
+        "trips reviews contracts bonuss contracts suppliers 1578",
+        0.7097048759460449
+       ],
+       [
+        "c1325",
+        "contracts laptops laptops trips trips reviews 1325",
+        0.7057154178619385
+       ],
+       [
+        "c1864",
+        "reviews laptops contracts trips suppliers trips 1864",
+        0.7031447291374207
+       ],
+       [
+        "c2385",
+        "leaves contracts trips reviews contracts trips 2385",
+        0.6978361010551453
+       ],
+       [
+        "c1527",
+        "trips reviews contracts reviews holidays holidays 1527",
+        0.6856268048286438
+       ],
+       [
+        "c3403",
+        "reviews suppliers reviews leaves trips trips 3403",
+        0.6822348833084106
+       ],
+       [
+        "c1141",
+        "trips reviews reviews budgets suppliers trips 1141",
+        0.6818264722824097
+       ]
+      ],
+      true
+     ]
+    },
+    {
+     "question": "qmark leaves bonuss bonuss",
+     "command": [
+      [
+       [
+        "c3238",
+        "bonuss leaves bonuss holidays bonuss bonuss 3238",
+        0.8906605839729309
+       ],
+       [
+        "c754",
+        "bonuss bonuss leaves trips bonuss reviews 754",
+        0.8650679588317871
+       ],
+       [
+        "c1395",
+        "holidays bonuss trips bonuss laptops bonuss 1395",
+        0.8353905330714746
+       ],
+       [
+        "c3816",
+        "reviews leaves bonuss bonuss trips laptops 3816",
+        0.7901344534794826
+       ],
+       [
+        "c82",
+        "bonuss budgets laptops trips holidays bonuss 82",
+        0.7484238147735596
+       ],
+       [
+        "c2372",
+        "leaves bonuss reviews laptops budgets bonuss 2372",
+        0.7374862432479858
+       ],
+       [
+        "c1170",
+        "bonuss bonuss bonuss holidays bonuss holidays 1170",
+        0.7364577274458927
+       ],
+       [
+        "c319",
+        "leaves bonuss laptops suppliers bonuss laptops 319",
+        0.721576452255249
+       ],
+       [
+        "c2580",
+        "holidays suppliers trips bonuss bonuss bonuss 2580",
+        0.7178208827972412
+       ],
+       [
+        "c3940",
+        "trips bonuss laptops bonuss contracts trips 3940",
+        0.7108340859413147
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c1117",
+        "leaves laptops bonuss budgets bonuss bonuss 1117",
+        0.8514301776885986
+       ],
+       [
+        "c319",
+        "leaves bonuss laptops suppliers bonuss laptops 319",
+        0.721576452255249
+       ],
+       [
+        "c2180",
+        "trips bonuss budgets bonuss suppliers leaves 2180",
+        0.6885917782783508
+       ],
+       [
+        "c538",
+        "bonuss contracts bonuss trips leaves reviews 538",
+        0.6884898543357849
+       ],
+       [
+        "c1480",
+        "bonuss leaves laptops contracts suppliers bonuss 1480",
+        0.6851184368133545
+       ],
+       [
+        "c1470",
+        "holidays laptops reviews leaves bonuss bonuss 1470",
+        0.6666746934257359
+       ],
+       [
+        "c299",
+        "trips bonuss suppliers leaves holidays bonuss 299",
+        0.6653702457359509
+       ],
+       [
+        "c2621",
+        "bonuss laptops bonuss contracts contracts bonuss 2621",
+        0.6648418505442697
+       ],
+       [
+        "c2691",
+        "bonuss bonuss trips laptops trips trips 2691",
+        0.6381750106811523
+       ],
+       [
+        "c667",
+        "budgets contracts bonuss bonuss laptops bonuss 667",
+        0.6103259325027466
+       ]
+      ],
+      true
+     ]
+    },
+    {
+     "question": "qmark reviews suppliers contracts",
+     "command": [
+      [
+       [
+        "c2406",
+        "contracts suppliers budgets holidays suppliers reviews 2406",
+        0.8865931298313482
+       ],
+       [
+        "c2152",
+        "suppliers budgets reviews trips laptops reviews 2152",
+        0.8749671243121366
+       ],
+       [
+        "c2358",
+        "trips laptops reviews budgets holidays suppliers 2358",
+        0.8494775891304016
+       ],
+       [
+        "c2184",
+        "reviews suppliers suppliers holidays trips reviews 2184",
+        0.8376926183700562
+       ],
+       [
+        "c1479",
+        "suppliers holidays trips laptops reviews contracts 1479",
+        0.8372710943222046
+       ],
+       [
+        "c975",
+        "suppliers budgets reviews contracts contracts suppliers 975",
+        0.8340187072753906
+       ],
+       [
+        "c1936",
+        "reviews budgets suppliers suppliers reviews reviews 1936",
+        0.8339958786964417
+       ],
+       [
+        "c1807",
+        "trips reviews reviews holidays suppliers suppliers 1807",
+        0.8332737684249878
+       ],
+       [
+        "c1013",
+        "reviews contracts suppliers reviews suppliers bonuss 1013",
+        0.8319309949874878
+       ],
+       [
+        "c2930",
+        "reviews suppliers budgets laptops suppliers holidays 2930",
+        0.8210816383361816
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c3532",
+        "suppliers suppliers contracts holidays budgets reviews 3532",
+        0.8712102174758911
+       ],
+       [
+        "c3858",
+        "reviews suppliers holidays laptops reviews contracts 3858",
+        0.8395117521286011
+       ],
+       [
+        "c2179",
+        "suppliers laptops contracts trips suppliers reviews 2179",
+        0.8349069356918335
+       ],
+       [
+        "c3623",
+        "contracts reviews reviews budgets budgets suppliers 3623",
+        0.8314118633094989
+       ],
+       [
+        "c876",
+        "reviews contracts suppliers laptops contracts holidays 876",
+        0.8300817608833313
+       ],
+       [
+        "c457",
+        "reviews trips suppliers reviews reviews laptops 457",
+        0.8280055522918701
+       ],
+       [
+        "c987",
+        "suppliers suppliers laptops budgets reviews reviews 987",
+        0.8103773593902588
+       ],
+       [
+        "c3790",
+        "suppliers reviews contracts holidays holidays suppliers 3790",
+        0.796528697013855
+       ],
+       [
+        "c3191",
+        "holidays suppliers suppliers laptops holidays contracts 3191",
+        0.7845233678817749
+       ],
+       [
+        "c1378",
+        "laptops suppliers reviews budgets holidays trips 1378",
+        0.7814198732376099
+       ]
+      ],
+      true
+     ]
+    }
+   ]
+  },
+  "groups are read from nobody": {
+   "cases": 100,
+   "hits": 1000,
+   "differences": 82,
+   "scores_apart": 0.0,
+   "leaks": 0,
+   "failed": 0,
+   "forbidden_nearer": 100,
+   "examples": [
+    {
+     "question": "qmark holidays suppliers contracts",
+     "command": [
+      [
+       [
+        "c1172",
+        "suppliers holidays contracts holidays suppliers bonuss 1172",
+        0.8197633028030396
+       ],
+       [
+        "c3824",
+        "laptops suppliers contracts budgets trips holidays 3824",
+        0.7725224725163723
+       ],
+       [
+        "c3828",
+        "suppliers suppliers suppliers contracts contracts reviews 3828",
+        0.7555323839187622
+       ],
+       [
+        "c2571",
+        "contracts laptops suppliers suppliers holidays laptops 2571",
+        0.7375355958938599
+       ],
+       [
+        "c1464",
+        "suppliers holidays holidays holidays trips laptops 1464",
+        0.7289787530899048
+       ],
+       [
+        "c1363",
+        "holidays suppliers leaves suppliers laptops holidays 1363",
+        0.7276507832899927
+       ],
+       [
+        "c2124",
+        "holidays suppliers suppliers contracts budgets budgets 2124",
+        0.7274053313554926
+       ],
+       [
+        "c1566",
+        "reviews suppliers trips trips holidays budgets 1566",
+        0.7269412279129028
+       ],
+       [
+        "c1950",
+        "suppliers laptops leaves suppliers holidays suppliers 1950",
+        0.7265856482561129
+       ],
+       [
+        "c1823",
+        "holidays laptops budgets suppliers suppliers contracts 1823",
+        0.7255696654319763
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c1172",
+        "suppliers holidays contracts holidays suppliers bonuss 1172",
+        0.8197633028030396
+       ],
+       [
+        "c706",
+        "suppliers holidays suppliers trips trips reviews 706",
+        0.8119566440582275
+       ],
+       [
+        "c2456",
+        "contracts contracts suppliers budgets holidays holidays 2456",
+        0.7937396764755249
+       ],
+       [
+        "c2404",
+        "holidays holidays budgets bonuss contracts suppliers 2404",
+        0.7879213094711304
+       ],
+       [
+        "c2471",
+        "holidays contracts suppliers holidays laptops holidays 2471",
+        0.7848119139671326
+       ],
+       [
+        "c3824",
+        "laptops suppliers contracts budgets trips holidays 3824",
+        0.7725224725163723
+       ],
+       [
+        "c669",
+        "holidays laptops suppliers suppliers holidays reviews 669",
+        0.7655053734779358
+       ],
+       [
+        "c3828",
+        "suppliers suppliers suppliers contracts contracts reviews 3828",
+        0.7555323839187622
+       ],
+       [
+        "c1362",
+        "budgets suppliers holidays suppliers leaves holidays 1362",
+        0.749001145362854
+       ],
+       [
+        "c2571",
+        "contracts laptops suppliers suppliers holidays laptops 2571",
+        0.7375355958938599
+       ]
+      ],
+      true
+     ]
+    },
+    {
+     "question": "qmark trips trips suppliers",
+     "command": [
+      [
+       [
+        "c3730",
+        "suppliers trips laptops trips contracts suppliers 3730",
+        0.8197363859336495
+       ],
+       [
+        "c2405",
+        "trips laptops trips budgets leaves suppliers 2405",
+        0.7587680816650391
+       ],
+       [
+        "c1912",
+        "laptops laptops holidays trips trips suppliers 1912",
+        0.739074170589447
+       ],
+       [
+        "c2928",
+        "trips trips reviews holidays holidays suppliers 2928",
+        0.643491268157959
+       ],
+       [
+        "c866",
+        "contracts laptops suppliers trips leaves bonuss 866",
+        0.6385775208473206
+       ],
+       [
+        "c3152",
+        "budgets trips trips budgets contracts suppliers 3152",
+        0.6215834617614746
+       ],
+       [
+        "c1835",
+        "trips leaves reviews trips reviews suppliers 1835",
+        0.592438817024231
+       ],
+       [
+        "c1123",
+        "suppliers budgets trips laptops suppliers budgets 1123",
+        0.5525506138801575
+       ],
+       [
+        "c3678",
+        "suppliers trips holidays budgets holidays bonuss 3678",
+        0.5410031080245972
+       ],
+       [
+        "c75",
+        "leaves trips reviews contracts suppliers leaves 75",
+        0.5319391489028931
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c3730",
+        "suppliers trips laptops trips contracts suppliers 3730",
+        0.8197363859336495
+       ],
+       [
+        "c2969",
+        "leaves trips suppliers trips suppliers budgets 2969",
+        0.8083770275115967
+       ],
+       [
+        "c617",
+        "budgets leaves trips budgets trips trips 617",
+        0.7929108738899231
+       ],
+       [
+        "c1084",
+        "suppliers leaves suppliers trips trips budgets 1084",
+        0.7802364826202393
+       ],
+       [
+        "c2985",
+        "suppliers trips bonuss trips trips reviews 2985",
+        0.7695478430255608
+       ],
+       [
+        "c1153",
+        "holidays suppliers trips laptops bonuss trips 1153",
+        0.7636217474937439
+       ],
+       [
+        "c2405",
+        "trips laptops trips budgets leaves suppliers 2405",
+        0.7587680816650391
+       ],
+       [
+        "c1912",
+        "laptops laptops holidays trips trips suppliers 1912",
+        0.739074170589447
+       ],
+       [
+        "c977",
+        "laptops bonuss trips holidays suppliers trips 977",
+        0.7379909753799438
+       ],
+       [
+        "c1551",
+        "trips trips suppliers contracts suppliers budgets 1551",
+        0.7316519021987915
+       ]
+      ],
+      true
+     ]
+    },
+    {
+     "question": "qmark reviews suppliers leaves",
+     "command": [
+      [
+       [
+        "c2320",
+        "reviews budgets trips suppliers reviews leaves 2320",
+        0.8415858745574951
+       ],
+       [
+        "c1714",
+        "suppliers suppliers suppliers suppliers holidays leaves 1714",
+        0.8300554752349854
+       ],
+       [
+        "c1903",
+        "leaves holidays reviews reviews laptops suppliers 1903",
+        0.8190478682518005
+       ],
+       [
+        "c3593",
+        "laptops leaves suppliers suppliers trips reviews 3593",
+        0.8159118294715881
+       ],
+       [
+        "c3537",
+        "suppliers leaves bonuss reviews holidays reviews 3537",
+        0.8067947030067444
+       ],
+       [
+        "c3868",
+        "suppliers holidays trips budgets leaves reviews 3868",
+        0.8038600087165833
+       ],
+       [
+        "c3425",
+        "trips holidays suppliers laptops reviews holidays 3425",
+        0.7991646528244019
+       ],
+       [
+        "c774",
+        "bonuss suppliers holidays leaves leaves reviews 774",
+        0.7920546531677246
+       ],
+       [
+        "c1545",
+        "laptops budgets suppliers leaves suppliers reviews 1545",
+        0.7847921252250671
+       ],
+       [
+        "c3978",
+        "suppliers leaves suppliers laptops leaves leaves 3978",
+        0.7629818916320801
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c533",
+        "reviews suppliers laptops suppliers reviews leaves 533",
+        0.9227072596549988
+       ],
+       [
+        "c2359",
+        "holidays reviews leaves laptops suppliers trips 2359",
+        0.8785794973373413
+       ],
+       [
+        "c2320",
+        "reviews budgets trips suppliers reviews leaves 2320",
+        0.8415858745574951
+       ],
+       [
+        "c3757",
+        "suppliers suppliers leaves budgets reviews trips 3757",
+        0.8376330137252808
+       ],
+       [
+        "c3453",
+        "suppliers trips reviews laptops contracts leaves 3453",
+        0.8334622383117676
+       ],
+       [
+        "c1714",
+        "suppliers suppliers suppliers suppliers holidays leaves 1714",
+        0.8300554752349854
+       ],
+       [
+        "c1903",
+        "leaves holidays reviews reviews laptops suppliers 1903",
+        0.8190478682518005
+       ],
+       [
+        "c3593",
+        "laptops leaves suppliers suppliers trips reviews 3593",
+        0.8159118294715881
+       ],
+       [
+        "c2243",
+        "suppliers leaves contracts suppliers reviews reviews 2243",
+        0.8139365911483765
+       ],
+       [
+        "c3537",
+        "suppliers leaves bonuss reviews holidays reviews 3537",
+        0.8067947030067444
+       ]
+      ],
+      true
+     ]
+    }
+   ]
+  },
+  "the tenant is not applied": {
+   "cases": 100,
+   "hits": 1000,
+   "differences": 100,
+   "scores_apart": 0.0,
+   "leaks": 661,
+   "failed": 0,
+   "forbidden_nearer": 100,
+   "examples": [
+    {
+     "question": "qmark reviews reviews suppliers",
+     "command": [
+      [
+       [
+        "c3182",
+        "reviews suppliers reviews reviews laptops reviews 3182",
+        0.8899849918480219
+       ],
+       [
+        "c845",
+        "reviews suppliers bonuss reviews trips reviews 845",
+        0.8663203974461677
+       ],
+       [
+        "c1161",
+        "reviews suppliers reviews leaves budgets reviews 1161",
+        0.8402810943210455
+       ],
+       [
+        "c591",
+        "reviews suppliers laptops holidays reviews contracts 591",
+        0.8296392211210499
+       ],
+       [
+        "c1903",
+        "leaves holidays reviews reviews laptops suppliers 1903",
+        0.8152094130280443
+       ],
+       [
+        "c1215",
+        "laptops reviews reviews reviews holidays contracts 1215",
+        0.8135075811596988
+       ],
+       [
+        "c3759",
+        "budgets suppliers reviews suppliers reviews leaves 3759",
+        0.8124184850579053
+       ],
+       [
+        "c2905",
+        "suppliers bonuss reviews reviews suppliers holidays 2905",
+        0.8102289679714734
+       ],
+       [
+        "c1304",
+        "reviews holidays trips suppliers reviews bonuss 1304",
+        0.8095929863927662
+       ],
+       [
+        "c263",
+        "laptops reviews reviews holidays trips budgets 263",
+        0.7941608069586998
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c3759",
+        "budgets suppliers reviews suppliers reviews leaves 3759",
+        0.8124184850579053
+       ],
+       [
+        "c2905",
+        "suppliers bonuss reviews reviews suppliers holidays 2905",
+        0.8102289679714734
+       ],
+       [
+        "c1378",
+        "laptops suppliers reviews budgets holidays trips 1378",
+        0.7231967664717668
+       ],
+       [
+        "c3295",
+        "reviews laptops holidays reviews budgets budgets 3295",
+        0.7119153950189175
+       ],
+       [
+        "c3922",
+        "reviews budgets suppliers reviews contracts budgets 3922",
+        0.6847424711210275
+       ],
+       [
+        "c1372",
+        "budgets suppliers bonuss reviews holidays suppliers 1372",
+        0.6634941298810881
+       ],
+       [
+        "c3885",
+        "budgets budgets reviews holidays reviews contracts 3885",
+        0.6519777373068854
+       ],
+       [
+        "c434",
+        "trips contracts bonuss suppliers holidays reviews 434",
+        0.6497503712698931
+       ],
+       [
+        "c2928",
+        "trips trips reviews holidays holidays suppliers 2928",
+        0.6424023104429937
+       ],
+       [
+        "c3878",
+        "bonuss contracts laptops suppliers holidays reviews 3878",
+        0.6330741832576452
+       ]
+      ],
+      true
+     ]
+    },
+    {
+     "question": "qmark contracts reviews suppliers",
+     "command": [
+      [
+       [
+        "c3291",
+        "holidays reviews budgets contracts reviews suppliers 3291",
+        0.8545764088630676
+       ],
+       [
+        "c876",
+        "reviews contracts suppliers laptops contracts holidays 876",
+        0.8300817608833313
+       ],
+       [
+        "c591",
+        "reviews suppliers laptops holidays reviews contracts 591",
+        0.8077310919761658
+       ],
+       [
+        "c1335",
+        "contracts reviews suppliers budgets laptops reviews 1335",
+        0.7903487086296082
+       ],
+       [
+        "c3270",
+        "reviews laptops suppliers budgets holidays trips 3270",
+        0.7818796038627625
+       ],
+       [
+        "c1378",
+        "laptops suppliers reviews budgets holidays trips 1378",
+        0.7814198732376099
+       ],
+       [
+        "c3759",
+        "budgets suppliers reviews suppliers reviews leaves 3759",
+        0.7799007296562195
+       ],
+       [
+        "c434",
+        "trips contracts bonuss suppliers holidays reviews 434",
+        0.7789897322654724
+       ],
+       [
+        "c2086",
+        "suppliers laptops reviews budgets trips holidays 2086",
+        0.7784146070480347
+       ],
+       [
+        "c3425",
+        "trips holidays suppliers laptops reviews holidays 3425",
+        0.77587890625
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c876",
+        "reviews contracts suppliers laptops contracts holidays 876",
+        0.8300817608833313
+       ],
+       [
+        "c1378",
+        "laptops suppliers reviews budgets holidays trips 1378",
+        0.7814198732376099
+       ],
+       [
+        "c3759",
+        "budgets suppliers reviews suppliers reviews leaves 3759",
+        0.7799007296562195
+       ],
+       [
+        "c434",
+        "trips contracts bonuss suppliers holidays reviews 434",
+        0.7789897322654724
+       ],
+       [
+        "c3922",
+        "reviews budgets suppliers reviews contracts budgets 3922",
+        0.7573375701904297
+       ],
+       [
+        "c2905",
+        "suppliers bonuss reviews reviews suppliers holidays 2905",
+        0.7421125173568726
+       ],
+       [
+        "c2928",
+        "trips trips reviews holidays holidays suppliers 2928",
+        0.726670503616333
+       ],
+       [
+        "c1103",
+        "leaves budgets suppliers suppliers reviews laptops 1103",
+        0.7251412868499756
+       ],
+       [
+        "c1624",
+        "reviews bonuss contracts reviews suppliers trips 1624",
+        0.7116771936416626
+       ],
+       [
+        "c3878",
+        "bonuss contracts laptops suppliers holidays reviews 3878",
+        0.7088315486907959
+       ]
+      ],
+      true
+     ]
+    },
+    {
+     "question": "qmark trips reviews budgets",
+     "command": [
+      [
+       [
+        "c2558",
+        "reviews trips holidays suppliers budgets budgets 2558",
+        0.7099796533584595
+       ],
+       [
+        "c1141",
+        "trips reviews reviews budgets suppliers trips 1141",
+        0.7022777199745178
+       ],
+       [
+        "c2664",
+        "trips contracts reviews suppliers reviews budgets 2664",
+        0.6895638108253479
+       ],
+       [
+        "c2364",
+        "trips bonuss budgets reviews suppliers reviews 2364",
+        0.6814296245574951
+       ],
+       [
+        "c1745",
+        "reviews budgets trips budgets budgets reviews 1745",
+        0.6774047613143921
+       ],
+       [
+        "c3629",
+        "budgets reviews trips suppliers laptops budgets 3629",
+        0.6703476309776306
+       ],
+       [
+        "c2012",
+        "trips reviews trips budgets laptops holidays 2012",
+        0.6572051644325256
+       ],
+       [
+        "c2358",
+        "trips laptops reviews budgets holidays suppliers 2358",
+        0.6437556147575378
+       ],
+       [
+        "c263",
+        "laptops reviews reviews holidays trips budgets 263",
+        0.6416847109794617
+       ],
+       [
+        "c1566",
+        "reviews suppliers trips trips holidays budgets 1566",
+        0.6348524689674377
+       ]
+      ],
+      true
+     ],
+     "library": [
+      [
+       [
+        "c1141",
+        "trips reviews reviews budgets suppliers trips 1141",
+        0.7022777199745178
+       ],
+       [
+        "c2664",
+        "trips contracts reviews suppliers reviews budgets 2664",
+        0.6895638108253479
+       ],
+       [
+        "c1745",
+        "reviews budgets trips budgets budgets reviews 1745",
+        0.6774047613143921
+       ],
+       [
+        "c3629",
+        "budgets reviews trips suppliers laptops budgets 3629",
+        0.6703476309776306
+       ],
+       [
+        "c2358",
+        "trips laptops reviews budgets holidays suppliers 2358",
+        0.6437556147575378
+       ],
+       [
+        "c1566",
+        "reviews suppliers trips trips holidays budgets 1566",
+        0.6348524689674377
+       ],
+       [
+        "c878",
+        "reviews trips reviews bonuss budgets trips 878",
+        0.6061376513879794
+       ],
+       [
+        "c1810",
+        "laptops reviews trips reviews budgets holidays 1810",
+        0.5963258147239685
+       ],
+       [
+        "c3361",
+        "trips bonuss trips suppliers reviews budgets 3361",
+        0.5716903805732727
+       ],
+       [
+        "c1654",
+        "trips budgets holidays holidays budgets trips 1654",
+        0.5648829340934753
+       ]
+      ],
+      true
+     ]
+    }
+   ]
+  }
+ },
+ "openfga": {
+  "cases": 200,
+  "hits": 1950,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 200
+ },
+ "expiry": {
+  "answered_before": true,
+  "answered_after": 0,
+  "questions_embedded_after": 0
+ },
+ "said": [],
+ "seed": 1,
+ "seconds": 134,
+ "passed": true
+}

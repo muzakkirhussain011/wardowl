@@ -1,0 +1,87 @@
+{
+ "store": "chroma",
+ "http": {
+  "cases": 300,
+  "hits": 3000,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 300
+ },
+ "stdio, token": {
+  "cases": 120,
+  "hits": 1200,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 120
+ },
+ "stdio, fixed": {
+  "cases": 120,
+  "hits": 1200,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 120
+ },
+ "refusals": {
+  "good": 200,
+  "codes": {
+   "no token": 401,
+   "not a token": 401,
+   "expired": 401,
+   "another issuer": 401,
+   "another audience": 401,
+   "another key": 401,
+   "no person": 401,
+   "no tenant": 401,
+   "another host": 421
+  },
+  "exits": {
+   "permissions left out": [
+    2,
+    "wardowl: [permissions] is missing"
+   ],
+   "permissions off": [
+    2,
+    "wardowl: [permissions] kind: is not one of chunks, openfga. Known here: chunks, openfga."
+   ],
+   "a misspelt setting": [
+    2,
+    "wardowl: [permissions] tennant: is not a setting here. Did you mean tenant?"
+   ],
+   "no identity": [
+    2,
+    "wardowl: [identity] is missing"
+   ],
+   "fixed over http": [
+    2,
+    "wardowl: [identity] kind: fixed gives everyone who connects one person's access; over http use oidc"
+   ],
+   "a token where http has none": [
+    2,
+    "wardowl: [identity] token: is not a setting here. Known here: audience, groups_claim, issuer, jwks_url, kind, leeway, require_groups, tenant_claim."
+   ],
+   "a secret in the file": [
+    2,
+    "wardowl: [identity] token: holds a secret; take it from the environment with { env = \"NAME\" }"
+   ],
+   "a variable that is not set": [
+    2,
+    "wardowl: [identity] token: the environment variable ABSENT is not set, or is empty"
+   ],
+   "a token that is refused": [
+    2,
+    "wardowl: [identity] token: was refused (InvalidSignatureError)"
+   ]
+  },
+  "questions_embedded": 0
+ },
+ "said": [],
+ "seed": 1,
+ "seconds": 95,
+ "passed": true
+}
