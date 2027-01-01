@@ -375,7 +375,8 @@ group in two fields and in one, so 60 cases for each row.
 | | LanceDB's defaults, used up to 3.4 | 0.425 | 60 | 6.2 ms |
 
 - **No search returned a chunk its user may not read**, on any store and with any setting.
-- **Low recall is silent.** The user gets ten permitted chunks, but not the best ten. Measure it on your own
+- **Low recall is silent.** The user gets ten permitted chunks, but not the best ten
+  ([why, and each store's own setting for it](filtered-recall.md)). Measure it on your own
   data, or let wardowl [sample it in production](operations.md).
 - **Naming tenant and group in two fields costs recall on no store but Qdrant**, where
   [the filter decides how the index is searched](integrations/qdrant.md#permission-filters-and-recall).
