@@ -564,6 +564,9 @@ add_search_tool(server, PermissionedRetriever(backend, authorizer), subject_for)
 server.run(transport="streamable-http")
 ```
 
+Or write no code: `wardowl mcp --config wardowl.toml` serves the same tool from a
+[configuration file](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html).
+
 </details>
 
 Filter values are strings or integers, the types permission identifiers use. That keeps every

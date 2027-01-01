@@ -344,6 +344,7 @@ integrations/langchain
 integrations/llamaindex
 integrations/haystack
 integrations/mcp
+integrations/mcp-server
 integrations/agents
 integrations/http
 integrations/fastapi

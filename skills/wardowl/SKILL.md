@@ -14,6 +14,9 @@ every hit again, and raises an error, never unfiltered results, when a check fai
 ## When to use something else
 
 - Every user may read every document: no permission layer is needed.
+- An AI assistant only needs to search documents that are already indexed with their permissions: the
+  command `wardowl mcp --config wardowl.toml` serves that without code. See
+  [its guide](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html).
 - The application is not in Python: run wardowl's
   [HTTP service](https://muzakkirhussain011.github.io/wardowl/integrations/http.html).
 - The project already enforces document permissions inside its search and tests them: keep that, and

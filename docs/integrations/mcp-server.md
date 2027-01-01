@@ -1,0 +1,241 @@
+# Ready-to-run MCP server
+
+`wardowl mcp` serves a search tool to AI assistants from a configuration file, without any Python to
+write. It returns only what the person asking may read. It needs wardowl 3.8.0 or later.
+
+Use it when your documents are in Qdrant, PostgreSQL with pgvector, Elasticsearch, OpenSearch or
+Chroma, and who may read them is stored with them or kept in OpenFGA. For anything else, build the
+same server in a few lines with [`add_search_tool`](mcp.md).
+
+## Try it on your own machine
+
+This example uses Qdrant and a local [Ollama](https://ollama.com) with the model `nomic-embed-text`, so
+nothing leaves your machine. Put two documents in Qdrant, one of them for the group `hr` only:
+
+```python
+import httpx
+from qdrant_client import QdrantClient
+
+from wardowl import Document
+from wardowl.backends.qdrant import QdrantBackend, create_collection
+
+
+def embed(text):
+    body = {"model": "nomic-embed-text", "input": text}
+    answer = httpx.post("http://localhost:11434/v1/embeddings", json=body, timeout=60)
+    return answer.raise_for_status().json()["data"][0]["embedding"]
+
+
+client = QdrantClient(url="http://localhost:6333")
+create_collection(client, "docs", dim=768)
+QdrantBackend(client, "docs", embed).add(
+    [
+        Document("handbook", "Annual leave is 25 days.", {"allowed_groups": ["*"]}),
+        Document("bands", "Salary bands for 2027.", {"allowed_groups": ["hr"]}),
+    ]
+)
+```
+
+Save this as `wardowl.toml`:
+
+```toml
+[store]
+kind = "qdrant"
+url = "http://localhost:6333"
+collection = "docs"
+
+[embedding]
+url = "http://localhost:11434/v1/embeddings"
+model = "nomic-embed-text"
+
+[permissions]
+kind = "chunks"
+
+[identity]
+kind = "fixed"
+user = "ann"
+groups = ["engineering"]
+```
+
+Then check it. `--check` reads the file, searches once as a user nobody has given anything, says what
+would be served, and stops:
+
+```bash
+pip install "wardowl[mcp,qdrant]"
+wardowl mcp --config wardowl.toml --check
+```
+
+Most assistants start such a server from a JSON file of their own. With
+[uv](https://docs.astral.sh/uv/) installed, this is all it needs:
+
+```json
+{
+  "mcpServers": {
+    "knowledge": {
+      "command": "uvx",
+      "args": ["--from", "wardowl[mcp,qdrant]", "wardowl", "mcp", "--config", "/home/ann/wardowl.toml"]
+    }
+  }
+}
+```
+
+Asked about salaries, the assistant gets the handbook and not the salary bands. Add `"hr"` to the
+groups, restart it, and it gets both.
+
+`fixed` gives one named person's access to whoever can start the program or edit its file. It suits
+your own machine and documents you may read anyway. For anybody else, use a token, as below.
+
+## For a company, over HTTP
+
+One server answers everybody. Each request carries the user's own access token from your identity
+provider, and the search runs with that person's permissions:
+
+```toml
+[store]
+kind = "pgvector"
+dsn = { env = "DATABASE_URL" }
+table = "wardowl_chunks"
+
+[embedding]
+url = "https://api.openai.com/v1/embeddings"
+model = "text-embedding-3-small"
+api_key = { env = "OPENAI_API_KEY" }
+
+[permissions]
+kind = "chunks"
+
+[identity]
+kind = "oidc"
+issuer = "https://login.example.com/realms/acme"
+audience = "knowledge"
+jwks_url = "https://login.example.com/realms/acme/protocol/openid-connect/certs"
+
+[server]
+transport = "http"
+public_url = "https://knowledge.example.com/mcp"
+```
+
+```bash
+pip install "wardowl[mcp,server,pgvector]" "psycopg[binary]"
+wardowl mcp --config wardowl.toml
+```
+
+- **TLS.** The command serves plain HTTP on `127.0.0.1:8000`. Put it behind a proxy that holds the
+  certificate for `public_url`. In a container, set `host = "0.0.0.0"`.
+- **Host names.** A request is answered only if its `Host` header names `public_url`'s host, or `host`
+  and `port`. Let the proxy pass the header on. Requests from a web page (with an `Origin` header)
+  are refused.
+- **Tokens.** Signature, issuer, audience and times are checked on every request, as in the
+  [HTTP service](http.md#mapping-a-real-providers-tokens). Without a good token the answer is 401, and
+  nothing is searched. A group change applies with the next token the provider issues.
+- **Several servers** behind one address work without sticky sessions: no state is kept between
+  requests.
+
+## For one signed-in person, over stdio
+
+When a desktop program starts the server for a signed-in user, it can pass the user's token in an
+environment variable:
+
+```toml
+[identity]
+kind = "oidc"
+issuer = "https://login.example.com/realms/acme"
+audience = "knowledge"
+jwks_url = "https://login.example.com/realms/acme/protocol/openid-connect/certs"
+token = { env = "KNOWLEDGE_TOKEN" }
+```
+
+The token is checked at the start, and again for every search. Once it has expired, every search fails
+and returns nothing, until the program is started with a new one. MCP clients pass on only the
+environment variables that their own configuration names.
+
+## Settings
+
+A value may be written in the file, or taken from the environment with `{ env = "NAME" }`. A secret
+(marked below) is accepted only from the environment. Addresses must use https, except for this
+machine. `allow_insecure = true` accepts http to another machine, where the table below has it: set it
+only if you trust the network in between.
+
+`[store]`, where `kind` is one of:
+
+| `kind` | Settings | Extra |
+|---|---|---|
+| `qdrant` | `url`, `collection`, `api_key` (secret), `content_key`, `metadata_key`, `vector_name`, `allow_insecure` | `qdrant` |
+| `pgvector` | `dsn` (secret), `table` (`wardowl_chunks`), `connections` (4) | `pgvector` |
+| `elasticsearch` | `url`, `index`, `api_key` (secret), `allow_insecure` | `elasticsearch` |
+| `opensearch` | `url`, `index`, `user`, `password` (secret), `allow_insecure` | `opensearch` |
+| `chroma` | `path` (a folder that exists), `collection` | `chroma` |
+
+Each store must already hold your chunks, written as its own page says ([Qdrant](qdrant.md),
+[pgvector](pgvector.md), [Elasticsearch and OpenSearch](elasticsearch.md), [Chroma](chroma.md)).
+
+`[embedding]` is an endpoint that answers like OpenAI's `/v1/embeddings`, with the model your chunks were
+embedded with. The text of every question goes there, so there is no default.
+
+| Setting | Meaning |
+|---|---|
+| `url` | The full address, `/v1/embeddings` included |
+| `model` | The model's name |
+| `api_key` (secret) | Sent as a bearer token |
+| `dimensions` | Asked for, if the model offers several |
+| `allow_insecure` | See above |
+
+`[permissions]`:
+
+| Setting | Meaning |
+|---|---|
+| `kind` | `chunks`: who may read a chunk is in its metadata ([access lists](../concepts.md)). `openfga`: [OpenFGA](openfga.md) decides |
+| `tenant` | `true` also keeps customers apart: a chunk's `tenant` must be the reader's |
+| `users_field`, `groups_field` | For `chunks`: the metadata fields, `allowed_users` and `allowed_groups` |
+| `url`, `store_id`, `model_id`, `token` (secret), `allow_insecure` | For `openfga`: the server, its store and, recommended, the model's id |
+| `object_type`, `user_type`, `relation`, `resource_field` | For `openfga`: the model's names (`document`, `user`, `viewer`), and the metadata field that holds the document's id (`doc_id`) |
+| `contextual_groups`, `consistency` | For `openfga`: whether the token's groups are sent along (`true`), and `HIGHER_CONSISTENCY` for answers that never come from OpenFGA's cache |
+
+`[identity]`:
+
+| Setting | Meaning |
+|---|---|
+| `kind` | `oidc`: the person a token names. `fixed`: one person, over stdio only |
+| `issuer`, `audience`, `jwks_url` | For `oidc`: what the token must say, and where the provider publishes its keys (https only) |
+| `token` (secret) | For `oidc` over stdio: the one token |
+| `groups_claim`, `require_groups` | The claim with the groups (`groups`), and whether a token without it is refused (`false`) |
+| `tenant_claim` | With `tenant = true`: the claim that names the customer |
+| `leeway` | Seconds a token's times may be off, for a clock that is a little behind (0) |
+| `user`, `groups`, `tenant` | For `fixed`: the person |
+
+`[server]` may be left out:
+
+| Setting | Meaning |
+|---|---|
+| `transport` | `stdio` (the default) or `http` |
+| `public_url`, `host`, `port` | For `http`: the address clients use, and where to listen (`127.0.0.1`, 8000) |
+| `name`, `description` | What the client and the model see |
+| `limit`, `max_limit` | Passages returned when the model names no number (5), and the most it may ask for (20) |
+| `metadata` | Metadata fields shown with each passage. None by default: permission fields say who may read what |
+| `timeout` | Seconds a search, and each request it makes, may take (10) |
+
+## What it refuses
+
+The command stops with exit code 2, before it opens the store, when something about permissions or
+identity is not certain:
+
+- There is no setting that searches without permissions. A missing `[permissions]` or `[identity]` is
+  an error.
+- A misspelt or unknown setting is an error that names it. It is never skipped.
+- `fixed` over HTTP is refused, because it would give everybody one person's access.
+- A secret written into the file is refused, and no message repeats it.
+- If the identity provider gives no keys at the start, the command does not start.
+
+The model can choose the question and how many passages it wants, never whose permissions apply. A failure
+ends the search with an error and no passages ([failures](mcp.md#failures)). The log, on standard error,
+says which check a refused token failed, and holds no questions, tokens or groups.
+
+## What it does not do
+
+- It does not load documents. Your indexing does that, and the
+  [Google Drive](google-drive.md), [Confluence](confluence.md) and [Jira](jira.md) pages show how to copy
+  their permissions.
+- It does not read the permission levels that the Confluence and Jira syncs write. Those name people by
+  their Atlassian account, which a sign-in token normally does not contain. Use
+  [`add_search_tool`](mcp.md) with a function that looks the account up.
+- It searches by vector only. For [hybrid search](../hybrid.md), use `add_search_tool` too.
