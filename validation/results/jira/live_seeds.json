@@ -1,0 +1,207 @@
+[
+ {
+  "seed": 1,
+  "rounds": 10,
+  "issues": 40,
+  "compared": {
+   "administrator reads": 400,
+   "other does not read": 175,
+   "other reads": 225
+  },
+  "comments compared": 120,
+  "rules": {
+   "level applicationRole": 6,
+   "level assignee": 3,
+   "level group": 12,
+   "level groupCustomField": 3,
+   "level projectLead": 3,
+   "level projectRole": 11,
+   "level reporter": 4,
+   "level user": 78,
+   "level userCustomField": 4,
+   "project anyone": 1,
+   "project applicationRole": 12,
+   "project assignee": 2,
+   "project group": 3,
+   "project groupCustomField": 2,
+   "project projectLead": 1,
+   "project projectRole": 8,
+   "project reporter": 1,
+   "project user": 31,
+   "project userCustomField": 1
+  },
+  "answers wrong if security levels were ignored": 74,
+  "seconds until Jira's answers were steady": [
+   425,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "changes Jira refused": {
+   "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+   "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 60,
+   "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 3,
+   "level member group: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type group already exists.\"],\"errors\":{}}": 1,
+   "level member projectRole: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type projectrole already exists.\"],\"errors\":{}}": 1
+  },
+  "differences": []
+ },
+ {
+  "seed": 2,
+  "rounds": 10,
+  "issues": 40,
+  "compared": {
+   "administrator reads": 400,
+   "other does not read": 167,
+   "other reads": 233
+  },
+  "comments compared": 120,
+  "rules": {
+   "level applicationRole": 7,
+   "level assignee": 5,
+   "level group": 15,
+   "level groupCustomField": 4,
+   "level projectLead": 4,
+   "level projectRole": 15,
+   "level reporter": 3,
+   "level user": 74,
+   "level userCustomField": 5,
+   "project anyone": 3,
+   "project applicationRole": 17,
+   "project groupCustomField": 1,
+   "project projectLead": 1,
+   "project projectRole": 4,
+   "project reporter": 2,
+   "project user": 32,
+   "project userCustomField": 1
+  },
+  "answers wrong if security levels were ignored": 76,
+  "seconds until Jira's answers were steady": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "changes Jira refused": {
+   "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+   "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 61,
+   "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 2,
+   "level member projectRole: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type projectrole already exists.\"],\"errors\":{}}": 1,
+   "level member group: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type group already exists.\"],\"errors\":{}}": 1
+  },
+  "differences": []
+ },
+ {
+  "seed": 3,
+  "rounds": 10,
+  "issues": 40,
+  "compared": {
+   "administrator reads": 400,
+   "other reads": 228,
+   "other does not read": 172
+  },
+  "comments compared": 120,
+  "rules": {
+   "level applicationRole": 10,
+   "level assignee": 5,
+   "level group": 14,
+   "level groupCustomField": 4,
+   "level projectLead": 3,
+   "level projectRole": 14,
+   "level reporter": 3,
+   "level user": 77,
+   "level userCustomField": 4,
+   "project applicationRole": 17,
+   "project group": 3,
+   "project groupCustomField": 1,
+   "project projectLead": 2,
+   "project projectRole": 5,
+   "project reporter": 2,
+   "project user": 31,
+   "project userCustomField": 1
+  },
+  "answers wrong if security levels were ignored": 78,
+  "seconds until Jira's answers were steady": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "changes Jira refused": {
+   "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+   "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 62,
+   "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 5,
+   "level member projectRole: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type projectrole already exists.\"],\"errors\":{}}": 3,
+   "level member group: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type group already exists.\"],\"errors\":{}}": 1
+  },
+  "differences": []
+ },
+ {
+  "seed": 4,
+  "rounds": 10,
+  "issues": 40,
+  "compared": {
+   "administrator reads": 400,
+   "other reads": 239,
+   "other does not read": 161
+  },
+  "comments compared": 120,
+  "rules": {
+   "level applicationRole": 8,
+   "level assignee": 3,
+   "level group": 11,
+   "level groupCustomField": 3,
+   "level projectLead": 5,
+   "level projectRole": 19,
+   "level reporter": 6,
+   "level user": 74,
+   "level userCustomField": 4,
+   "project anyone": 1,
+   "project applicationRole": 17,
+   "project assignee": 2,
+   "project group": 4,
+   "project groupCustomField": 1,
+   "project projectRole": 2,
+   "project user": 32
+  },
+  "answers wrong if security levels were ignored": 97,
+  "seconds until Jira's answers were steady": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "changes Jira refused": {
+   "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+   "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 60,
+   "level member projectRole: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type projectrole already exists.\"],\"errors\":{}}": 1,
+   "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 4,
+   "level member groupCustomField: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type groupCF already exists.\"],\"errors\":{}}": 1
+  },
+  "differences": []
+ }
+]

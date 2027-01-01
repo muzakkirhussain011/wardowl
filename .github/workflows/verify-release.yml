@@ -141,7 +141,7 @@ jobs:
           cd "$RUNNER_TEMP"
           python -c "import wardowl; assert 'site-packages' in wardowl.__file__, wardowl.__file__"
           suites=""
-          for name in test_properties test_invariants test_core test_composition test_caching_events test_shared_cache test_revocation test_sync test_sync_confluence; do
+          for name in test_properties test_invariants test_core test_composition test_caching_events test_shared_cache test_revocation test_sync test_sync_confluence test_sync_jira; do
             if [ -f "release-tests/$name.py" ]; then suites="$suites release-tests/$name.py"; fi
           done
           python -m pytest -q -p no:cacheprovider $suites

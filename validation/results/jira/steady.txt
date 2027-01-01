@@ -1,0 +1,41 @@
+What Jira's permissions/check let one user browse, about 13 answers a minute, after the user had joined a group
+and been given access to Jira at minute 0. Nothing else changed. Each project is open to one holder.
+minute 0: {'anyone, jira-software, logged in, user': 10, 'anyone, group, jira-software, logged in, role(group), user': 5}
+minute 1.0: {'anyone, jira-software, logged in, user': 9, 'anyone, group, jira-software, logged in, role(group), user': 4}
+minute 2.0: {'anyone, jira-software, logged in, user': 6, 'anyone, group, jira-software, logged in, role(group), user': 7}
+minute 3.0: {'anyone, group, jira-software, logged in, role(group), user': 9, 'anyone, jira-software, logged in, user': 4}
+minute 4.0: {'anyone, jira-software, logged in, user': 5, 'anyone, group, jira-software, logged in, role(group), user': 9}
+minute 5.0: {'anyone, jira-software, logged in, user': 5, 'anyone, group, jira-software, logged in, role(group), user': 8}
+minute 6.0: {'anyone, jira-software, logged in, user': 4, 'anyone, group, jira-software, logged in, role(group), user': 8}
+minute 7.0: {'anyone, group, jira-software, logged in, role(group), user': 12, 'anyone, jira-software, logged in, user': 1}
+minute 8.0: {'anyone, group, jira-software, logged in, role(group), user': 14}
+minute 9.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 10.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 11.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 12.0: {'anyone, group, jira-software, logged in, role(group), user': 14}
+minute 13.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 14.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 15.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 16.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 17.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 18.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 19.0: {'anyone, group, jira-software, logged in, role(group), user': 14}
+minute 20.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 21.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 22.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 23.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 24.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 25.0: {'anyone, group, jira-software, logged in, role(group), user': 14}
+minute 26.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 27.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 28.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 29.0: {'anyone, group, jira-software, logged in, role(group), user': 14}
+minute 30.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 31.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 32.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 33.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 34.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 35.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 36.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 37.0: {'anyone, group, jira-software, logged in, role(group), user': 13}
+minute 38.0: {'anyone, group, jira-software, logged in, role(group), user': 14}

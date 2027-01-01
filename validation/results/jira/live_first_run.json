@@ -1,0 +1,55 @@
+{
+ "seed": 1,
+ "rounds": 3,
+ "issues": 40,
+ "compared": {
+  "administrator reads": 120,
+  "other does not read": 107,
+  "other reads": 13
+ },
+ "comments compared": 36,
+ "rules": {
+  "level applicationRole": 1,
+  "level assignee": 1,
+  "level projectLead": 2,
+  "level projectRole": 3,
+  "level reporter": 1,
+  "level user": 20,
+  "level userCustomField": 2,
+  "project applicationRole": 4,
+  "project assignee": 1,
+  "project projectRole": 4,
+  "project user": 10
+ },
+ "answers wrong if security levels were ignored": 94,
+ "changes Jira refused": {
+  "issue field customfield_10050: Field 'customfield_10050' cannot be set. It is not on the appropriate screen, or unknown.": 60,
+  "issue field customfield_10051: Field 'customfield_10051' cannot be set. It is not on the appropriate screen, or unknown.": 60,
+  "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+  "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 18,
+  "level member group: HTTP 400: {\"errorMessages\":[\"The group <id> isn't a valid parameter.\"],\"errors\":{}}": 5,
+  "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 2,
+  "permission scheme: HTTP 400: {\"errorMessages\":[\"Custom field 'wardowl test groups' is not indexed for searching - please add a Search Template to this Custom Field.\"],\"errors\":{}": 1
+ },
+ "differences": [
+  {
+   "round": 0,
+   "user": "other",
+   "what": "OVER-GRANT",
+   "answers": 7
+  },
+  {
+   "round": 1,
+   "user": "other",
+   "what": "OVER-GRANT",
+   "answers": 19
+  },
+  {
+   "round": 2,
+   "user": "other",
+   "what": "OVER-GRANT",
+   "answers": 9
+  }
+ ],
+ "note": "Compared while Jira's own answers were still changing; see steady.txt. The ids are left out."
+}

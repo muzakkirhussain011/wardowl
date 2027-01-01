@@ -2,7 +2,7 @@
 
 What wardowl is tested with, in CI, on every change. This is library compatibility: it says the
 code passes its tests against these versions, not that a deployment of yours has been verified.
-Versions are as of January 2027 (3.6.0). The [CI workflow](https://github.com/muzakkirhussain011/wardowl/blob/main/.github/workflows/ci.yml)
+Versions are as of January 2027 (3.7.0). The [CI workflow](https://github.com/muzakkirhussain011/wardowl/blob/main/.github/workflows/ci.yml)
 and [`uv.lock`](https://github.com/muzakkirhussain011/wardowl/blob/main/uv.lock) are the current
 record.
 
@@ -119,7 +119,7 @@ wardowl follows [semantic versioning](https://semver.org). The public API is wha
   2.0.x keeps getting security fixes until 2027-04-24, the date published when 2.1.0 came out, and
   2.1.x until 2027-05-14, the date published when 3.0.0 came out, and 3.0.x until 2027-05-14, the
   date published when 3.1.0 came out. The dates for 3.1.x (2027-05-21), 3.2.x (2027-06-16),
-  3.3.x (2027-06-30) and 3.4.x (2027-07-01) also stand.
+  3.3.x (2027-06-30), 3.4.x (2027-07-01) and 3.5.x (2027-07-01) also stand.
   Each advisory names the fixed version of every line that gets the fix.
 - **Python versions** are supported until their upstream end of life; the first minor release after
   that date drops them.

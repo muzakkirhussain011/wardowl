@@ -15,8 +15,9 @@ fails. Each item links to the page with the details.
   `Subject`, in `OIDCAuthenticator` or in the filters. The Google Drive connector writes addresses
   lowercased, so lowercase the id and the groups where the subject is built; an id or group that
   differs in case does not match. ([Google Drive](integrations/google-drive.md#how-drive-sharing-maps-onto-subjects))
-  The Confluence connector writes Atlassian account ids and group ids, not names.
-  ([Confluence](integrations/confluence.md#how-confluence-access-maps-onto-subjects))
+  The Confluence and Jira connectors write Atlassian account ids and group ids, not names.
+  ([Confluence](integrations/confluence.md#how-confluence-access-maps-onto-subjects),
+  [Jira](integrations/jira.md#how-jira-access-maps-onto-subjects))
 - [ ] Only groups that grant access to documents are on the subject. A subject in tens of thousands
   of groups works, but costs on every query. ([Operations](operations.md#subjects-in-very-many-groups))
   The HTTP service's `max_groups`, set above the most groups any of your users has, refuses a token

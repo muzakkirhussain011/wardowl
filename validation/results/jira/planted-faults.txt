@@ -1,0 +1,23 @@
+===== mutants
+the security level is not read                caught FAILED tests/test_sync_jira.py::test_an_issue_with_a_security_level_needs_the_project_and_the_level
+a missing level field is no level             caught FAILED tests/test_sync_jira.py::test_an_issue_that_does_not_say_whether_it_has_a_level_is_an_error
+a role's groups are left out                  caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder2-access2]
+a role's users are left out                   caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder2-access2]
+every permission counts as browsing           caught FAILED tests/test_sync_jira.py::test_an_issue_is_read_by_whoever_may_browse_its_project
+members of every level count                  caught FAILED tests/test_sync_jira.py::test_members_of_another_level_do_not_count - ...
+a named application is any logged in user     caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder4-access4]
+public means everyone                         caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder7-access7]
+public gives signed-in users nothing          caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder7-access7]
+team-managed projects are read                caught FAILED tests/test_sync_jira.py::test_projects_this_module_does_not_read_are_readable_by_nobody[facts0]
+archived projects are read                    caught FAILED tests/test_sync_jira.py::test_projects_this_module_does_not_read_are_readable_by_nobody[facts2]
+errors for single issues are ignored          caught FAILED tests/test_sync_jira.py::test_an_issue_jira_cannot_read_now_is_an_error_and_not_a_deleted_one
+administrator rights are not checked          caught FAILED tests/test_sync_jira.py::test_credentials_that_do_not_administer_jira_are_refused
+only the first page is read                   caught FAILED tests/test_sync_jira.py::test_a_comment_shown_to_a_group_or_role_is_one_level_more
+custom fields are not read                    caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder11-access11]
+a restricted comment is open                  caught FAILED tests/test_sync_jira.py::test_a_comment_shown_to_a_group_or_role_is_one_level_more
+a comment for an unknown kind is open         caught FAILED tests/test_sync_jira.py::test_a_comment_shown_to_a_group_or_role_is_one_level_more
+the assignee does not count                   caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder8-access8]
+the lead does not count                       caught FAILED tests/test_sync_jira.py::test_each_kind_of_holder_in_the_project_and_in_a_level[holder10-access10]
+roles are shared between projects             caught FAILED tests/test_sync_jira.py::test_searches_return_what_jira_lets_each_user_read
+a hidden issue keeps its project's readers    caught FAILED tests/test_sync_jira.py::test_an_issue_that_is_gone_or_hidden_is_readable_by_nobody
+exit 0

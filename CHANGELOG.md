@@ -6,6 +6,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.7.0] - 2027-01-01
+
+### Added
+
+- `wardowl.sync.jira` copies who may read a Jira Cloud issue onto its chunks: the project's permission
+  to browse it, and the issue's security level. `comments` adds the group or project role a comment is
+  shown to. It uses your own `httpx.Client` or `requests.Session`.
+  [The guide](https://muzakkirhussain011.github.io/wardowl/integrations/jira.html) says how roles,
+  groups and fields map onto subjects, and what grants nothing. Compared with a
+  live Jira Cloud site, 3,200 answers were the same as Jira's own.
+
 ## [3.6.0] - 2027-01-01
 
 ### Added
@@ -2327,7 +2338,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.6.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.2...v3.4.0
