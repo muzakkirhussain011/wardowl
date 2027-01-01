@@ -221,8 +221,18 @@ use the page's version number as the revision there: it may stay the same when a
 
 ## Checking the mapping
 
-The tests run the connector against a model of a Confluence site that answers in the shapes Atlassian
-documents, not against a live site. Before relying on it, compare its answers with Confluence's own.
+The connector was compared with a live Confluence Cloud site on 2027-01-01: 1,632 answers for an
+administrator and a second user, without a difference ([results](../validation.md)). The pages, blog
+posts, folders, whiteboards and databases had random restrictions, up to five levels deep, and between
+rounds groups, restrictions, space access and places in the tree changed. Not covered there: a site that
+does not use roles for space access yet, anonymous access, guests, Smart Links, and content in the
+trash. Those rest on tests with a model of a site, which answers in the shapes Atlassian documents.
+
+[`confluence_live.py`](https://github.com/muzakkirhussain011/wardowl/blob/main/validation/confluence_live.py)
+repeats the comparison on a test site of yours. It creates spaces, groups and pages and deletes them
+again, so do not point it at a site people work on.
+
+Your own site may be set up differently, so compare a few answers there too.
 `POST /wiki/rest/api/content/{id}/permission/check` says whether a user may read a page, counting
 access to the site, to the space and every restriction. It needs a Confluence administrator:
 

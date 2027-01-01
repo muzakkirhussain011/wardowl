@@ -33,6 +33,7 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V24 | Does a better default on Elasticsearch find the right chunks? | As V22, with four settings, and today's default beside those that pass V19 | As V22. Of the settings that pass both, the one with the most searches a second becomes the default for new indexes. If none does, the one with the best lowest recall becomes it only when that is at least 0.90 and today's default is under it at every share; the guide then names the case under 0.95 |
 | V25 | Does LanceDB keep the recall when a fixed number of chunks is ranked again, whatever k is? | As V22 | `nprobes=100`, and 500 chunks ranked again. As V22, and a post-filtered search at 1% readable takes at most twice as long as before |
 | V26 | Does the code that came out of V24 do what was measured? | `tenant_recall_stores.py`, with no setting given | As V19, for an index `create_index` makes, and for one filled with Elasticsearch's own options and changed with `put_mapping` afterwards |
+| V27 | Does the Confluence connector agree with a live Confluence Cloud site? | `confluence_live.py`, with seeds 1 and 4 for pages and folders, and 2 and 3 for blog posts, whiteboards and databases too | No difference between the connector's answer and Confluence's `permission/check`, for an administrator and a second user, while access changes |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -62,7 +63,7 @@ It passed on the code of 3.4.0 (`results/newest-clients-2026-12-31.txt`).
 V16 and V17 were added on 2027-01-01, before any result of either was seen. V16 **passed on the model** (`results/confluence`): 62,387 random sites and 2.8 million decisions for
 each of 1, 2, 3 and 6 levels, and nobody was let in whom the site keeps out. With three levels, 157 of the 711,169 permitted reads were lost to merging, and `fits` named each of those pages.
 The model differs from Atlassian's API description in one thing: the description does not say that the parent of a page at the top of a space can be null. Of 44 planted
-faults 41 fail a test. Two (11 and 24) remove a guard against an endless loop, and the tests hang, which counts as noticed; one (36) changes nothing. No live site was tested.
+faults 41 fail a test. Two (11 and 24) remove a guard against an endless loop, and the tests hang, which counts as noticed; one (36) changes nothing. A live site is V27.
 V17 (`results/levels`) leaked nothing. With wardowl's defaults since 3.5 (`qdrant-scan-threshold-*`) the lowest recall@10 on Qdrant was 0.977. Levels cost more there than with
 ACORN alone (25 ms instead of 16 for three, 33 instead of 19 for five), because the exact scan checks every level of each chunk.
 
@@ -92,3 +93,9 @@ default. With that repaired it **passed** (`elasticsearch_new` 0.968, `elasticse
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.
+
+V27 was run on 2027-01-01, with its criterion in the script from the start, and **passed** (`results/confluence/live_seed*.json`): 1,632 answers compared, 470 of them refusals, in 24 rounds of changes
+with 60 pages moved, and no difference. A first attempt compared nothing: `permission/check` refuses a folder, and the script had asked about one. It now asks about an
+unrestricted page inside each folder, whiteboard and database instead. Seeds 2 and 3 were added after 1 and 4 had passed, because those had only pages and folders. Before
+each pair of runs, faults planted in a simulated site were found by at least one of its seeds. The site gives access to spaces through roles alone (`ROLES`), so the other
+two modes, anonymous access, guests, Smart Links and the trash rest on V16.
