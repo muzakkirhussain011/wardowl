@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.5.0] - 2027-01-01
+
 ### Changed
 
 - **Qdrant: searches with a permission filter find more of the right chunks, and on large collections take
@@ -2311,7 +2313,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.2...v3.4.0
 [3.3.2]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.1...v3.3.2
 [3.3.1]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.0...v3.3.1

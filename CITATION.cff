@@ -10,8 +10,8 @@ abstract: >-
 authors:
   - family-names: Hussain
     given-names: Syed Muzakkir
-version: 3.4.0
-date-released: 2026-12-31
+version: 3.5.0
+date-released: 2027-01-01
 license: MIT
 repository-code: "https://github.com/muzakkirhussain011/wardowl"
 url: "https://muzakkirhussain011.github.io/wardowl/"
