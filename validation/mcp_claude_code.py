@@ -53,7 +53,7 @@ def login(keycloak: v30.Keycloak, env: dict, work: Path) -> dict:
             asked = {name: query.get(name, [None])[0] for name in SHOWN}
             back = keycloak.browse(found[0], "ann")
             if "to" not in back:
-                return {"asked for": asked, "failed": back}
+                raise SystemExit("Keycloak sent nothing back to Claude Code")
             os.write(terminal, back["to"].encode())
             time.sleep(1)
             os.write(terminal, b"\r")
@@ -104,7 +104,8 @@ def main() -> None:
         for file in Path(home).rglob(".credentials.json"):
             for kept in json.loads(file.read_text()).get("mcpOAuth", {}).values():
                 token = v30.claims(kept["accessToken"])
-                out["token"] = {name: token.get(name) for name in ("aud", "scope", "groups")}
+                out["its token names the audience"] = "knowledge" in token["aud"]
+                out["its token names ann's groups"] = sorted(token["groups"]) == sorted(groups)
     print(json.dumps(out, indent=1, ensure_ascii=False))
     if args.out:
         args.out.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
