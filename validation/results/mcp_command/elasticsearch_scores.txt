@@ -1,0 +1,15 @@
+{"wardowl_v29_elasticsearch": {"mappings": {"dynamic": "false", "properties": {"content": {"type": "text"}, "embedding": {"type": "dense_vector", "dims": 32, "index": true, "similarity": "cosine", "index_options": {"type": "int8_hnsw", "m": 16, "ef_construction": 100}}, "metadata": {"type": "object", "enabled": false}, "wardowl_terms": {"type": "keyword"}}}}}
+     3s library0  segments 1
+    37s command0  segments 1 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+    39s library1  segments 1 | against command0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+    77s command1  segments 1 | against library1: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+    79s library2  segments 1 | against command1: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   109s command2  segments 1 | against library2: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   110s library3  segments 1 | against command2: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   136s command3  segments 1 | against library3: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   145s library4  segments 1 | against command3: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   154s library5  segments 1 | against library4: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   163s library6  segments 1 | against library5: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   172s library7  segments 1 | against library6: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   181s library8  segments 1 | against library7: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00 | against library0: other chunks or order 0, other scores 0 of 1200, at most 0.0e+00
+   190s library9  segments 1 | against library8: other chunks or order 0, other scores 287 of 1200, at most 1.0e-06 | against library0: other chunks or order 0, other scores 287 of 1200, at most 1.0e-06
