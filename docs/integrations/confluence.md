@@ -3,7 +3,8 @@
 Copies who may read each Confluence Cloud page onto the page's chunks, so that searches follow the
 space's access and every restriction on the page and above it. Call it at ingestion, and again
 whenever access changes. No extra dependency: you pass the HTTP client you already use, an
-`httpx.Client` or a `requests.Session`. Confluence Data Center has another API and is not covered.
+`httpx.Client` or a `requests.Session`. It needs wardowl 3.6 or later. Confluence Data Center has
+another API and is not covered.
 
 ```python
 import httpx

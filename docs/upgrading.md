@@ -1,5 +1,5 @@
 ---
-description: How to upgrade wardowl to 3.5 and migrate from earlier releases, including needtoknow 1.x.
+description: How to upgrade wardowl to 3.6 and migrate from earlier releases, including needtoknow 1.x.
 ---
 
 # Upgrading
@@ -7,6 +7,12 @@ description: How to upgrade wardowl to 3.5 and migrate from earlier releases, in
 A major version can change behaviour that code written for the one before relies on; a minor
 version adds features, and can refuse wrong input sooner. This page lists those changes, newest
 first, with what to change. The full list of changes is in the [changelog](changelog.md).
+
+## From 3.5 to 3.6
+
+wardowl 3.6.0 is a minor release. No code needs a change, and nothing needs indexing again. It adds
+the [Confluence sync](integrations/confluence.md) and `AccessLevels`, for sources where a reader
+must pass several rules at once.
 
 ## From 3.4 to 3.5
 
