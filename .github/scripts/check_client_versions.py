@@ -107,6 +107,9 @@ def main(which: str, chosen: list[str]) -> None:
     if untested := set(extras) - set(TESTS) - NOT_ADAPTERS:
         raise SystemExit(f"no tests are named here for the extras {sorted(untested)}")
     names = chosen or list(TESTS)
+    # uv keeps what it learns about Python in a cache. Started together on an empty one, two of the
+    # environments below have failed to write the same entry, so one call fills it first.
+    subprocess.run(("uv", "python", "find", "--quiet", "--no-config", "--system", "3.12"), check=True)  # noqa: S607
     with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
         reasons = dict(zip(names, pool.map(lambda e: check(e, extras[e], which == "oldest"), names), strict=True))
     failed = {name: reason for name, reason in reasons.items() if reason}
