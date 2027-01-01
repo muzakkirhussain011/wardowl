@@ -26,15 +26,37 @@ Each chunk is a row with the columns `id`, `wardowl_key` (the id, hex-encoded), 
 `metadata` (JSON), `wardowl_terms` and `vector` (float32). `add` upserts by id, and a write is
 searchable as soon as it returns; when one call adds the same id twice, the last version wins.
 Scores are cosine similarity, 1 minus LanceDB's cosine distance. Without an ANN index, LanceDB
-searches every row exactly; add one as for any LanceDB table, and tune it with `nprobes` and
-`refine_factor`. On a million chunks, LanceDB's default index (IVF_PQ, no refinement) found about
-half of the true top 10 at every share readable
-([Benchmarks](../benchmarks.md#every-store-on-the-same-million-chunks)); **pass `nprobes=100,
-refine_factor=50` before relying on it.** For users allowed part of 200,000 real passages, that
-found at least 0.97 of the true top 10, in 19 ms instead of 6; the defaults found between 0.43 and
-0.60 ([Benchmarks](../benchmarks.md#tenant-and-group-filters-on-every-store)). Async calls run in a
-thread. Without `embed`, write with `add(documents, embeddings=...)` and search with
+searches every row exactly; add one as for any LanceDB table ([Search
+depth](#search-depth)). Async calls run in a thread. Without `embed`, write with `add(documents, embeddings=...)` and search with
 [`Query(vector=...)`](../vectors.md).
+
+## Search depth
+
+An IVF index, such as LanceDB's default IVF_PQ, compares shortened vectors in some of its
+partitions. Two settings of `LanceDBBackend` decide how much of the true top 10 that finds:
+
+- `nprobes` (100) is how many partitions a search reads.
+- `refine_candidates` (500) is how many of the nearest chunks it ranks again with their full
+  vectors, at least `k`. `refine_factor=` sets it as a multiple of `k` instead, as LanceDB does.
+
+Up to wardowl 3.4 both were left to LanceDB, which ranks nothing again. On a million chunks:
+
+| User may read | Recall@10 up to 3.4 | since 3.5 | Median up to 3.4 | since 3.5 |
+|---|---|---|---|---|
+| 0.1% | 0.514 | 0.996 | 6.7 ms | 27.3 ms |
+| 1% | 0.471 | 0.989 | 7.2 ms | 30.9 ms |
+| 10% | 0.480 | 0.967 | 7.5 ms | 32.0 ms |
+| everything | 0.516 | 0.955 | 10.8 ms | 45.7 ms |
+
+**That costs speed:** at 1% readable the machine finished 52 searches a second instead of 236
+([full results](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/msmarco-1m-lancedb-ranked-again.md)).
+For users in several groups of a tenant, LanceDB's own settings found between 0.43 and 0.60 of the true
+top 10, and the new defaults at least 0.97
+([Benchmarks](../benchmarks.md#tenant-and-group-filters-by-store)). To search as before:
+
+```python
+backend = LanceDBBackend(table, embed=embed, nprobes=None, refine_candidates=None)
+```
 
 ## How permissions are indexed
 

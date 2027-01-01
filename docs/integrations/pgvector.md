@@ -233,6 +233,26 @@ The backend sets it with `SET LOCAL` in each search's transaction, like the iter
 other users of the connection pool keep their own setting. `None` (the default) leaves the server's
 value. Measure the recall and latency of a few values on your own data before choosing one.
 
+An iterative scan stops as soon as it has the `k` rows it was asked for, and the first `k` it finds
+need not be the nearest. `candidates` makes it look for more rows and return the nearest `k` of them:
+
+```python
+backend = PgVectorBackend(pool, embed, candidates=100)
+```
+
+It is off by default, because it costs speed. On a million chunks, searched for 10:
+
+| Setting | Recall@10 at 0.1% readable | 1% | 10% | 100% | Peak at 1% readable |
+|---|---|---|---|---|---|
+| defaults | 0.966 | 0.929 | 0.887 | 0.887 | 91 searches/s |
+| `candidates=100` | 0.972 | 0.949 | 0.978 | 0.951 | 33 searches/s |
+| `candidates=50, max_scan_tuples=200_000, scan_mem_multiplier=4` | 0.994 | 0.985 | 0.966 | 0.937 | 23 searches/s |
+
+For users in several groups of a tenant, the defaults found as little as 0.88 of the true top 10, and
+the other two settings at least 0.97 and 0.95
+([Benchmarks](../benchmarks.md#tenant-and-group-filters-by-store),
+[full results](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/msmarco-1m-pgvector-candidates.md)).
+
 ## Keyword search
 
 `mode="keyword"` searches the text with PostgreSQL full-text search instead of the vector, under

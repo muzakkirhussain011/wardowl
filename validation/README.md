@@ -26,6 +26,10 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V19 | The same on the other stores | `tenant_recall_stores.py` | As V18, with each store's defaults in wardowl. Beside it the same readers through one field that names tenant and group together, to tell what the combination costs from what the index costs anyway. A miss of 0.95 is reported with the setting that repairs it, or with the store's own explanation |
 | V20 | Are Qdrant's defaults enough for a filter on one field? | `tenant_recall.py --filter one` | As V18, with tenant and group named in one field. If the lowest case is under 0.90, the default changes for these filters too |
 | V21 | Does a higher scan threshold, with ACORN above it, keep the recall without ACORN's cost? | `tenant_recall.py --full-scan-threshold`, with 30,000, 60,000 and 120,000 KB, and `benchmarks/load_bench.py` | As V18 and V20, and in the published benchmark at 1% readable at least 80% of the searches a second of Qdrant's defaults. The fastest threshold that passes becomes the default of `create_collection`; if none does, ACORN is recommended and not made the default |
+| V22 | Do better defaults on PostgreSQL, Redis and LanceDB find the right chunks? | V19 again, and `benchmarks/load_bench.py` before and after, in one session | recall@10 of at least 0.95 in every case of V19, and at every share readable in the published benchmark. PostgreSQL: of `candidates=100`, and `candidates=50` with `max_scan_tuples=200_000` and `scan_mem_multiplier=4`, the one with the most searches a second among those that pass. Redis: `ef_runtime=200`. LanceDB: `nprobes=100, refine_factor=50`. A store that misses keeps its defaults, and its guide gives the setting |
+| V23 | The same as V19 on Milvus, Chroma and MongoDB | `tenant_recall_stores.py` | As V19. Tried beside the defaults: a search breadth of 400 |
+| V24 | Does a better default on Elasticsearch find the right chunks? | As V22, with four settings, and today's default beside those that pass V19 | As V22. Of the settings that pass both, the one with the most searches a second becomes the default for new indexes. If none does, the one with the best lowest recall becomes it only when that is at least 0.90 and today's default is under it at every share; the guide then names the case under 0.95 |
+| V25 | Does LanceDB keep the recall when a fixed number of chunks is ranked again, whatever k is? | As V22 | `nprobes=100`, and 500 chunks ranked again. As V22, and a post-filtered search at 1% readable takes at most twice as long as before |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -62,6 +66,15 @@ each threshold ran on a machine of its own, so the choice between them is not sh
 with 2 to 16 users. **With one user it kept 75%**, in runs from 79 to 122 a second; the criterion did not say which row counts.
 V19 **failed on pgvector, Redis, Elasticsearch and LanceDB** at their defaults and passed on Weaviate and OpenSearch. `docs/benchmarks.md` has the
 setting that repairs each. For pgvector the settings tried were `ef_search` 100 to 1000, 30, 50 or 100 chunks asked for, and a higher `max_scan_tuples`.
+
+V22 to V25 were added on the same day, each before its first run. All three stores of V22 pass V19's cases (`pgvector_new`, `pgvector_50_scan`, `redis_new`,
+`lancedb_new`); the published benchmark decided (`benchmarks/results/msmarco-1m-*`). **Redis passed**, with the same peak. **PostgreSQL failed with both settings**:
+`candidates=100` found 0.949 at 1% readable, and `candidates=50` with the longer scan 0.937 at 100%. So its default stays, and `candidates` is an option.
+**LanceDB passed**, but at 1% readable a post-filtered search took 1.4 seconds instead of 0.1, because `refine_factor` multiplies the 1,000 chunks it asks for.
+V22 had not asked about that, so the setting was not used, and V25 was written for a fixed 500 chunks. **V25 passed** (`lancedb_500_ranked_again`): the
+post-filtered search takes 1.7 times as long as before. The peak falls from 236 searches a second to 52; no criterion covered that, and the guide says so.
+V23 **passed on Milvus and MongoDB** at wardowl's defaults (`milvus`, `mongodb`). Chroma's part of V23 and the benchmark of V24 were still running when this was
+written; of V24's four settings, three pass V19's cases (`elasticsearch_bbq_x10_1000`, `elasticsearch_int8_1000`, `elasticsearch_int8_x3_500`).
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.

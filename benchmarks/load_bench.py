@@ -268,7 +268,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     p.add_argument("--url", default=os.environ.get("WARDOWL_BENCH_URL"), help="for the other stores")
     p.add_argument("--grpc-port", type=int, default=50051, help="Weaviate's gRPC port")
     p.add_argument("--ef-search", type=int, help="search breadth (pgvector hnsw.ef_search; see stores.py for the rest)")
-    p.add_argument("--index-type", help="Elasticsearch's vector index type, such as int8_hnsw or hnsw")
+    p.add_argument("--index-type", help="Elasticsearch's index type, such as int8_hnsw, or its index_options as JSON")
     p.add_argument("--refine-factor", type=int, help="LanceDB's refine_factor (re-ranks with the full vectors)")
     p.add_argument("--opa-url", help="an OPA running examples/opa, to measure a remote permission service")
     p.add_argument("--batch-size", type=int, default=256, help="embedding batch size")

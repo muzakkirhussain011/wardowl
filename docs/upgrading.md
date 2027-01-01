@@ -1,5 +1,5 @@
 ---
-description: How to upgrade wardowl to 3.4 and migrate from earlier releases, including needtoknow 1.x.
+description: How to upgrade wardowl to 3.5 and migrate from earlier releases, including needtoknow 1.x.
 ---
 
 # Upgrading
@@ -7,6 +7,43 @@ description: How to upgrade wardowl to 3.4 and migrate from earlier releases, in
 A major version can change behaviour that code written for the one before relies on; a minor
 version adds features, and can refuse wrong input sooner. This page lists those changes, newest
 first, with what to change. The full list of changes is in the [changelog](changelog.md).
+
+## From 3.4 to 3.5
+
+wardowl 3.5.0 is a minor release. No code needs a change, and nothing needs indexing again. It
+changes how some stores search, because their own defaults missed chunks that users in several
+groups may read. Searches find more of them, and some take longer. Nobody was returned a chunk they
+may not read, before or after.
+
+**Qdrant: raise the threshold of each collection you already have, once.** New collections get it from
+`create_collection`.
+
+```python
+from qdrant_client import models
+
+client.update_collection("docs", hnsw_config=models.HnswConfigDiff(full_scan_threshold=60_000))
+```
+
+Qdrant then rebuilds the collection's index in the background. Without this step results are as
+good, but on a large collection a search by a user who may read little of it is slower than before:
+62 ms instead of 9 at 1% of a million chunks. [Permission filters and
+recall](integrations/qdrant.md#permission-filters-and-recall) has the numbers, and how to keep
+Qdrant's defaults.
+
+**Redis: pass `ef_runtime=200` for each index you already have.** `create_index` now sets it on new
+indexes, and Redis cannot change it on an existing one.
+
+```python
+backend = RedisBackend(client, "chunks", embed=embed, ef_runtime=200)
+```
+
+On a million chunks that took 0.1 to 1.2 ms more at the median and found 0.97 of the true top 10 instead of
+0.76 for users who may read everything ([Search breadth](integrations/redis.md#search-breadth)).
+
+**LanceDB: check that the slower search is fast enough for you.** With an IVF index it finds 0.955 or more
+of the true top 10 instead of about half, and takes four times as long: 31 ms instead of 7 on a million
+chunks at 1% readable. `LanceDBBackend(..., nprobes=None, refine_candidates=None)` searches as before
+([Search depth](integrations/lancedb.md#search-depth)). A table without an index still searches every row.
 
 ## From 3.3 to 3.4
 

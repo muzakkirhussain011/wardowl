@@ -348,7 +348,8 @@ class QdrantBackend:
     `SearchParams(exact=True)` for brute force, which makes `exact_search` True (unless
     `indexed_only` is set too). Without `search_params`, a search with a filter uses ACORN (Qdrant
     1.16 and later), since Qdrant's plain graph search can miss many of the points a permission
-    filter admits. Pass `SearchParams()` for Qdrant's own defaults.
+    filter admits. Pass `SearchParams()` for that plain search, and only on a collection created with
+    `full_scan_threshold=None`, since a higher threshold makes it miss more.
     Scores are Qdrant's: cosine similarity for a cosine collection.
     Pass `async_client` (an `AsyncQdrantClient`) for a native `asearch`; otherwise async calls run
     `search` in a thread. Without `embed`, search with `Query(vector=...)` and pass `embeddings`

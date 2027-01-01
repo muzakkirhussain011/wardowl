@@ -99,6 +99,44 @@ def test_the_label_list_index_gives_the_same_answers(db):
     assert [h.id for h in backend.search("leave", 60, f)] == before and before
 
 
+def test_an_approximate_index_finds_the_right_chunks_at_the_defaults(db):
+    np = pytest.importorskip("numpy")
+    from lancedb.index import IvfPq
+
+    rng = np.random.default_rng(3)
+    vectors = rng.standard_normal((2000, 32)).astype("float32")
+    vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+    table = create_table(db, f"wo_{uuid.uuid4().hex}", 32)
+    docs = [Document(f"d{i}", "text", {"allowed_groups": ["hr" if i % 2 else "eng"]}) for i in range(len(vectors))]
+    LanceDBBackend(table).add(docs, vectors.tolist())
+    table.create_index("vector", config=IvfPq(distance_type="cosine", num_partitions=8, num_sub_vectors=4))
+
+    def recall(backend):
+        found = 0
+        for asked in range(0, 400, 20):
+            hits = backend.search(Query("", vector=vectors[asked].tolist()), 10, In("allowed_groups", ["hr"]))
+            best = sorted(range(1, 2000, 2), key=lambda i: -float(vectors[i] @ vectors[asked]))[:10]
+            found += len({hit.id for hit in hits} & {f"d{i}" for i in best})
+        return found / 200
+
+    assert recall(LanceDBBackend(table)) > 0.95 > recall(LanceDBBackend(table, nprobes=None, refine_candidates=None))
+
+
+@pytest.mark.parametrize(
+    ("given", "k", "factor"),
+    [
+        ({}, 10, 50),
+        ({}, 3, 167),
+        ({}, 1000, 1),
+        ({"refine_factor": 7}, 1000, 7),
+        ({"refine_candidates": None}, 10, None),
+        ({"refine_candidates": None, "refine_factor": 2}, 10, 2),
+    ],
+)
+def test_a_search_ranks_the_same_number_of_chunks_again_whatever_k_is(given, k, factor):
+    assert LanceDBBackend(None, **given)._refine_factor(k) == factor
+
+
 def test_create_indexes_builds_every_index_and_calls_nothing_deprecated(db):
     table = _new_table(db)
     LanceDBBackend(table, EMBED).add([Document("d", "the leave policy", {"allowed_groups": ["*"]})])
