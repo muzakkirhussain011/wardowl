@@ -271,6 +271,10 @@ class PgVectorBackend:
     `work_mem` (kilobytes, or text such as `"64MB"`; it also sizes the query's sorts). Each is set
     with `SET LOCAL` in the search's transaction, so other users of the pool keep their own.
 
+    An iterative scan stops once it has as many permitted rows as it was asked for, and the first it
+    finds need not be the nearest. With `candidates`, a search looks for that many rows and returns
+    the k nearest of them: more of the right chunks, and slower. `None` (the default) looks for k.
+
     `statement_timeout` (seconds, None by default) bounds each search and count: PostgreSQL
     cancels a statement that runs longer, time spent waiting for a lock included, and the retriever
     raises `SearchError`. It is set with `SET LOCAL` like the settings above. The server keeps that
@@ -300,6 +304,7 @@ class PgVectorBackend:
         *,
         table: str = "wardowl_chunks",
         iterative_scan: str | None = "relaxed_order",
+        candidates: int | None = None,
         ef_search: int | None = None,
         max_scan_tuples: int | None = None,
         scan_mem_multiplier: float | None = None,
@@ -315,6 +320,10 @@ class PgVectorBackend:
             isinstance(ef_search, bool) or not isinstance(ef_search, int) or not 1 <= ef_search <= 1000
         ):
             raise ValueError("ef_search must be None or an integer from 1 to 1000")
+        if candidates is not None and (
+            isinstance(candidates, bool) or not isinstance(candidates, int) or candidates < 1
+        ):
+            raise ValueError("candidates must be None or a positive integer")
         if mode not in ("vector", "keyword"):
             raise ValueError(f"mode must be 'vector' or 'keyword', not {mode!r}")
         self.pool = pool
@@ -322,6 +331,7 @@ class PgVectorBackend:
         self.embed = embed
         self.table = table
         self.iterative_scan = iterative_scan
+        self.candidates = candidates
         self.ef_search = ef_search
         self.max_scan_tuples = _max_scan_tuples(max_scan_tuples)
         self.scan_mem_multiplier = _scan_mem_multiplier(scan_mem_multiplier)
@@ -472,19 +482,20 @@ class PgVectorBackend:
 
     # ---- searching ---------------------------------------------------------------------------
 
-    def _query(self, query_vector: str, k: int, f: Filter | None) -> tuple[Any, list[Any]]:
+    def _query(self, query_vector: str, k: int, f: Filter | None, exact: bool) -> tuple[Any, list[Any]]:
         from psycopg import sql
 
         condition, params = filter_to_sql(f)
-        # The CTE takes the k nearest permitted rows (relaxed ordering from the iterative scan is
-        # fine there); the outer query restores exact order, with the id as a tie-breaker.
+        # The CTE takes the permitted rows the scan finds first (k of them are enough for an exact
+        # search); the outer query keeps the nearest, in exact order, with the id as a tie-breaker.
+        found = k if exact or self.candidates is None else max(k, self.candidates)
         statement = sql.SQL(
             "WITH candidates AS MATERIALIZED ("
             " SELECT id, content, metadata, embedding <=> %s::vector AS distance FROM {t}"
             " WHERE {cond} ORDER BY distance LIMIT %s)"
-            " SELECT id, content, metadata, distance FROM candidates ORDER BY distance, id"
+            " SELECT id, content, metadata, distance FROM candidates ORDER BY distance, id LIMIT %s"
         ).format(t=sql.Identifier(self.table), cond=sql.SQL(condition))
-        return statement, [query_vector, *params, k]
+        return statement, [query_vector, *params, found, k]
 
     def _keyword_query(self, text: str, k: int, f: Filter | None) -> tuple[Any, list[Any]]:
         from psycopg import sql
@@ -502,11 +513,13 @@ class PgVectorBackend:
         ).format(c=sql.Literal(self.text_search), t=sql.Identifier(self.table), cond=sql.SQL(condition))
         return statement, [text, text, *params, k]
 
-    def _statement(self, query: Query, query_vector: str | None, k: int, f: Filter | None) -> tuple[Any, list[Any]]:
+    def _statement(
+        self, query: Query, query_vector: str | None, k: int, f: Filter | None, exact: bool
+    ) -> tuple[Any, list[Any]]:
         if self.mode == "keyword":
             return self._keyword_query(query.keywords(), k, f)
         assert query_vector is not None
-        return self._query(query_vector, k, f)
+        return self._query(query_vector, k, f, exact)
 
     def _query_vector(self, query: Query) -> str | None:
         if self.mode == "keyword":
@@ -598,7 +611,7 @@ class PgVectorBackend:
         if k < 1:
             return []
         q = Query.of(query)
-        statement, params = self._statement(q, self._query_vector(q), k, filter)
+        statement, params = self._statement(q, self._query_vector(q), k, filter, exact)
         with self.pool.connection() as conn, conn.transaction():
             for setting in self._settings(exact):
                 conn.execute(setting)
@@ -614,7 +627,7 @@ class PgVectorBackend:
             return []
         q = Query.of(query)
         vector = await to_thread(self._query_vector, q)
-        statement, params = self._statement(q, vector, k, filter)
+        statement, params = self._statement(q, vector, k, filter, exact)
         async with self.async_pool.connection() as conn, conn.transaction():
             for setting in self._settings(exact):
                 await conn.execute(setting)

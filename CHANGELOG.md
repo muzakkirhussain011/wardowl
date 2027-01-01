@@ -6,6 +6,19 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `wardowl.sync.confluence` copies who may read a Confluence Cloud page onto its chunks: access to
+  the page's space, and every restriction on the page and on the pages and folders above it. It
+  uses your own `httpx.Client` or `requests.Session`.
+  [The guide](https://muzakkirhussain011.github.io/wardowl/integrations/confluence.html) says how
+  spaces, groups and restrictions map onto subjects, and what grants nothing.
+- `AccessLevels` stores several `Access` rules on a chunk, each of which must allow the reader, and
+  gives the authorizer that requires them all, with an exact filter. Confluence needs it, since one
+  pair of fields holds one rule.
+
+## [3.5.0] - 2027-01-01
+
 ### Changed
 
 - **Qdrant: searches with a permission filter find more of the right chunks, and on large collections take
@@ -22,17 +35,28 @@ All notable changes are recorded here. The format follows
   finished 81 searches a second instead of 200. For users with a single group the peak was 224 instead of 239.
   [Permission filters and recall](https://muzakkirhussain011.github.io/wardowl/integrations/qdrant.html#permission-filters-and-recall)
   has the numbers, and how to keep Qdrant's defaults.
+- **Redis: `create_index` sets HNSW's search breadth to 200 candidates; Redis's own default is 10.** On a
+  million chunks, recall@10 for users who may read all of them rises from 0.76 to 0.97, and the server
+  finishes as many searches a second as before. `ef_runtime=` changes it. **An existing index keeps its 10:
+  pass `ef_runtime=200` to `RedisBackend`**, which does the same for each search.
+- **Elasticsearch: searches find more of the right chunks.** `ElasticsearchBackend` considers 1,000 candidates
+  (`num_candidates`) instead of 100. Where Elasticsearch would index with `bbq_hnsw` (9.1 and later, from 384
+  dimensions), `create_index` asks it to rank 10 times k chunks again instead of 3 times. On a million chunks
+  recall@10 was 0.94 to 1.00 instead of 0.65 to 0.94, and the server finished 249 searches a second instead of
+  296. **An existing index keeps its rescoring until you
+  [raise it](https://muzakkirhussain011.github.io/wardowl/upgrading.html#from-34-to-35).**
+- **LanceDB: with an IVF index, searches find nearly all of the right chunks instead of about half, and take
+  four times as long.** `LanceDBBackend` now reads 100 partitions (`nprobes`) and ranks 500 chunks again with
+  their full vectors (`refine_candidates`, new). On a million chunks recall@10 rose from about 0.5 to 0.955
+  or more, the median search took 31 ms instead of 7 at 1% readable, and the machine finished 52 searches a second
+  instead of 236. `nprobes=None, refine_candidates=None` searches as before. A `refine_factor` you pass still
+  decides, and a table without an index is not affected.
 
 ### Added
 
-- `wardowl.sync.confluence` copies who may read a Confluence Cloud page onto its chunks: access to
-  the page's space, and every restriction on the page and on the pages and folders above it. It
-  uses your own `httpx.Client` or `requests.Session`.
-  [The guide](https://muzakkirhussain011.github.io/wardowl/integrations/confluence.html) says how
-  spaces, groups and restrictions map onto subjects, and what grants nothing.
-- `AccessLevels` stores several `Access` rules on a chunk, each of which must allow the reader, and
-  gives the authorizer that requires them all, with an exact filter. Confluence needs it, since one
-  pair of fields holds one rule.
+- `PgVectorBackend(candidates=...)` makes a search look for that many rows and return the nearest k of
+  them. With 100, recall@10 on a million chunks was 0.949 to 0.978 instead of 0.887 to 0.966, and the
+  server finished 33 searches a second instead of 91. It is off by default.
 
 ### Fixed
 
@@ -2300,7 +2324,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.2...v3.4.0
 [3.3.2]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.1...v3.3.2
 [3.3.1]: https://github.com/muzakkirhussain011/wardowl/compare/v3.3.0...v3.3.1

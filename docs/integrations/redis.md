@@ -23,11 +23,7 @@ backend.add(documents)
 
 Each chunk is a hash under the prefix (`wardowl:` plus the document id) with the fields
 `wardowl_id`, `content`, `metadata` (JSON), `wardowl_terms` and `embedding` (float32). A write is
-searchable as soon as it returns; replacing a chunk replaces the whole hash. `ef_runtime` sets
-HNSW's search breadth. **Redis's default of 10 is low: pass `ef_runtime=200`.** For users allowed
-part of 200,000 real passages, the default found as little as 0.85 of the true top 10, and 200 found
-at least 0.97, for half a millisecond more
-([Benchmarks](../benchmarks.md#tenant-and-group-filters-on-every-store)). Scores are cosine
+searchable as soon as it returns; replacing a chunk replaces the whole hash. Scores are cosine
 similarity, 1 minus Redis's cosine distance. For a native `aretrieve`, pass
 `async_client=redis.asyncio.Redis(...)`; otherwise async calls run in a thread.
 
@@ -86,6 +82,29 @@ without asking, for a server whose policy is set where the client cannot read it
 On the client's side, redis-py waits for an answer without limit by default: set
 `socket_connect_timeout` and `socket_timeout`, as in the example above, so that a Redis that hangs
 raises instead of holding up retrievals.
+
+## Search breadth
+
+`ef_runtime` is how many candidates an HNSW search keeps. Since 3.5
+`create_index` sets it to 200 on the index; Redis's own default is 10. On a million chunks:
+
+| User may read | Recall@10 with 10 | with 200 | Median with 10 | with 200 |
+|---|---|---|---|---|
+| 0.1% | 0.998 | 0.998 | 2.4 ms | 2.6 ms |
+| 1% | 0.996 | 0.996 | 10.6 ms | 11.0 ms |
+| 10% | 0.899 | 0.953 | 2.4 ms | 3.1 ms |
+| everything | 0.758 | 0.972 | 1.6 ms | 2.8 ms |
+
+The server finished 327 searches a second with 10 and 324 with 200, both at 1% readable. For users
+in several groups of a tenant, 10 found as little as 0.85 of the true top 10, and 200 at least 0.97
+([Benchmarks](../benchmarks.md#tenant-and-group-filters-by-store)).
+
+**An index made before 3.5 keeps Redis's 10**, which Redis cannot change on an existing index. Pass
+the value with each search instead; the result is the same:
+
+```python
+backend = RedisBackend(client, "chunks", embed=embed, ef_runtime=200)
+```
 
 ## How permissions are indexed
 

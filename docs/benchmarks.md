@@ -301,9 +301,12 @@ Median latency of a pre-filtered retrieval, one query at a time, in milliseconds
   failed, all on Qdrant, one at 8 users and two at 16, out of about 18,800 and 18,900 at those
   settings; they returned errors, not data. What the stores differ in is recall and speed at their
   defaults.
-- **Elasticsearch's lower recall comes from its default index.** For 384-dimensional vectors,
+- **Elasticsearch ran with its own settings here, and its lower recall comes from its default index.**
+  Since 3.5 wardowl searches deeper, which found at least 0.941 at every share and finishes 249 searches a
+  second instead of 296 ([before and after](integrations/elasticsearch.md#what-the-defaults-find)). For
+  384-dimensional vectors,
   Elasticsearch 9.1 and later index with `bbq_hnsw`, a 1-bit quantization that costs recall, and
-  the backend asks each shard for 100 candidates. Measured in a separate session with
+  the backend asked each shard for 100 candidates. Measured in a separate session with
   `num_candidates=500`, `int8_hnsw` reached 0.986, 0.979, 0.930 and 0.971 pre-filtered recall
   (0.1% to 100% readable), and full-precision `hnsw` 1.000, 1.000, 0.928 and 0.986, at median
   latencies of 7.1 to 15.6 ms and 7.4 to 14.5 ms against 5.6 to 11.2 ms here
@@ -311,20 +314,23 @@ Median latency of a pre-filtered retrieval, one query at a time, in milliseconds
   The index type and the candidate count changed together, so part of the gain is the larger count.
   The quantized default did not take less disk: just after loading, the index held 3.4 GiB here,
   against 3.0 GiB with `int8_hnsw` and 2.5 GiB with `hnsw`. Memory use was not measured.
-- **Redis's recall falls as users may read more**, from 0.998 at 0.1% readable to 0.759 at 100%:
-  its HNSW search keeps 10 candidates (`EF_RUNTIME`) by default, which a broad filter leaves too
-  few of. Set `ef_runtime` on `RedisBackend` higher for users who may read most of the corpus.
+- **Redis ran with its own search breadth here, and its recall falls as users may read more**, from
+  0.998 at 0.1% readable to 0.759 at 100%: its HNSW search keeps 10 candidates (`EF_RUNTIME`), too few
+  for a broad filter. Since 3.5 `create_index` sets 200, which found at least 0.953 at every share,
+  with the same peak ([before and after](integrations/redis.md#search-breadth),
+  [full results](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/msmarco-1m-redis-ef-runtime.md)).
 - **LanceDB, embedded, found about half the true top 10 at its defaults** (IVF_PQ without
   `refine_factor`), at every share readable: 0.457 to 0.501 from 0.1% to 10% readable, and 0.512
   with everything readable. A
   [run of its own](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/msmarco-1m-lancedb.md),
-  at the same defaults, found 0.479 to 0.512. `nprobes=100, refine_factor=50`
-  [repairs it](#tenant-and-group-filters-on-every-store).
+  at the same defaults, found 0.479 to 0.512. Since 3.5 wardowl sets a deeper search, which found at
+  least 0.955 at every share and finishes 52 searches a second instead of 236
+  ([before and after](integrations/lancedb.md#search-depth)).
 - **Post-filtering collapses for selective users on every store** (0.079 to 0.095 of the top 10 at
   0.1% readable): it is a property of post-filtering, not of any store, and the reason
   `strategy="auto"` pre-filters.
 - **Qdrant ran with its own search settings here.** Since 3.5 wardowl changes two of them, because users in
-  several groups got poor results ([next section](#tenant-and-group-filters-on-every-store)). On this benchmark
+  several groups got poor results ([next section](#tenant-and-group-filters-by-store)). On this benchmark
   recall rises a little and the peak falls by 6%
   ([before and after](integrations/qdrant.md#permission-filters-and-recall)).
 - **Sessions differ; compare stores within one.** At its defaults and 16 users, Qdrant served 312.8
@@ -340,7 +346,7 @@ Median latency of a pre-filtered retrieval, one query at a time, in milliseconds
   loader can write the same layout (each [integration page](integrations/index.md) describes it),
   and `add` and `set_metadata` keep it current afterwards.
 
-## Tenant and group filters on every store
+## Tenant and group filters by store
 
 In the runs above a user belongs to one team, department or division. Here users belong to several
 groups inside one tenant, which is closer to a company and harder for some indexes. 200,000 of the
@@ -352,42 +358,47 @@ group in two fields and in one, so 60 cases for each row.
 |---|---|---|---|---|
 | OpenSearch | defaults | 0.988 | 0 of 60 | 8.1 ms |
 | Weaviate | defaults | 0.983 | 0 | 6.3 ms |
+| MongoDB | defaults | 0.983 | 0 | 8.5 ms |
+| Milvus | defaults | 0.965 | 0 | 9.5 ms |
 | Qdrant | wardowl's defaults since 3.5 | 0.974 | 0 | 7.4 ms |
 | | Qdrant's defaults, used up to 3.4 | 0.360 | 15 | 5.5 ms |
-| Redis | defaults | 0.846 | 15 | 3.1 ms |
-| | `ef_runtime=200` | 0.970 | 0 | 3.4 ms |
+| Redis | wardowl's defaults since 3.5 | 0.969 | 0 | 4.1 ms |
+| | Redis's defaults, used up to 3.4 | 0.846 | 15 | 3.1 ms |
 | PostgreSQL, pgvector | defaults | 0.881 | 40 | 10.9 ms |
 | | `ef_search=400` | 0.896 | 3 | 20.7 ms |
-| | `max_scan_tuples=200_000, scan_mem_multiplier=4`, asking for 50 chunks and keeping 10 | 0.958 | 0 | 21.4 ms |
-| Elasticsearch | defaults | 0.831 | 52 | 7.6 ms |
-| | `int8_hnsw` and `num_candidates=500` | 0.954 | 0 | 6.2 ms |
-| LanceDB | defaults | 0.425 | 60 | 6.2 ms |
-| | `nprobes=100, refine_factor=50` | 0.969 | 0 | 18.6 ms |
+| | `candidates=50, max_scan_tuples=200_000, scan_mem_multiplier=4` | 0.955 | 0 | 22.2 ms |
+| | `candidates=100` | 0.969 | 0 | 23.7 ms |
+| Elasticsearch | wardowl's defaults since 3.5 | 0.968 | 0 | 6.5 ms |
+| | Elasticsearch's index and 100 candidates, used up to 3.4 | 0.831 | 52 | 7.6 ms |
+| | `int8_hnsw`, rescoring 3 times k, `num_candidates=500` | 0.959 | 0 | 5.1 ms |
+| LanceDB | wardowl's defaults since 3.5 | 0.970 | 0 | 16.8 ms |
+| | LanceDB's defaults, used up to 3.4 | 0.425 | 60 | 6.2 ms |
 
 - **No search returned a chunk its user may not read**, on any store and with any setting.
-- **Low recall is silent.** The user gets ten permitted chunks, but not the best ten. Measure it on your own
+- **Low recall is silent.** The user gets ten permitted chunks, but not the best ten
+  ([why, and each store's own setting for it](filtered-recall.md)). Measure it on your own
   data, or let wardowl [sample it in production](operations.md).
 - **Naming tenant and group in two fields costs recall on no store but Qdrant**, where
   [the filter decides how the index is searched](integrations/qdrant.md#permission-filters-and-recall).
-- **pgvector has two limits.** An iterative scan stops as soon as it has as many rows as were asked for, and
-  after visiting 20,000 (`max_scan_tuples`). Raising either one alone did not repair every case.
+- **pgvector keeps its defaults.** An iterative scan stops as soon as it has
+  as many rows as were asked for, which need not be the nearest. Asking for more repairs every case here
+  ([`candidates`](integrations/pgvector.md#search-depth)), but on a million chunks the two settings above each
+  fell just short of 0.95 at one share, and finished 33 and 23 searches a second instead of 91.
 
 Run on 2027-01-01, in several sessions, so compare recall between rows, and latency only roughly. The
 [scripts, criteria and raw results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation) are V18
-to V21.
+to V26. Pinecone, Vespa, Cassandra and FAISS were not measured.
 
 ## Limits of these benchmarks
 
 Two corpora, two embedding models and a few hundred queries each; indexes at their default
 settings; a single 4-CPU machine, which in the load benchmark ran the store, OPA and the client
 together, so no network sat between them; local Chroma, not Chroma's distributed or cloud service;
-Milvus and MongoDB Atlas not yet measured at a million chunks, and LanceDB only at its
-defaults; and OpenFGA not measured. Under concurrent load, the pgvector run and the six-store run
-checked every returned chunk against its subject's permissions; the separate runs of Qdrant,
+Milvus and MongoDB Atlas not yet measured at a million chunks; and OpenFGA not measured. Under
+concurrent load, the pgvector run and the six-store run checked every returned chunk against its subject's permissions; the separate runs of Qdrant,
 LanceDB and Elasticsearch's index types counted errors but did not check results. Index tuning (pgvector
-`ef_search`, Elasticsearch's index type and `num_candidates`, Chroma's HNSW parameters) moves both
-recall and latency, and is worth measuring on your own data with the same harnesses; only
-Elasticsearch's has been measured here.
+`ef_search` and `candidates`, Elasticsearch's index type and `num_candidates`, Chroma's HNSW parameters)
+moves both recall and latency, and is worth measuring on your own data with the same harnesses.
 
 ## Reproduce it
 

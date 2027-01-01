@@ -188,7 +188,7 @@ class Milvus:
     def backend(self, embed: Any, users: int) -> Any:
         from wardowl.backends.milvus import MilvusBackend
 
-        return MilvusBackend(self.client, NAME, embed, ef=self.ef_search or 100)
+        return MilvusBackend(self.client, NAME, embed, **({"ef": self.ef_search} if self.ef_search else {}))
 
 
 class SearchEngine:
@@ -216,7 +216,10 @@ class SearchEngine:
     def load(self, ids: Sequence[str], texts: Sequence[str], vectors: np.ndarray, metadata: list) -> dict:
         if self.client.indices.exists(index=NAME):
             self.client.indices.delete(index=NAME)
-        options = {"index_options": {"type": self.index_type}} if self.index_type else {}
+        options: dict = {}
+        if self.index_type:
+            whole = self.index_type.startswith("{")
+            options["index_options"] = json.loads(self.index_type) if whole else {"type": self.index_type}
         self._create(self.client, NAME, int(vectors.shape[1]), **options)
         started = time.perf_counter()
         _add_in_chunks(self._backend(self.client, NAME, None, refresh=False), ids, texts, vectors, metadata)
@@ -232,7 +235,8 @@ class SearchEngine:
         }
 
     def backend(self, embed: Any, users: int) -> Any:
-        return self._backend(self.client, NAME, embed, num_candidates=self.ef_search or 100)
+        given = {"num_candidates": self.ef_search} if self.ef_search else {}  # else the backend's own default
+        return self._backend(self.client, NAME, embed, **given)
 
 
 class Weaviate:
@@ -324,7 +328,8 @@ class LanceDB:
     def backend(self, embed: Any, users: int) -> Any:
         from wardowl.backends.lancedb import LanceDBBackend
 
-        return LanceDBBackend(self.db.open_table(NAME), embed, nprobes=self.ef_search, refine_factor=self.refine_factor)
+        given = {"nprobes": self.ef_search, "refine_factor": self.refine_factor}
+        return LanceDBBackend(self.db.open_table(NAME), embed, **{k: v for k, v in given.items() if v is not None})
 
 
 class Redis:
@@ -370,7 +375,82 @@ class Redis:
         return RedisBackend(self.client, NAME, embed, prefix=f"{NAME}:", ef_runtime=self.ef_search)
 
 
-STORES = ("pgvector", "qdrant", "milvus", "elasticsearch", "opensearch", "weaviate", "lancedb", "redis")
+class Chroma:
+    """Chroma in this process, with its files in the directory `url`."""
+
+    name = "chroma"
+
+    def __init__(self, url: str, ef_search: int | None) -> None:
+        import chromadb
+
+        self.client = chromadb.PersistentClient(path=url)
+        self.ef_search = ef_search
+
+    def load(self, ids: Sequence[str], texts: Sequence[str], vectors: np.ndarray, metadata: list) -> dict:
+        from wardowl.backends.chroma import ChromaBackend
+
+        if NAME in {c.name for c in self.client.list_collections()}:
+            self.client.delete_collection(NAME)
+        hnsw = {"space": "cosine"} | ({"ef_search": self.ef_search} if self.ef_search else {})
+        collection = self.client.create_collection(NAME, configuration={"hnsw": hnsw}, embedding_function=None)
+        started = time.perf_counter()
+        _add_in_chunks(ChromaBackend(collection), ids, texts, vectors, metadata)
+        return {
+            "rows": collection.count(),
+            "load_s": round(time.perf_counter() - started, 1),
+            "index_s": 0.0,  # Chroma indexes as it writes
+            "detail": "HNSW, cosine, in this process",
+        }
+
+    def backend(self, embed: Any, users: int) -> Any:
+        from wardowl.backends.chroma import ChromaBackend
+
+        return ChromaBackend(self.client.get_collection(NAME, embedding_function=None), embed)
+
+
+class MongoDB:
+    name = "mongodb"
+
+    def __init__(self, url: str, ef_search: int | None) -> None:
+        from pymongo import MongoClient
+
+        self.collection = MongoClient(url)["wardowl_bench"][NAME]
+        self.ef_search = ef_search
+
+    def load(self, ids: Sequence[str], texts: Sequence[str], vectors: np.ndarray, metadata: list) -> dict:
+        from wardowl.backends.mongodb import MongoDBBackend, create_search_index
+
+        self.collection.drop()
+        create_search_index(self.collection, int(vectors.shape[1]), timeout=600)
+        started = time.perf_counter()
+        # Each call waits until its chunks are searchable, as it would in an application.
+        _add_in_chunks(MongoDBBackend(self.collection, wait_timeout=1800), ids, texts, vectors, metadata)
+        return {
+            "rows": self.collection.count_documents({}),
+            "load_s": round(time.perf_counter() - started, 1),
+            "index_s": 0.0,
+            "detail": "vectorSearch index, cosine; MongoDB indexes while it loads",
+        }
+
+    def backend(self, embed: Any, users: int) -> Any:
+        from wardowl.backends.mongodb import MongoDBBackend
+
+        given = {"num_candidates": self.ef_search} if self.ef_search else {}
+        return MongoDBBackend(self.collection, embed, **given)
+
+
+STORES = (
+    "pgvector",
+    "qdrant",
+    "milvus",
+    "elasticsearch",
+    "opensearch",
+    "weaviate",
+    "lancedb",
+    "redis",
+    "chroma",
+    "mongodb",
+)
 
 
 def make_store(
@@ -399,4 +479,8 @@ def make_store(
         return LanceDB(url, ef_search, refine_factor)
     if name == "redis":
         return Redis(url, ef_search)
+    if name == "chroma":
+        return Chroma(url, ef_search)
+    if name == "mongodb":
+        return MongoDB(url, ef_search)
     raise ValueError(f"unknown store {name!r}")

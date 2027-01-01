@@ -38,9 +38,10 @@ def main() -> None:
     p.add_argument("--queries", type=int, default=200)
     p.add_argument("--breadth", type=int, help="the store's search breadth, instead of its default")
     p.add_argument("--fetch", type=int, default=K, help="chunks to ask for; the first 10 count")
+    p.add_argument("--candidates", type=int, help="pgvector's candidates, instead of the default")
     p.add_argument("--max-scan-tuples", type=int, help="pgvector's max_scan_tuples, with 4 times the scan memory")
     p.add_argument("--refine-factor", type=int, help="LanceDB's refine_factor")
-    p.add_argument("--index-type", help="Elasticsearch's index type, such as int8_hnsw")
+    p.add_argument("--index-type", help="Elasticsearch's index type, such as int8_hnsw, or its index_options as JSON")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     with np.load(a.embeddings) as saved:
@@ -65,7 +66,9 @@ def main() -> None:
         "runs": [],
     }
     result |= {
-        name: value for name in ("refine_factor", "index_type", "max_scan_tuples") if (value := getattr(a, name))
+        name: value
+        for name in ("refine_factor", "index_type", "candidates", "max_scan_tuples")
+        if (value := getattr(a, name))
     }
     for by, groups in layouts.items():
         metadata = [
@@ -75,6 +78,8 @@ def main() -> None:
         loaded = store.load(ids, ["text"] * count, stored, metadata)
         print(by, json.dumps(loaded), flush=True)
         backend = store.backend(None, 1)
+        if a.candidates:
+            backend.candidates = a.candidates
         if a.max_scan_tuples:
             backend.max_scan_tuples, backend.scan_mem_multiplier = a.max_scan_tuples, 4
         for tenant in ("half", "fifth", "tenth", "twentieth", "small-0"):

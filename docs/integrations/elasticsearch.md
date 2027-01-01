@@ -25,17 +25,12 @@ backend = ElasticsearchBackend(client, "docs", embed=embed)  # embed: str -> lis
 The filter goes in the `knn` clause's `filter`. Elasticsearch documents that this filter "is
 applied during approximate kNN search to ensure that k matching documents are returned"; a filter
 placed beside the `knn` clause would apply afterwards and could return fewer, so wardowl never
-does that. `num_candidates=` (default 100, at least k, at most 10,000) is how many neighbours each
+does that. `num_candidates=` (default 1,000, at least k, at most 10,000) is how many neighbours each
 shard considers: higher finds more of the true nearest chunks and takes longer.
 
 Elasticsearch quantizes dense vectors by default (`int8_hnsw` below 384 dimensions, `bbq_hnsw`
-from 384 in 9.1 and later). That saves memory and costs some recall; pass
-`create_index(..., index_options={"type": "hnsw"})` to keep full-precision vectors. On a million
-384-dimensional chunks, the default with 100 candidates found 0.62 of the true top 10 for a user
-who may read 1% of them; `int8_hnsw` with `num_candidates=500` found 0.98 at a similar median
-latency (9.2 ms against 9.3), and full-precision `hnsw` found 1.00. Just after loading, the default
-index held 3.4 GiB on disk, `int8_hnsw` 3.0 GiB and `hnsw` 2.5 GiB; memory use was not measured
-([Benchmarks](../benchmarks.md#every-store-on-the-same-million-chunks)). For a native
+from 384 in 9.1 and later). That saves memory and costs some recall, and [the defaults make up for
+most of it](#what-the-defaults-find). For a native
 `aretrieve`, pass `async_client=AsyncElasticsearch(...)` (install `elasticsearch[async]`).
 
 ## OpenSearch
@@ -63,14 +58,11 @@ documents, but the answer does not say which ran. A result of `k` chunks can the
 the nearest chunks the user may read and still say `complete=True`; a shorter one says
 `complete=False` ([Concepts](../concepts.md#what-a-result-tells-you)). To find more of them:
 
-- **Elasticsearch:** raise `num_candidates` (100 by default), the neighbours each shard considers;
-  the backend sends at least the `k` the retriever asks for. Keep full-precision vectors with
-  `create_index(..., index_options={"type": "hnsw"})`, or, on Elasticsearch 8.13 and later, use
-  `{"type": "flat"}`, which compares the query with every vector the filter admits: exact, and
-  slower as the index grows. For users allowed part of 200,000 real passages of 384 dimensions, the
-  defaults found as little as 0.83 of the true top 10. `num_candidates=500` alone found at least
-  0.84, `{"type": "int8_hnsw"}` alone 0.88, and the two together 0.95, as fast as the defaults
-  ([Benchmarks](../benchmarks.md#tenant-and-group-filters-on-every-store)).
+- **Elasticsearch:** raise `num_candidates` (1,000 by default), the neighbours each shard considers;
+  the backend sends at least the `k` the retriever asks for. Keep more of each vector with
+  `create_index(..., index_options={"type": "int8_hnsw"})` or `{"type": "hnsw"}`, or, on Elasticsearch
+  8.13 and later, use `{"type": "flat"}`, which compares the query with every vector the filter
+  admits: exact, and slower as the index grows.
 - **OpenSearch:** the query takes no candidate count. With the Lucene engine (the default), HNSW
   examines as many neighbours as the query's `k`, which is the number of chunks the retriever asks
   for: `k`, more when post-filtering, or a [reranker's](../reranking.md) depth. With the Faiss
@@ -78,8 +70,50 @@ the nearest chunks the user may read and still say `complete=True`; a shorter on
   `create_index(..., engine="faiss", settings={"index": {"knn.algo_param.ef_search": 256}})`; it
   can also be changed on a live index.
 
-The [benchmarks](../benchmarks.md#every-store-on-the-same-million-chunks) measure what these
-settings cost and buy on a million chunks.
+### What the defaults find
+
+With 384 dimensions or more, on Elasticsearch 9.1 and later, `create_index` makes the index that
+Elasticsearch would choose, `bbq_hnsw`, which searches with one bit for each dimension. It asks for more
+rescoring: a search ranks the best 10 times k again with their full vectors, instead of 3 times k. With the
+1,000 candidates that is the default since wardowl 3.5. On a million chunks, searched for 10:
+
+| User may read | Recall@10 up to 3.4 | since 3.5 | Median up to 3.4 | since 3.5 |
+|---|---|---|---|---|
+| 0.1% | 0.937 | 0.997 | 18.0 ms | 5.5 ms |
+| 1% | 0.655 | 0.989 | 12.5 ms | 9.3 ms |
+| 10% | 0.806 | 0.941 | 6.9 ms | 10.4 ms |
+| everything | 0.874 | 0.972 | 8.3 ms | 7.0 ms |
+
+The old defaults were measured first, before the server had warmed up, so their medians are too high: one user
+searching for 20 seconds at 1% readable then saw 6.4 ms, against 7.3 with the new ones. The server finished 249
+searches a second instead of 296, at 1% readable.
+
+**Users who may read about 10% are
+the weakest case**, and `int8_hnsw` found no more for them, with 500 candidates and rescoring (0.941) or with
+1,000 and none (0.931). It holds 8 bits for each dimension in memory, where `bbq_hnsw` holds one
+([full results](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/msmarco-1m-elasticsearch-rescoring.md)).
+For users in several groups of a tenant, the old defaults found as little as 0.83 of the true top 10, and
+the new ones at least 0.97 ([Benchmarks](../benchmarks.md#tenant-and-group-filters-by-store)).
+
+**An index made before 3.5 keeps its rescoring** of 3 times k, and searches it with the new 1,000
+candidates. Raise the rescoring once; Elasticsearch takes the change at once and builds nothing again:
+
+```python
+client.indices.put_mapping(
+    index="docs",
+    properties={
+        "embedding": {
+            "type": "dense_vector",
+            "dims": 768,  # the index's own
+            "similarity": "cosine",
+            "index_options": {"type": "bbq_hnsw", "rescore_vector": {"oversample": 10}},
+        }
+    },
+)
+```
+
+Do this only if `client.indices.get_mapping(index="docs")` shows the type `bbq_hnsw`. To search as before, pass
+`num_candidates=100`, and `index_options={"type": "bbq_hnsw"}` when you create the index.
 
 ## How permissions are indexed
 

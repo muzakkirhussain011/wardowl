@@ -305,6 +305,34 @@ LEGACY = {"properties": {"metadata": {"type": "object", "enabled": False}, "need
 CURRENT = {"properties": {"metadata": {"type": "object", "enabled": False}, TERMS_FIELD: {"type": "keyword"}}}
 
 
+@pytest.mark.parametrize(
+    ("version", "dim", "given", "options"),
+    [
+        ("9.1.0", 384, None, {"type": "bbq_hnsw", "rescore_vector": {"oversample": 10}}),
+        ("10.0.0-SNAPSHOT", 1024, None, {"type": "bbq_hnsw", "rescore_vector": {"oversample": 10}}),
+        ("9.1.0", 383, None, None),
+        ("9.0.4", 1024, None, None),
+        ("8.19.2", 1024, None, None),
+        ("unknown", 1024, None, None),
+        (None, 1024, None, None),
+        ("9.5.5", 1024, {"type": "hnsw"}, {"type": "hnsw"}),
+    ],
+)
+def test_create_index_asks_for_more_rescoring_only_where_the_server_quantizes_to_one_bit(version, dim, given, options):
+    from wardowl.backends.elasticsearch import create_index
+
+    def info():
+        if version is None:
+            raise PermissionError("cluster:monitor/main is not allowed")
+        return {"version": {"number": version}}
+
+    created = []
+    indices = SimpleNamespace(exists=lambda index: False, create=lambda **request: created.append(request))
+    create_index(SimpleNamespace(indices=indices, info=info), "docs", dim, index_options=given)
+    [request] = created
+    assert request["mappings"]["properties"]["embedding"].get("index_options") == options
+
+
 def test_create_index_refuses_an_index_that_needtoknow_1x_created():
     # Its mapping has needtoknow_terms and, under dynamic: false, can never index wardowl_terms, so
     # every pre-filtered search found nothing, with no error.
