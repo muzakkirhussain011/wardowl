@@ -40,6 +40,13 @@ backend = RedisBackend(client, "chunks", embed=embed, ef_runtime=200)
 On a million chunks that took 0.1 to 1.2 ms more at the median and found 0.97 of the true top 10 instead of
 0.76 for users who may read everything ([Search breadth](integrations/redis.md#search-breadth)).
 
+**Elasticsearch: raise the rescoring of each index you already have, once**, if its vectors have 384
+dimensions or more and it was made on Elasticsearch 9.1 or later. [What the defaults
+find](integrations/elasticsearch.md#what-the-defaults-find) has the call. New indexes get it from
+`create_index`, and every search now considers 1,000 candidates instead of 100. On a million chunks that
+found 0.94 to 1.00 of the true top 10 instead of 0.65 to 0.94, and the server finished 249 searches a second
+instead of 296.
+
 **LanceDB: check that the slower search is fast enough for you.** With an IVF index it finds 0.955 or more
 of the true top 10 instead of about half, and takes four times as long: 31 ms instead of 7 on a million
 chunks at 1% readable. `LanceDBBackend(..., nprobes=None, refine_candidates=None)` searches as before

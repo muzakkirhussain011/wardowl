@@ -26,6 +26,12 @@ All notable changes are recorded here. The format follows
   million chunks, recall@10 for users who may read all of them rises from 0.76 to 0.97, and the server
   finishes as many searches a second as before. `ef_runtime=` changes it. **An existing index keeps its 10:
   pass `ef_runtime=200` to `RedisBackend`**, which does the same for each search.
+- **Elasticsearch: searches find more of the right chunks.** `ElasticsearchBackend` considers 1,000 candidates
+  (`num_candidates`) instead of 100. Where Elasticsearch would index with `bbq_hnsw` (9.1 and later, from 384
+  dimensions), `create_index` asks it to rank 10 times k chunks again instead of 3 times. On a million chunks
+  recall@10 was 0.94 to 1.00 instead of 0.65 to 0.94, and the server finished 249 searches a second instead of
+  296. **An existing index keeps its rescoring until you
+  [raise it](https://muzakkirhussain011.github.io/wardowl/upgrading.html#from-34-to-35).**
 - **LanceDB: with an IVF index, searches find nearly all of the right chunks instead of about half, and take
   four times as long.** `LanceDBBackend` now reads 100 partitions (`nprobes`) and ranks 500 chunks again with
   their full vectors (`refine_candidates`, new). On a million chunks recall@10 rose from about 0.5 to 0.955

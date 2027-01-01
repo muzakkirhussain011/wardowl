@@ -120,7 +120,7 @@ class EngineBackend:
         vector_field: str = "embedding",
         content_field: str = "content",
         metadata_field: str = "metadata",
-        num_candidates: int = 100,
+        num_candidates: int = 1000,
         refresh: bool | str = "wait_for",
         mode: str = "vector",
         async_client: Any = None,

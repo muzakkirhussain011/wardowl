@@ -30,6 +30,7 @@ What the unit, property and acceptance tests leave open, tested with pass criter
 | V23 | The same as V19 on Milvus, Chroma and MongoDB | `tenant_recall_stores.py` | As V19. Tried beside the defaults: a search breadth of 400 |
 | V24 | Does a better default on Elasticsearch find the right chunks? | As V22, with four settings, and today's default beside those that pass V19 | As V22. Of the settings that pass both, the one with the most searches a second becomes the default for new indexes. If none does, the one with the best lowest recall becomes it only when that is at least 0.90 and today's default is under it at every share; the guide then names the case under 0.95 |
 | V25 | Does LanceDB keep the recall when a fixed number of chunks is ranked again, whatever k is? | As V22 | `nprobes=100`, and 500 chunks ranked again. As V22, and a post-filtered search at 1% readable takes at most twice as long as before |
+| V26 | Does the code that came out of V24 do what was measured? | `tenant_recall_stores.py`, with no setting given | As V19, for an index `create_index` makes, and for one filled with Elasticsearch's own options and changed with `put_mapping` afterwards |
 
 Limits: one machine with 4 virtual CPUs runs the database, wardowl and the load generator; vectors are synthetic, so
 recall and latency here do not stand for a real corpus (see `docs/benchmarks.md` for those); only the stores named above are soaked. OpenFGA and SpiceDB
@@ -73,8 +74,12 @@ V22 to V25 were added on the same day, each before its first run. All three stor
 **LanceDB passed**, but at 1% readable a post-filtered search took 1.4 seconds instead of 0.1, because `refine_factor` multiplies the 1,000 chunks it asks for.
 V22 had not asked about that, so the setting was not used, and V25 was written for a fixed 500 chunks. **V25 passed** (`lancedb_500_ranked_again`): the
 post-filtered search takes 1.7 times as long as before. The peak falls from 236 searches a second to 52; no criterion covered that, and the guide says so.
-V23 **passed on Milvus and MongoDB** at wardowl's defaults (`milvus`, `mongodb`). Chroma's part of V23 and the benchmark of V24 were still running when this was
-written; of V24's four settings, three pass V19's cases (`elasticsearch_bbq_x10_1000`, `elasticsearch_int8_1000`, `elasticsearch_int8_x3_500`).
+V23 **passed on Milvus and MongoDB** at wardowl's defaults (`milvus`, `mongodb`). Chroma's part was still running when this was written.
+V24: three of the four settings pass V19's cases (`elasticsearch_bbq_x10_1000`, `elasticsearch_int8_1000`, `elasticsearch_int8_x3_500`), and **none passes the
+published benchmark**: at 10% readable they found 0.9410, 0.9307 and 0.9407. Full-precision `hnsw` had found 0.928 there in November, so quantization is not the
+reason. By the rule for that case `bbq_hnsw`, rescoring 10 times k, with 1,000 candidates became the default. Its lead over the third setting is one chunk in 3,000.
+V26 **missed its criterion in its first run** (0.885), because `benchmarks/stores.py` asked for 100 candidates whenever none were given, and so did not test the
+default. With that repaired it **passed** (`elasticsearch_new` 0.968, `elasticsearch_upgraded` 0.965). Earlier runs are not affected: 100 was the default then.
 
 The harness of V9 and V10 raised its own `StaleRevision` wrongly until 2026-12-31, so the late writes it refused are counted as `late writes failed` in
 those five result files. They were refused all the same, and no verdict depends on the name.

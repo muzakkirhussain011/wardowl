@@ -301,9 +301,12 @@ Median latency of a pre-filtered retrieval, one query at a time, in milliseconds
   failed, all on Qdrant, one at 8 users and two at 16, out of about 18,800 and 18,900 at those
   settings; they returned errors, not data. What the stores differ in is recall and speed at their
   defaults.
-- **Elasticsearch's lower recall comes from its default index.** For 384-dimensional vectors,
+- **Elasticsearch ran with its own settings here, and its lower recall comes from its default index.**
+  Since 3.5 wardowl searches deeper, which found at least 0.941 at every share and finishes 249 searches a
+  second instead of 296 ([before and after](integrations/elasticsearch.md#what-the-defaults-find)). For
+  384-dimensional vectors,
   Elasticsearch 9.1 and later index with `bbq_hnsw`, a 1-bit quantization that costs recall, and
-  the backend asks each shard for 100 candidates. Measured in a separate session with
+  the backend asked each shard for 100 candidates. Measured in a separate session with
   `num_candidates=500`, `int8_hnsw` reached 0.986, 0.979, 0.930 and 0.971 pre-filtered recall
   (0.1% to 100% readable), and full-precision `hnsw` 1.000, 1.000, 0.928 and 0.986, at median
   latencies of 7.1 to 15.6 ms and 7.4 to 14.5 ms against 5.6 to 11.2 ms here
@@ -365,8 +368,9 @@ group in two fields and in one, so 60 cases for each row.
 | | `ef_search=400` | 0.896 | 3 | 20.7 ms |
 | | `candidates=50, max_scan_tuples=200_000, scan_mem_multiplier=4` | 0.955 | 0 | 22.2 ms |
 | | `candidates=100` | 0.969 | 0 | 23.7 ms |
-| Elasticsearch | defaults | 0.831 | 52 | 7.6 ms |
-| | `int8_hnsw` and `num_candidates=500` | 0.954 | 0 | 6.2 ms |
+| Elasticsearch | wardowl's defaults since 3.5 | 0.968 | 0 | 6.5 ms |
+| | Elasticsearch's index and 100 candidates, used up to 3.4 | 0.831 | 52 | 7.6 ms |
+| | `int8_hnsw`, rescoring 3 times k, `num_candidates=500` | 0.959 | 0 | 5.1 ms |
 | LanceDB | wardowl's defaults since 3.5 | 0.970 | 0 | 16.8 ms |
 | | LanceDB's defaults, used up to 3.4 | 0.425 | 60 | 6.2 ms |
 
@@ -382,7 +386,7 @@ group in two fields and in one, so 60 cases for each row.
 
 Run on 2027-01-01, in several sessions, so compare recall between rows, and latency only roughly. The
 [scripts, criteria and raw results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation) are V18
-to V25. Pinecone, Vespa, Cassandra and FAISS were not measured.
+to V26. Pinecone, Vespa, Cassandra and FAISS were not measured.
 
 ## Limits of these benchmarks
 

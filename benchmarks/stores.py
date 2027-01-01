@@ -188,7 +188,7 @@ class Milvus:
     def backend(self, embed: Any, users: int) -> Any:
         from wardowl.backends.milvus import MilvusBackend
 
-        return MilvusBackend(self.client, NAME, embed, ef=self.ef_search or 100)
+        return MilvusBackend(self.client, NAME, embed, **({"ef": self.ef_search} if self.ef_search else {}))
 
 
 class SearchEngine:
@@ -235,7 +235,8 @@ class SearchEngine:
         }
 
     def backend(self, embed: Any, users: int) -> Any:
-        return self._backend(self.client, NAME, embed, num_candidates=self.ef_search or 100)
+        given = {"num_candidates": self.ef_search} if self.ef_search else {}  # else the backend's own default
+        return self._backend(self.client, NAME, embed, **given)
 
 
 class Weaviate:
@@ -434,7 +435,8 @@ class MongoDB:
     def backend(self, embed: Any, users: int) -> Any:
         from wardowl.backends.mongodb import MongoDBBackend
 
-        return MongoDBBackend(self.collection, embed, num_candidates=self.ef_search or 100)
+        given = {"num_candidates": self.ef_search} if self.ef_search else {}
+        return MongoDBBackend(self.collection, embed, **given)
 
 
 STORES = (
