@@ -50,6 +50,10 @@ def test_every_authorizer_and_extra_it_names_exists():
     for module, name in re.findall(r"`(wardowl\.authorizers\.\w+)\.(\w+)`", text):
         source = (ROOT / module.replace(".", "/")).with_suffix(".py").read_text(encoding="utf-8")
         assert f"class {name}" in source, f"{module}.{name}"
+    syncs = re.findall(r"`(wardowl\.sync(?:\.\w+)?)\.([A-Z]\w+)`", text)
+    assert {name for _, name in syncs} == {"GoogleDriveACL", "ConfluenceACL", "JiraACL", "AccessLevels"}
+    for module, name in syncs:
+        assert hasattr(importlib.import_module(module), name), f"{module}.{name}"
     for name in ("MetadataACLAuthorizer", "AllOf", "TenantAuthorizer", "AuthorizationError", "SearchError"):
         assert name in text
         assert hasattr(importlib.import_module("wardowl"), name)
