@@ -22,6 +22,22 @@ All notable changes are recorded here. The format follows
   finished 81 searches a second instead of 200. For users with a single group the peak was 224 instead of 239.
   [Permission filters and recall](https://muzakkirhussain011.github.io/wardowl/integrations/qdrant.html#permission-filters-and-recall)
   has the numbers, and how to keep Qdrant's defaults.
+- **Redis: `create_index` sets HNSW's search breadth to 200 candidates; Redis's own default is 10.** On a
+  million chunks, recall@10 for users who may read all of them rises from 0.76 to 0.97, and the server
+  finishes as many searches a second as before. `ef_runtime=` changes it. **An existing index keeps its 10:
+  pass `ef_runtime=200` to `RedisBackend`**, which does the same for each search.
+- **LanceDB: with an IVF index, searches find nearly all of the right chunks instead of about half, and take
+  four times as long.** `LanceDBBackend` now reads 100 partitions (`nprobes`) and ranks 500 chunks again with
+  their full vectors (`refine_candidates`, new). On a million chunks recall@10 rose from about 0.5 to 0.955
+  or more, the median search took 31 ms instead of 7 at 1% readable, and the machine finished 52 searches a second
+  instead of 236. `nprobes=None, refine_candidates=None` searches as before. A `refine_factor` you pass still
+  decides, and a table without an index is not affected.
+
+### Added
+
+- `PgVectorBackend(candidates=...)` makes a search look for that many rows and return the nearest k of
+  them. With 100, recall@10 on a million chunks was 0.949 to 0.978 instead of 0.887 to 0.966, and the
+  server finished 33 searches a second instead of 91. It is off by default.
 
 ### Fixed
 

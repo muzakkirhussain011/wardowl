@@ -483,7 +483,8 @@ def test_create_index_builds_hnsw_or_an_exact_flat_index():
     create_index(client, "idx", 4, m=8, ef_construction=64)
     create_index(client, "idx", 4, algorithm="FLAT")
     hnsw, flat = client.commands
-    assert hnsw[hnsw.index("VECTOR") + 1 :][:2] == ("HNSW", "10") and hnsw[-4:] == ("M", "8", "EF_CONSTRUCTION", "64")
+    assert hnsw[hnsw.index("VECTOR") + 1 :][:2] == ("HNSW", "12")
+    assert hnsw[-6:] == ("M", "8", "EF_CONSTRUCTION", "64", "EF_RUNTIME", "200")
     assert flat[flat.index("VECTOR") + 1 :] == ("FLAT", "6", "TYPE", "FLOAT32", "DIM", "4", "DISTANCE_METRIC", "COSINE")
     with pytest.raises(ValueError, match="algorithm"):
         create_index(client, "idx", 4, algorithm="IVF")

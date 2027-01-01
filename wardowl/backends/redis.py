@@ -161,11 +161,14 @@ def create_index(
     algorithm: str = "HNSW",
     m: int = 16,
     ef_construction: int = 200,
+    ef_runtime: int = 200,
 ) -> None:
     """Create the index if it does not exist: the permission terms as a TAG field and a cosine
     vector index, over the hashes whose keys start with `prefix`.
 
-    `algorithm="HNSW"` (the default, tuned by `m` and `ef_construction`) is approximate. Redis
+    `algorithm="HNSW"` (the default, tuned by `m` and `ef_construction`) is approximate. Its
+    searches keep `ef_runtime` candidates (Redis's own default is 10), unless the backend's
+    `ef_runtime` says otherwise. Redis
     indexes a hash again whenever any of its fields changes, so `set_metadata` removes and re-adds
     the chunk's vector in the graph, and a small, often-changed graph can then miss a chunk.
     `algorithm="FLAT"` compares the query with every vector: exact, and fast enough for indexes of
@@ -181,8 +184,8 @@ def create_index(
     millions of keys that takes a while: create the index before the application starts.
     """
     if algorithm == "HNSW":
-        vector = ["HNSW", "10", "TYPE", "FLOAT32", "DIM", str(dim), "DISTANCE_METRIC", "COSINE",
-                  "M", str(m), "EF_CONSTRUCTION", str(ef_construction)]  # fmt: skip
+        vector = ["HNSW", "12", "TYPE", "FLOAT32", "DIM", str(dim), "DISTANCE_METRIC", "COSINE",
+                  "M", str(m), "EF_CONSTRUCTION", str(ef_construction), "EF_RUNTIME", str(ef_runtime)]  # fmt: skip
     elif algorithm == "FLAT":
         vector = ["FLAT", "6", "TYPE", "FLOAT32", "DIM", str(dim), "DISTANCE_METRIC", "COSINE"]
     else:
@@ -236,7 +239,7 @@ class RedisBackend:
     """Vector search on the Redis Query Engine, with the permission filter applied inside the search.
 
     `embed` turns text into a vector (your embedding model). Chunks are hashes under `prefix` (the
-    document id appended). `ef_runtime` is HNSW's search breadth (Redis's default when None).
+    document id appended). `ef_runtime` is HNSW's search breadth (the index's own when None).
     Scores are cosine similarity, 1 minus Redis's cosine distance. Pass `async_client` (a
     `redis.asyncio.Redis`) for a native `asearch`; otherwise async calls run `search` in a thread.
     Without `embed`, search with `Query(vector=...)` and pass `embeddings` to `add`.

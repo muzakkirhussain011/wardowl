@@ -19,6 +19,7 @@ the same permission filter, once `create_indexes(table, content_field="content")
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
@@ -137,8 +138,11 @@ class LanceDBBackend:
 
     `embed` turns text into a vector (your embedding model); without it, search with
     `Query(vector=...)` and pass `embeddings` to `add`. Scores are cosine similarity, 1 minus
-    LanceDB's cosine distance. `nprobes` and `refine_factor` tune an IVF index if the table has one.
-    Async calls run `search` in a thread.
+    LanceDB's cosine distance. Two settings tune an IVF index if the table has one:
+    `nprobes`, how many partitions a search reads, and `refine_candidates`, how many of the nearest
+    chunks it ranks again with their full vectors (at least k). `refine_factor` sets the latter as a
+    multiple of k instead. `nprobes=None, refine_candidates=None` leaves LanceDB's own settings,
+    which on real text missed half of the right chunks. Async calls run `search` in a thread.
 
     `mode="keyword"` searches the text with the table's full-text index instead (build it with
     `create_indexes(table, content_field="content")`), under the same permission filter. Scores are
@@ -157,8 +161,9 @@ class LanceDBBackend:
         vector_field: str = "vector",
         content_field: str = "content",
         metadata_field: str = "metadata",
-        nprobes: int | None = None,
+        nprobes: int | None = 100,
         refine_factor: int | None = None,
+        refine_candidates: int | None = 500,
     ) -> None:
         if mode not in ("vector", "keyword"):
             raise ValueError(f"mode must be 'vector' or 'keyword', not {mode!r}")
@@ -170,6 +175,14 @@ class LanceDBBackend:
         self.metadata_field = metadata_field
         self.nprobes = nprobes
         self.refine_factor = refine_factor
+        self.refine_candidates = refine_candidates
+
+    def _refine_factor(self, k: int) -> int | None:
+        # LanceDB multiplies the factor by k. A fixed one would rank 50,000 chunks again for the
+        # 1,000 that post-filtering asks for.
+        if self.refine_factor is not None or self.refine_candidates is None:
+            return self.refine_factor
+        return max(1, math.ceil(self.refine_candidates / k))
 
     # ---- writing -----------------------------------------------------------------------------
 
@@ -294,8 +307,9 @@ class LanceDBBackend:
             builder = builder.distance_type("cosine").select(columns).limit(k)
             if self.nprobes is not None:
                 builder = builder.nprobes(self.nprobes)
-            if self.refine_factor is not None:
-                builder = builder.refine_factor(self.refine_factor)
+            factor = self._refine_factor(k)
+            if factor is not None:
+                builder = builder.refine_factor(factor)
         if where is not None:
             builder = builder.where(where, prefilter=True)
         hits = [self._hit(row) for row in builder.to_list()]

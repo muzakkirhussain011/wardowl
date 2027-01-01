@@ -647,6 +647,33 @@ def test_pgvector_ef_search_must_be_an_integer_from_1_to_1000(bad):
         PgVectorBackend(None, EMBED, ef_search=bad)
 
 
+@pytest.mark.parametrize("bad", [0, 1.5, True, "100"])
+def test_pgvector_candidates_must_be_a_positive_integer(bad):
+    from wardowl.backends.pgvector import PgVectorBackend
+
+    with pytest.raises(ValueError, match="candidates"):
+        PgVectorBackend(None, EMBED, candidates=bad)
+
+
+@pytest.mark.parametrize(
+    ("given", "k", "exact", "looked_for"),
+    [
+        ({}, 10, False, 10),
+        ({"candidates": 100}, 10, False, 100),
+        ({"candidates": 100}, 250, False, 250),
+        ({"candidates": 100}, 10, True, 10),
+    ],
+)
+def test_pgvector_looks_for_as_many_rows_as_candidates_says(given, k, exact, looked_for):
+    pytest.importorskip("psycopg")
+    from wardowl.backends.pgvector import PgVectorBackend
+
+    backend = PgVectorBackend(None, EMBED, **given)
+    statement, params = backend._query("[1,0]", k, In("team", ["hr"]), exact)
+    assert params[-2:] == [looked_for, k]
+    assert statement.as_string(None).count("LIMIT %s") == 2
+
+
 def test_pgvector_ef_search_holds_for_the_search_only(pgvector_pool):
     from psycopg import sql
 
@@ -654,7 +681,7 @@ def test_pgvector_ef_search_holds_for_the_search_only(pgvector_pool):
 
     class Probe(PgVectorBackend):
         # Returns the setting the search query sees, in place of rows.
-        def _query(self, query_vector, k, f):
+        def _query(self, query_vector, k, f, exact):
             return sql.SQL("SELECT current_setting('hnsw.ef_search'), '', NULL, 0.0"), []
 
     [hit] = Probe(pgvector_pool, EMBED, table="wo_hnsw", ef_search=123).search("anything", 1)
@@ -901,7 +928,7 @@ def test_pgvector_scan_limits_hold_for_the_search_only(pgvector_pool):
 
     class Probe(PgVectorBackend):
         # Returns the settings the search query sees, in place of rows.
-        def _query(self, query_vector, k, f):
+        def _query(self, query_vector, k, f, exact):
             settings = sql.SQL(
                 "SELECT current_setting('hnsw.max_scan_tuples') || ' ' || current_setting('hnsw.scan_mem_multiplier')"
                 " || ' ' || current_setting('work_mem'), '', NULL, 0.0"

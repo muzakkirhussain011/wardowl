@@ -70,7 +70,7 @@ the nearest chunks the user may read and still say `complete=True`; a shorter on
   slower as the index grows. For users allowed part of 200,000 real passages of 384 dimensions, the
   defaults found as little as 0.83 of the true top 10. `num_candidates=500` alone found at least
   0.84, `{"type": "int8_hnsw"}` alone 0.88, and the two together 0.95, as fast as the defaults
-  ([Benchmarks](../benchmarks.md#tenant-and-group-filters-on-every-store)).
+  ([Benchmarks](../benchmarks.md#tenant-and-group-filters-by-store)).
 - **OpenSearch:** the query takes no candidate count. With the Lucene engine (the default), HNSW
   examines as many neighbours as the query's `k`, which is the number of chunks the retriever asks
   for: `k`, more when post-filtering, or a [reranker's](../reranking.md) depth. With the Faiss
