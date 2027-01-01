@@ -6,6 +6,23 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Qdrant: searches with a permission filter find more of the right chunks, and on large collections take
+  longer.** With Qdrant's own defaults a search could miss chunks the user may read. On real text,
+  recall@10 was under 0.95 in 25 of 120 cases, and 0.36 for a user in three groups that each held 2% of the
+  chunks; now it is 0.96 or more in all we measured. Nobody was returned a chunk they may not read, before
+  or after. Two settings changed:
+  - `create_collection` has a new argument, `full_scan_threshold`, and sets it to 60,000 KB, so Qdrant answers
+    a filter that admits few chunks with an exact scan. **Existing collections keep theirs: raise it once**,
+    with `client.update_collection("docs", hnsw_config=models.HnswConfigDiff(full_scan_threshold=60_000))`.
+  - `QdrantBackend` without `search_params` uses ACORN when there is a filter. Servers before 1.16 ignore it.
+
+  On a million chunks filtered by tenant and group, the median search took 20 ms instead of 10, and the server
+  finished 81 searches a second instead of 200. For users with a single group the peak was 224 instead of 239.
+  [Permission filters and recall](https://muzakkirhussain011.github.io/wardowl/integrations/qdrant.html#permission-filters-and-recall)
+  has the numbers, and how to keep Qdrant's defaults.
+
 ### Fixed
 
 - `create_indexes` for LanceDB no longer uses two calls that LanceDB deprecated. The indexes it builds

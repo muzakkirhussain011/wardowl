@@ -37,6 +37,9 @@ writes nothing if it fails; once a check passes it does not check again. Write s
 chunks into a new one ([Upgrading](../upgrading.md#2-index-your-chunks-again)). The check reads a
 sample, so older points after the first 16 are not found; searches are not checked.
 
+On a new collection it also raises Qdrant's `full_scan_threshold`, so that searches by users who may
+read little are exact ([why](#permission-filters-and-recall)).
+
 The default `keyword_fields` do not include `tenant`, the field
 [`TenantAuthorizer`](../combining.md#tenant-isolation) filters on. In a collection that holds
 several tenants, add it, so that Qdrant plans the tenant condition with an index:
@@ -120,11 +123,13 @@ value that differs only in its last character matches only its own chunk, before
 
 ## Search quality and async
 
-`search_params=` takes a `qdrant_client.models.SearchParams`: `SearchParams(hnsw_ef=128)` searches
-deeper for higher recall, `SearchParams(acorn=models.AcornSearchParams(enable=True,
-max_selectivity=1.0))` turns on ACORN ([below](#filters-on-common-values)), and
-`SearchParams(exact=True)` searches by brute force. With `exact=True` (and without
-`indexed_only=True`, which skips segments still being indexed), the backend declares
+Without `search_params`, wardowl searches with ACORN when there is a filter, because Qdrant's
+defaults can miss many of the chunks a user may read ([below](#permission-filters-and-recall)).
+`search_params=` takes a `qdrant_client.models.SearchParams`, which is then used as it is for every
+search. `SearchParams(hnsw_ef=128)` searches deeper for higher recall,
+`SearchParams(acorn=models.AcornSearchParams(enable=True, max_selectivity=1.0))` is what wardowl
+uses by itself, and `SearchParams(exact=True)` searches by brute force. With `exact=True` (and
+without `indexed_only=True`, which skips segments still being indexed), the backend declares
 `exact_search`, so a result shorter than k proves that the user may read no more and says
 `complete=True`. Pass `async_client=AsyncQdrantClient(...)` for a native `aretrieve`; without it,
 async calls run the sync search in a thread.
@@ -142,30 +147,90 @@ wardowl such a search raises `SearchError` and returns nothing, so search again.
 searches failed then, but each took about 43 ms with 8 threads, where the default took 16. On any other
 host name the client reuses connections by default.
 
-## Filters on common values
+## Permission filters and recall
 
-Qdrant plans each filtered search per segment, from an estimate of how many points the filter
-admits. When it admits few, Qdrant searches them exactly, through the payload index. When it admits
-many, Qdrant walks the HNSW graph and skips every neighbour that fails the filter: it is neither
-scored nor followed. To keep the permitted points connected, Qdrant adds extra graph edges for the
-values of payload fields indexed when the graph is built, per field, never per combination of
-fields, and only for values within a size window: a value shared by too large a share of the
-points gets no extra edges
-([Indexing](https://qdrant.tech/documentation/concepts/indexing/),
-[Search](https://qdrant.tech/documentation/search/search/),
-[Filtered vector search with ACORN](https://qdrant.tech/articles/filtered-vector-search-acorn/)).
+Qdrant estimates how many points a filter admits. When they are few, it scans them exactly. When they
+are many, it walks its graph and follows only the points that pass. To keep those connected, it adds
+links between points that share a value, but
+([Qdrant's explanation](https://qdrant.tech/articles/filtered-vector-search-acorn/)):
 
-Permission filters often hit exactly that case. A tenant that holds most of the collection, or a
-shared corpus tagged with every tenant or readable by everyone, makes the filter's values common,
-so they get no extra edges and Qdrant searches the graph. If the points a user may read are few
-near the question and cut off from each other in the graph, the search can miss them and return
-other permitted chunks instead. In wardowl's acceptance run on Kaggle, where a shared knowledge base
-carried every tenant's value, this is the likely reason Qdrant found only 0.56 of the true top 10,
-searching with `hnsw_ef=128` and without ACORN. Misses that come back as k other chunks are
-invisible to `complete`; a search that returns fewer than k says `complete=False`
-([Concepts](../concepts.md#what-a-result-tells-you)).
+- **not for small groups:** a user in several of them passes too many points to scan, and none are linked,
+- **not for values that most points share**, such as a shared corpus or `"*"`,
+- **never for combinations**, such as a tenant and a group.
 
-How much that costs depends on your vectors. We changed permissions, replaced chunks, and measured
+The search can then miss many of the points the user may read. You get k chunks, all of them
+permitted, but not the best ones, and `complete` cannot tell you: it says whether you got k chunks,
+not which ([Concepts](../concepts.md#what-a-result-tells-you)).
+
+Since 3.5, wardowl therefore changes two settings:
+
+1. **`create_collection` raises the collection's `full_scan_threshold`** from Qdrant's 10,000 KB to 60,000. A
+   filter that admits less is answered by an exact scan: in each of the collection's segments up to
+   40,000 vectors of 384 dimensions, or 10,000 of 1,536.
+2. **Above it, a search with a filter uses ACORN**, which also looks at the neighbours of the points it
+   skips, unless you pass `search_params`.
+
+Recall@10 on real text, 200,000 chunks:
+
+| Setting | Tenant and group: lowest case, and how many under 0.95 | One field: lowest case, and how many under 0.95 |
+|---|---|---|
+| Qdrant's defaults, which wardowl used up to 3.4 | 0.831, 19 of 90 | **0.360**, 6 of 30 |
+| `SearchParams(hnsw_ef=256)` | 0.933, 2 of 90 | 0.508, 3 of 30 |
+| `SearchParams(hnsw_ef=512)` | 0.958, 0 of 90 | 0.602, 3 of 30 |
+| ACORN alone | 0.989, 0 of 90 | 0.966, 0 of 30 |
+| **wardowl's defaults since 3.5** | 0.974, 0 of 30 | 0.975, 0 of 30 |
+| `SearchParams(exact=True)` | 0.993, 0 of 90 | 0.995, 0 of 30 |
+
+The worst case is an ordinary one: a user in three groups that each hold 2% of the chunks.
+
+**It costs time on large collections.** On a million chunks, with users in several groups (medians
+of 15 cases, searches a second from eight threads):
+
+| | Lowest recall@10 | Median latency | Searches a second |
+|---|---|---|---|
+| Tenant and group, Qdrant's defaults | 0.850 | 9.8 ms | 200 |
+| Tenant and group, wardowl's since 3.5 | 0.979 | 19.5 ms | 81 |
+| One field, Qdrant's defaults | 0.878 | 7.3 ms | 248 |
+| One field, wardowl's since 3.5 | 0.972 | 12.2 ms | 153 |
+
+For users with a single group, which Qdrant's defaults serve well, the difference is smaller. In the
+[published
+benchmark](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/msmarco-1m-qdrant-scan-threshold.md),
+both in one session:
+
+| Share of a million chunks the user may read | Qdrant's defaults: recall@10, median | wardowl's since 3.5: recall@10, median |
+|---|---|---|
+| 0.1% | 0.998, 5.0 ms | 0.998, 5.0 ms |
+| 1% | 0.990, 7.4 ms | 0.996, 8.0 ms |
+| 10% | 0.973, 7.5 ms | 0.986, 28.9 ms |
+| 100% | 0.969, 8.4 ms | 0.973, 7.5 ms |
+| Most searches a second, at 1% | 239 | 224 |
+
+- **A collection you already have keeps its threshold.** Raise it once. Qdrant took 11 seconds for
+  200,000 chunks:
+
+  ```python
+  client.update_collection("docs", hnsw_config=models.HnswConfigDiff(full_scan_threshold=60_000))
+  ```
+
+  Until then, ACORN also searches what an exact scan would answer faster: at 1% of a million chunks, 62 ms
+  instead of 9.
+- **To keep Qdrant's defaults, undo both settings:** `full_scan_threshold=None` on `create_collection`, and
+  `search_params=models.SearchParams()` on the backend. Do not undo only the second: with the higher
+  threshold Qdrant links fewer groups, and its plain search then found as little as 0.56.
+- **Your own `search_params` are used as they are**, so add `acorn=` to them. The same goes for
+  searches you send to Qdrant yourself with a filter from `filter_to_qdrant`.
+- **If you need more searches a second**, name tenant and group in one field, such as `acme/hr`.
+- **Servers before 1.16 ignore ACORN**, without an error. Upgrade them, or use `exact=True`.
+
+MS MARCO passages, bge-small-en-v1.5 embeddings, 200 questions, tenants that hold 1% to 50% of the
+chunks, users in 1, 3 or 8 of 10 groups, groups given by chance and, at 200,000, by topic. Qdrant
+1.21.0 with 4 virtual CPUs, 2027-01-01. The rows come from several sessions, except where it says
+one ([scripts, criteria and
+results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation), V18, V20 and V21). No
+search returned a chunk its user may not read.
+
+Permissions that keep changing matter too. We changed permissions, replaced chunks, and measured
 recall@10 again, on real text and on synthetic vectors, which are much harder to search:
 
 | Setting | Real text: lowest of 32 cases | Synthetic: just loaded | Synthetic: after 10 minutes of changes |
@@ -176,28 +241,21 @@ recall@10 again, on real text and on synthetic vectors, which are much harder to
 | ACORN and the higher `hnsw_ef` | 0.99 | 1.00 | 0.98 |
 | `exact=True` | 0.99 | 1.00 | 1.00 |
 
-**On real text the defaults were enough, so wardowl leaves Qdrant's settings alone.** Raising `hnsw_ef`
-to 256 took the median from about 7 to 10 ms where users could read 30% of the chunks. ACORN took
-it to 18 ms for about the same recall.
+Real text: 200,000 passages, one field, users who can read 1%, 10%, 30% or all of the chunks, before
+and after every chunk's permission changed one and three times and half the chunks were written
+again. Synthetic: 50,000 chunks, users who can read about 17%. Both on Qdrant 1.19.2, 2026-12-30.
+These 32 cases made us keep Qdrant's defaults in 3.4; none of them had a user in several small
+groups.
 
-Real text: 200,000 MS MARCO passages, 300 questions, bge-small-en-v1.5 embeddings, users who can read 1%,
-10%, 30% or all of the chunks, before and after every chunk's permission changed one and three times
-and half the chunks were written again. Synthetic: 50,000 chunks, users who can read about 17%. Both
-on Qdrant 1.19.2 with 4 virtual CPUs, 2026-12-30. On the synthetic vectors, Qdrant called directly gave
-the same recall in every row. No search returned a chunk its user may not read.
+Measure recall on your own chunks and permissions against `exact=True`, also after permissions have
+been changing for a while.
 
-Measure recall on your own chunks and permissions against `exact=True`, also after permissions have been
-changing for a while.
+If it is still low:
 
-What helps:
-
-- **ACORN** (Qdrant 1.16 and later) explores the neighbours of filtered-out neighbours, per query,
-  with no change to the index, at a cost in latency
-  ([Qdrant 1.16](https://qdrant.tech/blog/qdrant-1.16.x/)). It is used only when the planner
-  estimates that the filter admits at most `max_selectivity` of the points (0.4 by default; 1.0
-  means always), so set it higher for permission filters that admit a large share:
-  `SearchParams(hnsw_ef=128, acorn=models.AcornSearchParams(enable=True, max_selectivity=1.0))`.
-  If your own measurement shows low recall, raise `hnsw_ef` as well: the synthetic vectors needed both.
+- **A higher `hnsw_ef` with ACORN**, such as
+  `SearchParams(hnsw_ef=256, acorn=models.AcornSearchParams(enable=True, max_selectivity=1.0))`. Keep
+  `max_selectivity=1.0`: with Qdrant's 0.4, a filter that admits more than 40% of the points is searched
+  without ACORN.
 - **Per-tenant graphs.** A keyword index on the tenant field with `is_tenant=True`, and the
   collection's `hnsw_config` set to `m=0` with `payload_m=16`, builds a graph per tenant and no
   global one ([Multitenancy](https://qdrant.tech/documentation/manage-data/multitenancy/)). Keep a
