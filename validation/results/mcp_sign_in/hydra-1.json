@@ -1,0 +1,44 @@
+{
+ "hydra": {
+  "version": "v26.2.0"
+ },
+ "seed": 1,
+ "as it is: the SDK's client": {
+  "failed": 0,
+  "asked for": "openid offline_access",
+  "answered": 25,
+  "cases": 25,
+  "hits": 250,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "forbidden_nearer": 25
+ },
+ "as it is: mcp-remote": {
+  "failed": 0,
+  "asked for": null,
+  "answered": 1,
+  "cases": 1,
+  "hits": 10,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "forbidden_nearer": 1
+ },
+ "control: the SDK's client": {
+  "failed": "OAuthFlowError: Authorization server metadata issuer mismatch: https://login.test:9443 != https://login.test:9443/",
+  "asked for": null,
+  "answered": 0
+ },
+ "control: mcp-remote": {
+  "failed": 0,
+  "asked for": null,
+  "answered": 1,
+  "cases": 1,
+  "hits": 10,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "forbidden_nearer": 1
+ }
+}

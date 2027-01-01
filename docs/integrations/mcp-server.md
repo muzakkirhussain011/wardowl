@@ -1,7 +1,8 @@
 # Ready-to-run MCP server
 
 `wardowl mcp` serves a search tool to AI assistants from a configuration file, without any Python to
-write. It returns only what the person asking may read. It needs wardowl 3.8.0 or later.
+write. It returns only what the person asking may read. It needs wardowl 3.8.0 or later, and 3.8.1 or
+later for people to [sign in](#let-people-sign-in) over HTTP.
 
 Use it when your documents are in Qdrant, PostgreSQL with pgvector, Elasticsearch, OpenSearch or
 Chroma, and who may read them is stored with them or kept in OpenFGA. For anything else, build the
@@ -109,6 +110,7 @@ kind = "oidc"
 issuer = "https://login.example.com/realms/acme"
 audience = "knowledge"
 jwks_url = "https://login.example.com/realms/acme/protocol/openid-connect/certs"
+scopes = ["knowledge"]
 
 [server]
 transport = "http"
@@ -130,6 +132,53 @@ wardowl mcp --config wardowl.toml
   nothing is searched. A group change applies with the next token the provider issues.
 - **Several servers** behind one address work without sticky sessions: no state is kept between
   requests.
+
+### Let people sign in
+
+An assistant is given the server's address and the id of an application you registered with your identity
+provider. It finds the rest itself: without a token the server answers 401 and says where to sign in and
+which `scopes` to ask for. The assistant then opens the provider's own login page in the browser.
+
+In Keycloak (tested with 26.8):
+
+1. Under *Client scopes*, create `knowledge`. Add an *Audience* mapper with the custom audience
+   `knowledge`, and a *Group Membership* mapper with the claim name `groups`, both for the access token.
+   [Which ids and groups the token holds](http.md#mapping-a-real-providers-tokens) decides what your
+   permissions must name.
+2. Under *Clients*, create `assistant` with client authentication off, the standard flow on, and S256 as
+   the PKCE method. Allow the redirect URIs `http://localhost/*` and `http://127.0.0.1/*`, where an
+   assistant on the person's own machine waits for the answer.
+3. Add the client scope `knowledge` to that client, as optional or default.
+
+An assistant that starts its servers as programs reaches this one through
+[mcp-remote](https://github.com/geelen/mcp-remote):
+
+```json
+{
+  "mcpServers": {
+    "knowledge": {
+      "command": "npx",
+      "args": [
+        "-y", "mcp-remote", "https://knowledge.example.com/mcp", "3334",
+        "--static-oauth-client-info", "{\"client_id\": \"assistant\"}"
+      ]
+    }
+  }
+}
+```
+
+One that connects by itself asks for the address and the client id in its own settings.
+
+- **Register the application yourself**, as above. Keycloak refuses one that tries to register itself,
+  unless you change its policy for that, and other providers have no such registration at all.
+- **`scopes` is what an assistant asks for, not a check.** What lets a token in is its signature, issuer,
+  audience and times. Left out, it is `openid`, which is enough if the provider puts the audience and
+  the groups into every token of that application.
+- **Someone who leaves a group or the company** keeps the access in their current token until it expires.
+  Keep access tokens short, a few minutes: the assistant renews them by itself.
+- **Microsoft Entra ID** wants the scope's full name, such as `scopes = ["api://<application id>/search"]`, and in
+  its version 2.0 tokens the audience is the API's client id. This follows Microsoft's documentation; we
+  have not tested a sign-in with Entra ID.
 
 ## For one signed-in person, over stdio
 
@@ -198,6 +247,7 @@ embedded with. The text of every question goes there, so there is no default.
 | `kind` | `oidc`: the person a token names. `fixed`: one person, over stdio only |
 | `issuer`, `audience`, `jwks_url` | For `oidc`: what the token must say, and where the provider publishes its keys (https only) |
 | `token` (secret) | For `oidc` over stdio: the one token |
+| `scopes` | For `oidc` over HTTP: what an assistant asks the provider for when a person [signs in](#let-people-sign-in) (`["openid"]`) |
 | `groups_claim`, `require_groups` | The claim with the groups (`groups`), and whether a token without it is refused (`false`) |
 | `tenant_claim` | With `tenant = true`: the claim that names the customer |
 | `leeway` | Seconds a token's times may be off, for a clock that is a little behind (0) |

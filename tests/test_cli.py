@@ -341,13 +341,13 @@ def test_a_chroma_folder_is_searched_and_never_created(service, tmp_path, run):
 # ---- over HTTP ---------------------------------------------------------------------------------------
 
 
-@pytest.fixture
-def over_http(service):
+def listening(service, extra=""):
+    """Serve over HTTP on a free port of this machine, which is returned."""
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
     server = f'transport = "http"\nport = {port}\npublic_url = "http://localhost:{port}/mcp"'
-    served = cli.build(config(service, identity=oidc(), server=server), ENVIRON)
+    served = cli.build(config(service, identity=oidc(extra), server=server), ENVIRON)
     assert "the user of each request's token" in served.summary
     threading.Thread(target=serve, args=(make_server(served), served), daemon=True).start()
     for _ in range(100):
@@ -355,6 +355,12 @@ def over_http(service):
             if probe.connect_ex(("127.0.0.1", port)) == 0:
                 break
         time.sleep(0.05)
+    return port
+
+
+@pytest.fixture
+def over_http(service):
+    port = listening(service)
 
     def ask(bearer, host=None):
         call = {"name": "search", "arguments": {"query": "leave salary", "limit": 10}}
@@ -401,6 +407,23 @@ def test_requests_over_http_without_a_good_token_search_nothing(service, over_ht
     assert _Service.seen == []
 
 
+@pytest.mark.parametrize(
+    ("extra", "scopes"), [("", ["openid"]), ('scopes = ["knowledge", "api://7f/read"]', ["knowledge", "api://7f/read"])]
+)
+def test_a_client_is_told_where_to_sign_in_and_what_to_ask_for(service, extra, scopes):
+    port = listening(service, extra)
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        urllib.request.urlopen(f"http://localhost:{port}/mcp", data=b"{}", timeout=20)
+    assert refused.value.code == 401
+    challenge = refused.value.headers["WWW-Authenticate"]
+    with urllib.request.urlopen(re.search(r'resource_metadata="([^"]+)"', challenge)[1], timeout=20) as answer:  # noqa: S310
+        told = json.load(answer)
+    assert told["resource"] == f"http://localhost:{port}/mcp"
+    assert told["authorization_servers"] == [ISSUER]
+    assert told["scopes_supported"] == scopes
+    assert re.findall(r'scope="([^"]*)"', challenge) == [" ".join(scopes)]
+
+
 def test_while_the_provider_gives_no_keys_nobody_is_let_in(service, published):
     served = cli.build(config(service, identity=oidc(), server=HTTP), ENVIRON)
     published.clear()
@@ -442,6 +465,9 @@ def test_a_request_for_another_host_is_refused(service, over_http):
         ({"server": 'transport = "http"\npublic_url = "http://k.example.com/mcp"'}, "public_url: must use https$"),
         ({"server": "limit = 5\nmax_limit = 2"}, "max_limit: must be a whole number of at least 5"),
         ({"server": 'hots = "0.0.0.0"'}, "hots: is not a setting here"),
+        ({"server": HTTP, "identity": oidc('scopes = ["a b"]')}, r"\[identity\] scopes: holds a name with a space"),
+        ({"server": HTTP, "identity": oidc("""scopes = ['a"b']""")}, r"\[identity\] scopes: holds a name with a space"),
+        ({"identity": oidc('token = { env = "EMBED_KEY" }\nscopes = ["a"]')}, "scopes: is not a setting here"),
         ({"store": None}, r"\[store\] is missing"),
         ({"store": 'kind = "redis"'}, r"\[store\] kind: is not one of chroma"),
         ({"embedding": None}, r"\[embedding\] is missing"),
@@ -587,6 +613,15 @@ def test_an_address_the_server_cannot_publish_is_refused(service, run):
     code, err = run(config(service, identity=oidc(), server=server), "--check")
     assert code == 2
     assert "is not a complete web address" in err
+
+
+def test_an_sdk_that_cannot_tell_clients_what_to_ask_for_is_refused(service, run, monkeypatch):
+    older = SimpleNamespace(model_fields={"required_scopes": None})  # as in mcp 2.3
+    monkeypatch.setattr("wardowl._mcp_serve.AuthSettings", older)
+    code, err = run(config(service, identity=oidc(), server=HTTP))
+    assert code == 2
+    assert 'pip install "mcp>=2.4"' in err
+    assert run(config(service), "--check")[0] == 0  # over stdio nobody signs in
 
 
 def test_a_file_it_cannot_read_and_an_extra_that_is_missing_are_said_plainly(tmp_path, capsys, monkeypatch):
