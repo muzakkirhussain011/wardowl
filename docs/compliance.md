@@ -35,7 +35,7 @@ wardowl is the mechanism and where the evidence comes from.
 | GDPR | Art. 25 Data protection by design, Art. 32 Security of processing | Personal data in documents reaches only those permitted, and audit events hold no content | Lawful basis, records of processing, data subject requests |
 | HIPAA Security Rule | 45 CFR 164.312(a)(1) Access control, 164.308(a)(4) Information access management | Limits retrieval of ePHI to permitted users | Risk analysis, workforce policies, encryption and transport security |
 | HIPAA Security Rule | 45 CFR 164.312(b) Audit controls | Records each retrieval: who, which chunks, outcome; with `required_observers`, returns nothing it could not record | Retaining and examining the records |
-| OWASP Top 10 for LLM Applications 2025 | LLM08 Vector and Embedding Weaknesses | Permission-aware retrieval and tenant partitioning, enforced outside the model, which is the mitigation OWASP recommends | Securing the vector store itself |
+| OWASP Top 10 for LLM Applications | LLM09:2026 Vector and Embedding Weaknesses (LLM08 in 2025) | Permission-aware retrieval and tenant partitioning, enforced outside the model, which is the mitigation OWASP recommends | Securing the vector store itself |
 
 The HIPAA rows refer to the Security Rule in force. Proposed amendments have not been finalized.
 
