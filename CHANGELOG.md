@@ -6,6 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- On Chroma, a filter with many values, such as the groups of a user or the documents that an authorization
+  service names, is now a few clauses instead of one per value. A search for a user in 300 groups took
+  54 seconds on 200,000 chunks, and now takes one. Call `ChromaBackend.upgrade()` once for a collection that an earlier
+  version filled ([how](https://muzakkirhussain011.github.io/wardowl/integrations/chroma.html#collections-filled-by-an-earlier-version)).
+- Chroma is sent filters of up to 30,000 documents whole. Before, beyond about 3,200 a search looked at 1,000
+  candidates only, and could miss chunks.
+
 ## [3.10.0] - 2027-01-02
 
 ### Added

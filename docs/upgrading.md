@@ -8,6 +8,16 @@ A major version can change behaviour that code written for the one before relies
 version adds features, and can refuse wrong input sooner. This page lists those changes, newest
 first, with what to change. The full list of changes is in the [changelog](changelog.md).
 
+## From 3.10 to 3.11
+
+wardowl 3.11.0 is a minor release. No code needs a change, and nothing needs indexing again.
+
+**Chroma: upgrade each collection you already have, once.** Searches with many groups or documents in the
+filter become fast only then. First let every process that writes to the collection run 3.11, then call
+`backend.upgrade()` ([details](integrations/chroma.md#collections-filled-by-an-earlier-version)). Until you do, searches
+find the same chunks as before, but stay slow, and get up to 1.6 times slower as chunks are written again. While two versions run side by side, each finds
+what the other wrote; the new one can take up to five minutes to notice that an earlier one writes.
+
 ## From 3.7 to 3.8
 
 wardowl 3.8.0 is a minor release. No code needs a change, and nothing needs indexing again. It adds

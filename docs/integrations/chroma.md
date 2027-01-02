@@ -59,6 +59,9 @@ So the backend stores metadata in a form that bug cannot affect:
 |---|---|
 | `team: "eng"` (a string or integer) | `team: "eng"`, unchanged |
 | `allowed_groups: ["hr", "eng"]` (a list) | One boolean field per value: `allowed_groups::s:hr: true`, `allowed_groups::s:eng: true` |
+| The same list, if it has at most 64 values | One text field per position: `allowed_groups::0: "s:hr"`, `allowed_groups::1: "s:eng"` |
+| Every list | Its length: `allowed_groups::n: 2` |
+| Every chunk | `wardowl::layout: 2`, which says that the two rows above hold |
 | Everything | An exact JSON copy under `wardowl_metadata` |
 
 Search results are rebuilt from the JSON copy, never from the fields Chroma returns, so the
@@ -114,17 +117,50 @@ writing them back, which opens a race of its own with an `add` of new text in be
 
 ## How the filter becomes `where`
 
-`In(field, values)` becomes an `$or` of `$in` on the scalar field (one per value type, since
-Chroma's `$in` lists hold a single type) and an `$eq: true` test on each value's list field.
-`And` and `Or` become `$and` and `$or`. Each `$and` and `$or` holds at most 16 clauses; more are
-nested as a balanced tree of such nodes (see below). A filter that can match nothing, such as
-`In(field, [])`, skips the query entirely; `filter_to_where` raises `NothingMatches` for it rather
-than return `{}`, which Chroma reads as no filter at all.
+`And` and `Or` become `$and` and `$or`. `In(field, values)` becomes an `$or` of these clauses:
+
+- `$in` on the field itself, one per value type, since Chroma's `$in` lists hold a single type;
+- `$in` on each position of the field's list, as far as the lists go: `allowed_groups::0`, `allowed_groups::1`, ...;
+- `$gt` on the list's length, which also lets through the chunks with a longer list.
+
+The last clause means that Chroma can return chunks the filter does not match. The backend applies the filter to
+every hit itself, so they go no further. If too few hits are left, it asks for more, and if they are still too few it asks more
+positions, and remembers how many it needed. The first searches of a process therefore take longer.
+
+Chroma tests each clause for every chunk. That is why the number of clauses matters and the number of values hardly
+does. Until 3.10, each value of a filter was a clause of its own.
+
+A list field is still asked value by value, with one `$eq: true` for each, in three cases: the filter has few
+values and the lists are long; many chunks have lists of more than 64 values; or the collection holds
+chunks of an earlier version (see below). `filter_to_where` always gives this form, which finds the chunks
+of every version.
+
+A filter that can match nothing, such as `In(field, [])`, skips the query entirely; `filter_to_where` raises `NothingMatches`
+for it rather than return `{}`, which Chroma reads as no filter at all.
+
+## Collections filled by an earlier version
+
+Nothing has to be changed for every search to find the same chunks as before. But searches with many values are as slow as
+before, and get about 1.6 times slower as 3.11 writes chunks again. The backend says so once in the log
+(`wardowl.backends.chroma`, as a warning). To make them fast, call this once, after every process that writes to
+the collection runs 3.11 or later:
+
+```python
+changed = backend.upgrade()
+```
+
+It adds the fields for positions and lengths to each chunk that lacks them, and changes nothing else: text, vectors and permissions stay.
+Searches and writes can go on meanwhile. If it was interrupted, call it again. It returns how many chunks it changed.
+
+A search asks at most every five minutes whether a chunk of an earlier version is in the collection. So if a process that still runs
+3.10 writes to an upgraded collection, searches can miss its chunks for up to five minutes, and are slow
+afterwards, until you call `upgrade()` again. Processes on 3.10 can still search an upgraded collection. They find the same
+chunks, but took 1.5 to 1.7 times as long.
 
 ## Very large filters
 
-A subject in many groups gives a large filter: one clause for each group. Chroma 1.5 turns a
-`where` into one SQLite statement, and two of its limits matter:
+A subject in many groups gives a large filter. Chroma 1.5 turns a `where` into one SQLite statement,
+and two of its limits matter:
 
 - **Depth.** Chroma writes each `$and` and `$or` as a chain of binary ANDs or ORs, one per clause
   (`CompositeExpression::eval` in Chroma's
@@ -145,13 +181,14 @@ and SQLite refuse, or crashed on:
 
 | Bound | Limit | Why |
 |---|---|---|
-| SQL parameters | 10,000 | SQLite's default limit is 32,766; about three per group |
+| SQL parameters | 30,000, or 10,000 with a clause for each value | SQLite's default limit is 32,766 |
 | Depth of the SQL expression | 250 | SQLite refuses more than 1,000 |
 | Levels of `$and` and `$or` | 32 | Chroma parses `where` with serde_json, which refuses more than 128 levels of JSON, two per level |
 | Characters of JSON | 500,000 | The `where` that crashed Chroma had 2.66 million |
 
-With `MetadataACLAuthorizer`, the first bound is reached by a subject in about 3,200 groups with
-short names, fewer with long names. Beyond the bounds:
+The first bound is reached by a list of 30,000 documents, or by a subject in 30,000 groups divided by the number of
+positions asked and one more: 3,300 groups where chunks list up to eight, and 10,000 where they list up to two. With a clause for each value it is
+3,200 groups. Long names reach the last bound sooner. Beyond the bounds:
 
 - `ChromaBackend.search` sends only the part of the filter that every match must meet and that
   fits, or no `where` at all: for `And(In("tenant", ["acme"]), In("allowed_groups", groups))`, the
@@ -177,25 +214,41 @@ search as approximate, like an unfiltered one. In the [benchmarks](../benchmarks
 who may read 0.06% to 20% of the collection, and 0.986 with everything readable, which is the
 index's own recall: high, but not exact. A result of `k` chunks can then miss a chunk the user may
 read and still say `complete=True`; a shorter one says `complete=False`, since the index may have
-stopped early ([Concepts](../concepts.md#what-a-result-tells-you)). Chroma's HNSW settings,
+stopped early ([Concepts](../concepts.md#what-a-result-tells-you)). In 2 of 3,600 small collections whose chunks were deleted and changed
+again and again, Chroma's index did not return a stored chunk even without any filter. Chroma's HNSW settings,
 such as `ef_search` in the collection's `hnsw` configuration, trade latency for recall.
 
 ## Performance
 
-In the [benchmarks](../benchmarks.md) (57,600 chunks, local Chroma 1.5.9), pre-filtered queries kept
-recall at 0.986 or better, but took 200 to 900 ms against about 16 ms unfiltered, rising with the
-number of groups in the filter. On [200,000 chunks](../benchmarks.md#tenant-and-group-filters-by-store), for
-users in up to eight groups of a tenant, the median search took 0.5 to 2 seconds. So:
+On 200,000 chunks, each readable by one to eight of 5,000 groups, in the same process on 4 virtual CPUs (median search,
+ten chunks asked for):
 
+| The filter names | Readable chunks | 3.10 | 3.11 |
+|---|---|---|---|
+| 1 group | 182 | 0.42 s | 0.41 s |
+| 8 groups | 1,360 | 1.6 s | 0.41 s |
+| 30 groups | 5,245 | 5.6 s | 0.47 s |
+| 300 groups | 47,101 | 54 s | 0.95 s |
+| 1,000 groups | 116,881 | 190 s | 1.8 s |
+| 3,000 groups | 183,241 | 526 s | 3.7 s |
+| 30 documents | 30 | 5.0 s | 0.31 s |
+| 300 documents | 300 | 47 s | 0.23 s |
+| 3,000 documents | 3,000 | 524 s | 0.24 s |
+| 25,000 documents | 25,000 | 0.23 s, among 1,000 candidates only | 0.52 s, among all |
+
+Every case found at least 98% of the true ten nearest. Without a filter, a search took 0.04 s. The first search of a process took about 4 s,
+because it learns how long the lists are. Writing took 1.2 times as long as with 3.10, and the
+collection 1.2 times the space. `upgrade()` took two and a half minutes for these 200,000 chunks
+([raw results](https://github.com/muzakkirhussain011/wardowl/tree/main/validation/results/chroma_lists)).
+
+- Searches with a filter that many chunks match take longest, because Chroma collects all of them first.
+  When users may read most of the collection, `strategy="postfilter"` sends no `where` and is far faster. That holds
+  for `MetadataACLAuthorizer`. An `AllOf` whose parts all give filters sends its whole filter as a
+  scope even with `strategy="postfilter"` ([Concepts](../concepts.md#what-the-store-receives)).
 - When users may read a small part of the collection, keep the default (`auto`, which pre-filters):
   it is the only strategy that finds their documents.
-- When users may read most of it, `strategy="postfilter"` returns the same results far faster
-  (19.5 ms instead of 848.4 ms when everything was readable). That holds when post-filtering sends
-  Chroma no `where`, as with `MetadataACLAuthorizer` in the benchmark. An `AllOf` whose parts all
-  give filters sends its whole filter as a scope even with `strategy="postfilter"`
-  ([Concepts](../concepts.md#what-the-store-receives)), so post-filtering is then no faster.
-- Grant access through a few broad groups (team, department, division) rather than hundreds of
-  individual groups, which keeps the `where` document small.
+- Keep the lists short. Each position in use is one more clause for every search, so a few broad groups on a chunk
+  are faster than dozens of narrow ones.
 
 ## Chroma's own tenants and access control
 

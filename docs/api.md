@@ -217,7 +217,7 @@ An observer is any callable that takes a `RetrievalEvent`. One that also defines
 .. autofunction:: wardowl.backends.pgvector.filter_to_sql
 
 .. autoclass:: wardowl.backends.chroma.ChromaBackend
-   :members: add, set_metadata, delete, search
+   :members: add, set_metadata, delete, upgrade, search
 
 .. autofunction:: wardowl.backends.chroma.filter_to_where
 
