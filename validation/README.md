@@ -173,9 +173,9 @@ ended that search with an error, as it should. The three rounds before it had no
 command learned to name the items it stores for fewer people than may read them, which changes what it prints and not what it stores; the released code is otherwise the one that ran.
 
 
-V35 was written down on 2027-01-02, after the costs of the design were measured and before its runs. **Two of its criteria failed.** In 2 of 3,600 random cases
+V35 was written down on 2027-01-02, after the costs of the design were measured and before its runs. **Three of its criteria failed.** In 2 of 3,600 random cases
 (seeds 1 to 3, and seed 2 from case 700 on) searches missed a stored chunk, with 3.10.0 and the new version alike. The script then learned to name the cause, and the second of the two cases showed it: asked for
 every chunk without a filter, Chroma's index returned 8 of 9, while its filter found the ninth. All others of the 47,017 searches by each version agreed with the plain loop. And with 1,000 groups, where the
-reader may read 58% of the passages, the median search took 1.75 s instead of at most 1.5; with 3.10.0 it took 190 s. The rest **passed** (`results/chroma_lists/`): 0.47 s with 30 groups, 0.95 s with 300, at most 0.32 s with lists of 30 to 9,000
+reader may read 58% of the passages, the median search took 1.75 s instead of at most 1.5; with 3.10.0 it took 190 s. Recall there was 0.9875, which is 0.0125 under 3.10.0 where at most 0.01 was allowed; 3.10.0 had time for a single search, which found all ten. The rest **passed** (`results/chroma_lists/`): 0.47 s with 30 groups, 0.95 s with 300, at most 0.32 s with lists of 30 to 9,000
 documents, as long as before with one group, recall from 0.982 to 1, writing 1.22 times as long, 1.22 times the space. While one thread changed 27,240 permissions and another upgraded, none of
 36,886 hits was forbidden, and no chunk was wrong afterwards. Of 54 planted faults the tests caught 48 at first. One sat in a comparison that was not needed and is gone; the others got tests.

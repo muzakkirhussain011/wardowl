@@ -401,8 +401,7 @@ def test_chroma_answers_filters_as_large_as_wardowl_sends(collection):
         ]
     )
     backend._longest["groups"] = 8
-    asked = []
-    query = collection.query
+    asked, answered = [], []
 
     class Recorded:
         def __getattr__(self, name):
@@ -410,7 +409,9 @@ def test_chroma_answers_filters_as_large_as_wardowl_sends(collection):
 
         def query(self, where=None, **kwargs):
             asked.append(where)
-            return query(where=where, **kwargs)
+            result = collection.query(where=where, **kwargs)
+            answered.append(result["ids"][0])
+            return result
 
     backend.collection = Recorded()
     for f in (
@@ -424,5 +425,9 @@ def test_chroma_answers_filters_as_large_as_wardowl_sends(collection):
             for i in range(100)
             if matches(f, {"doc_id": f"d{i}", "n": i, "groups": [f"g{i}-{j}" for j in range(8)]})
         }
-        assert {h.id for h in backend.search(QUERY, 100, f)} == expected and len(expected) >= 41
+        hits = {h.id for h in backend.search(QUERY, 100, f)}
+        # Chroma's index is approximate and can leave out a stored chunk, above all among equal vectors as
+        # here. Its filter alone is exact, so that one is asked for what the `where` matches.
+        assert set(collection.get(where=asked[-1], include=[])["ids"]) == expected and len(expected) >= 41
+        assert hits == set(answered[-1]) <= expected
     assert None not in asked and max(chroma._measure(w).parameters for w in asked) > 29_000

@@ -215,7 +215,9 @@ who may read 0.06% to 20% of the collection, and 0.986 with everything readable,
 index's own recall: high, but not exact. A result of `k` chunks can then miss a chunk the user may
 read and still say `complete=True`; a shorter one says `complete=False`, since the index may have
 stopped early ([Concepts](../concepts.md#what-a-result-tells-you)). In 2 of 3,600 small collections whose chunks were deleted and changed
-again and again, Chroma's index did not return a stored chunk even without any filter. Chroma's HNSW settings,
+again and again, Chroma's index did not return a stored chunk even without any filter. Many chunks with the same vector, such as a
+repeated notice, make this likelier: of 450 new collections with 100 equal vectors each, 62 did not return all of them,
+and none of 450 with 100 different vectors. Chroma's HNSW settings,
 such as `ef_search` in the collection's `hnsw` configuration, trade latency for recall.
 
 ## Performance
