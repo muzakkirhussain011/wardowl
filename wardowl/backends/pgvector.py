@@ -285,8 +285,8 @@ class PgVectorBackend:
 
     In vector mode the backend also offers what `PermissionedRetriever(short_results=...)` uses to
     check a short result: `count(filter, limit)` counts the rows the filter matches, up to
-    `limit`, and `search(..., exact=True)` (`supports_exact`) searches without the HNSW index
-    (`SET LOCAL enable_indexscan = off`), so PostgreSQL reads every row the filter matches, through
+    `limit`, and `search(..., exact=True)` (`supports_exact`) sorts by an
+    expression no HNSW index serves, so PostgreSQL reads every row the filter matches, through
     the metadata index or a scan of the table, and sorts them all by distance.
 
     `mode="keyword"` searches the text with PostgreSQL full-text search instead (`websearch_to_tsquery`
@@ -489,12 +489,17 @@ class PgVectorBackend:
         # The CTE takes the permitted rows the scan finds first (k of them are enough for an exact
         # search); the outer query keeps the nearest, in exact order, with the id as a tie-breaker.
         found = k if exact or self.candidates is None else max(k, self.candidates)
+        # An HNSW index, which is what stops early, serves only an ORDER BY of the bare distance. So an exact
+        # search reads the rows the filter matches (through the metadata index, or by scanning the table) and
+        # sorts them all. A setting would not do: once psycopg has prepared a query, which it does after five
+        # runs, PostgreSQL may keep its plan whatever the settings say by then.
+        distance = "(embedding <=> %s::vector) + 0" if exact else "embedding <=> %s::vector"
         statement = sql.SQL(
             "WITH candidates AS MATERIALIZED ("
-            " SELECT id, content, metadata, embedding <=> %s::vector AS distance FROM {t}"
+            " SELECT id, content, metadata, {d} AS distance FROM {t}"
             " WHERE {cond} ORDER BY distance LIMIT %s)"
             " SELECT id, content, metadata, distance FROM candidates ORDER BY distance, id LIMIT %s"
-        ).format(t=sql.Identifier(self.table), cond=sql.SQL(condition))
+        ).format(t=sql.Identifier(self.table), d=sql.SQL(distance), cond=sql.SQL(condition))
         return statement, [query_vector, *params, found, k]
 
     def _keyword_query(self, text: str, k: int, f: Filter | None) -> tuple[Any, list[Any]]:
@@ -543,10 +548,7 @@ class PgVectorBackend:
             return settings
         if self.work_mem is not None:
             settings.append(sql.SQL("SET LOCAL work_mem = {}").format(sql.Literal(self.work_mem)))
-        if exact:
-            # No HNSW index scan, which is what stops early: PostgreSQL reads the rows the filter
-            # matches (through the metadata index, or by scanning the table) and sorts them all.
-            settings.append(sql.SQL("SET LOCAL enable_indexscan = off"))
+        if exact:  # reads no HNSW index: see `_query`
             return settings
         scan: dict[str, Any] = {
             "hnsw.iterative_scan": self.iterative_scan,
