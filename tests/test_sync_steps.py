@@ -98,6 +98,20 @@ def test_a_comment_that_one_answer_lacks_is_asked_for_again(tmp_path, missing):
     }
 
 
+@pytest.mark.parametrize("version", ["", "1"])
+def test_an_item_under_more_rules_than_fit_is_named_in_every_pass(tmp_path, version):
+    rules = tuple(Access(groups=[name, "all"]) for name in ("a", "b", "c"))
+    site, store = Site(["text"], [ANN]), Kept()
+    site.listed = lambda: {"1": version}
+    site.levels = lambda items: {item: {"": rules} for item in items}
+    first, second = one_pass(site, store, tmp_path), one_pass(site, store, tmp_path)
+    assert (first.written, second.unchanged) == (1, 1)
+    assert first.narrowed == second.narrowed == {"1": 3}
+    assert first.complete
+    site.levels = lambda items: {item: {"": rules[:1] * 3} for item in items}
+    assert one_pass(site, store, tmp_path).narrowed == {}
+
+
 def test_an_item_that_nobody_may_read_any_more_is_removed(tmp_path):
     store = Kept()
     one_pass(Site(["text"], [ANN]), store, tmp_path)

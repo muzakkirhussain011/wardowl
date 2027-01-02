@@ -162,5 +162,8 @@ after it. The sync now reads a text from the page's own address, between two rea
 fault for the check of the version went with that check. The third run, 400 seeds, and 6,000 more **passed**: 70,548 passes and 2.26 million decisions, of which 1.02 million may read.
 
 Ending a pass, or answering with an error, at every single request and write in turn **then failed for 14 of 40 seeds**: after a 404 while comments were read, those comments stayed out of the store, in later passes too. Nobody could
-read more than they should. An item is now stored only when its text and its permissions have the same comments. The repeat with the same seeds **passed**: 59,946 passes, 6.4 million requests and writes, 2.2 million decisions.
-**The live part is still running.**
+read more than they should. An item is now stored only when its text and its permissions have the same comments. The repeat with the same seeds and 40 more **passed**: 116,220 passes, 12.1 million requests and writes, 4.3 million decisions.
+All 54 faults planted in the code fail a test. In earlier counts one of them only ended the tests, because the changed file was no longer Python, and one was not noticed; the first was planted again properly, the second got a stronger test.
+The guide's example was followed word for word on an empty machine with Qdrant 1.21.0, Ollama and six sites of the model played under Atlassian's addresses: four people found all 915 words they may read and no other. Two tries before that
+seemed to miss words: the script searched the answer's JSON text, where a line break hides the word after it. With `confluence_levels = 1` the command named the pages stored for too few people on the three sites that have them, and the number it gave brought every word back.
+**On a live site** one run with seed 1 **passed**, on the code before the last correction: 8 passes, 288 searches and no difference. Runs of both seeds on the final code follow.

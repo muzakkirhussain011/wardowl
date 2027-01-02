@@ -29,6 +29,59 @@ cron, a Kubernetes CronJob or a systemd timer:
 
 A second pass that starts while one is running ends at once with an error and changes nothing.
 
+## Try it on your own machine
+
+This example uses Qdrant and a local [Ollama](https://ollama.com) with the model `nomic-embed-text`, so the texts
+stay on your machine. Save this as `wardowl.toml`, with your site, your address, and a space and a project of yours:
+
+```toml
+[store]
+kind = "qdrant"
+url = "http://localhost:6333"
+collection = "knowledge"
+
+[embedding]
+url = "http://localhost:11434/v1/embeddings"
+model = "nomic-embed-text"
+
+[atlassian]
+site = "https://example.atlassian.net"
+user = "ann@example.com"
+token = { env = "ATLASSIAN_TOKEN" }
+organization = "3f6b1c2d-example"
+organization_key = { env = "ATLASSIAN_ORGANIZATION_KEY" }
+confluence_levels = 3
+jira_levels = 2
+
+[sync]
+state = "sync.state"
+spaces = ["ENG"]
+projects = ["OPS"]
+
+[permissions]
+kind = "chunks"
+
+[identity]
+kind = "fixed"
+user = "ann"
+email = "ann@example.com"
+```
+
+Put your account's API token and the organization's API key into the two environment variables that the file names.
+[The server's page](mcp-server.md#confluence-and-jira) says where each comes from and which rights it needs. Then:
+
+```bash
+pip install "wardowl[mcp,qdrant]"
+wardowl sync --config wardowl.toml --check
+wardowl sync --config wardowl.toml
+wardowl mcp --config wardowl.toml --check
+```
+
+The third command says how many pages and issues it wrote. The last one starts nothing: it searches once and says what
+would be served. Now [connect your assistant](mcp-server.md#try-it-on-your-own-machine) to the same file. It finds
+what `ann@example.com` may read in Confluence and Jira, and nothing else. Before colleagues use it, replace `[identity]`
+so that each of them [signs in](mcp-server.md#for-a-company-over-http).
+
 ## What is copied
 
 - **Pages and blog posts** of the named spaces, and **issues** of the named projects: title, text, tables,
@@ -46,6 +99,9 @@ A second pass that starts while one is running ends at once with an error and ch
 - **A text is stored only with permissions it had.** The permissions of a page take several requests to read, and
   the page can change in between. So they are read before the text and again after it. Unless both readings are the
   same, the page is read again, at most three times, and then left for the next pass with what was stored before.
+- **A page under more rules than `confluence_levels` holds is stored for fewer people than may read it**, never for more.
+  The command names such pages in every pass, and the number that would be enough. Raise it in the file, run the command
+  again and restart `wardowl mcp`. [Confluence's page](confluence.md#how-many-levels-to-keep) says how rules are counted.
 - **Between two passes the store is as old as the last one.** Somebody who loses access to a page in Confluence still
   finds it until the next pass has run. Leaving a group counts sooner, after `remember` seconds, because groups are
   looked up during the search.

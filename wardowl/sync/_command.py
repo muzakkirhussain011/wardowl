@@ -328,6 +328,11 @@ def told(name: str, report: Report) -> str:
         "readable by nobody": report.unreadable,
     }
     line = f"{name}: " + ", ".join(f"{count} {what}" for what, count in counts.items()) + _absent(report.absent)
+    if report.narrowed:
+        line += (
+            f"; under more rules than {name}_levels holds, so stored for fewer people than may read them, until it is "
+            f"{max(report.narrowed.values())} or more: {', '.join(report.narrowed)}"
+        )
     if report.later:
         line += f"; changed while they were read, left for the next pass: {', '.join(report.later)}"
     if report.failed:

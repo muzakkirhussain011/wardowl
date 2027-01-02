@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import threading
 import zlib
@@ -71,7 +72,8 @@ def world(tmp_path, monkeypatch, capsys):
     """A site, a file that copies it, and the command."""
     monkeypatch.setenv("TOKEN", SECRET)
     monkeypatch.setattr(_command.time, "sleep", lambda seconds: world.pauses.append(seconds))
-    world = SimpleNamespace(site=model.FakeSite(7), asked=[], embedded=[], pauses=[], wrong=[], lock=threading.Lock())
+    # Site 6 has pages under one, two and three rules that differ.
+    world = SimpleNamespace(site=model.FakeSite(6), asked=[], embedded=[], pauses=[], wrong=[], lock=threading.Lock())
     handler = type("_Bound", (_Handler,), {"world": world})
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
@@ -272,6 +274,24 @@ def test_a_request_that_is_refused_for_now_is_sent_again(world):
     code, said = world.run()
     assert code == 0, said
     assert len(world.pauses) == 3
+    assert not world.wrong_words()
+
+
+def test_pages_under_more_rules_than_the_file_allows_are_named_until_it_allows_them(world):
+    world.tables["atlassian"] |= {"confluence_levels": 1, "jira_levels": 9}
+    for _ in range(2):
+        code, said = world.run()
+        enough = re.search(
+            r"under more rules than confluence_levels holds, .* until it is (\d+) or more: page/\d+", said
+        )
+        assert code == 0
+        assert enough, said
+        assert "jira_levels" not in said
+    assert world.wrong_words()
+    world.tables["atlassian"]["confluence_levels"] = int(enough[1])
+    code, said = world.run()
+    assert code == 0
+    assert "more rules" not in said
     assert not world.wrong_words()
 
 

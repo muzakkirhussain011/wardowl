@@ -14,7 +14,7 @@ from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from wardowl.sync import Access, AccessLevels
+from wardowl.sync import Access, AccessLevels, _distinct
 from wardowl.sync._state import Item, StateError, SyncState
 from wardowl.sync._text import Block, split
 from wardowl.types import Document
@@ -80,6 +80,9 @@ class Report:
     removed: int = 0
     unreadable: int = 0  # by anybody, as far as the source told these credentials: not stored
     left_out: int = 0  # parts of the texts written in this pass
+    narrowed: dict[str, int] = field(default_factory=dict)
+    """Items under more rules than the source's `acl` holds, and how many they need. They are stored for fewer people
+    than may read them."""
     later: list[str] = field(default_factory=list)  # changed during each reading: they keep what was stored before
     failed: dict[str, str] = field(default_factory=dict)  # the item and the kind of error
     absent: list[str] = field(default_factory=list)  # spaces or projects that are not there
@@ -111,6 +114,11 @@ class _Pass:
     def readers(self, levels: Levels) -> str:
         """A digest of the permissions as they are stored."""
         return _digest({part: self.source.acl.with_access({}, own) for part, own in levels.items()})
+
+    def fits(self, item: str, levels: Levels) -> None:
+        needs = max(len(_distinct(own)) for own in levels.values())
+        if needs > self.source.acl.count:
+            self.report.narrowed[item] = needs
 
     def text(self, content: Content) -> str:
         """A digest of everything else in the chunks. A change of the settings changes it too."""
@@ -183,6 +191,7 @@ class _Pass:
                 quick.append(item)
             elif version:
                 self.report.unchanged += 1
+                self.fits(item, now)
             else:
                 unsure[item] = now
         self.update(quick)
@@ -190,6 +199,7 @@ class _Pass:
         for item, now in unsure.items():
             if item in there and known[item].digest == f"{self.text(there[item])}:{self.readers(now)}":
                 self.report.unchanged += 1
+                self.fits(item, now)
             else:
                 rest.append(item)
         return rest
@@ -242,6 +252,7 @@ class _Pass:
 
     def write(self, item: str, content: Content, levels: Levels) -> None:
         name, state = self.source.name, self.state
+        self.fits(item, levels)
         documents = list(self.chunks(item, content, levels))
         ids = {d.id for d in documents}
         text = self.text(content)
