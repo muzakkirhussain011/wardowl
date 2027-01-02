@@ -473,7 +473,7 @@ def test_each_product_may_have_an_address_of_its_own(service, atlassian, monkeyp
     served = cli.build(config(service, atlassian=table, identity=ann), LOOKUP)
     assert ids(found(make_server(served))) >= {"page", "hr-page", "issue"}
     asked = {path for path, _, _ in _Service.seen if "/rest/api/" in path}
-    assert all(path.startswith("/ex/") for path in asked) and len(asked) == 5
+    assert all(path.startswith("/ex/") for path in asked) and len(asked) == 6
 
 
 def test_openfga_is_built_as_the_file_says(service):

@@ -292,11 +292,18 @@ def test_confluence_must_never_say_guest_or_inactive(told):
 def test_a_list_without_an_end_is_an_error():
     site = site_with_ann()
     account, who = next(iter(site.people.items()))
-    site.get_user_memberof = lambda accountId, start, limit: Response({"results": [{"id": "g"}]})
+    asked = []
+
+    def endless(answer):
+        asked.append(answer)
+        if len(asked) > 1000:
+            pytest.fail("was asked without an end")  # instead of a test that never ends either
+        return Response(answer)
+
+    site.get_user_memberof = lambda accountId, start, limit: endless({"results": [{"id": "g"}]})
     with pytest.raises(AuthorizationError, match="user/memberof did not come to an end"):
         AtlassianPeople(site, BASE).in_confluence(account)
-    cursors = iter(range(10**6))
-    site.get_users_search = lambda **asked: Response({"data": [], "links": {"next": f"c{next(cursors)}"}})
+    site.get_users_search = lambda **_: endless({"data": [], "links": {"next": f"c{len(asked)}"}})
     with pytest.raises(AuthorizationError, match="users/search did not come to an end"):
         people_of(site).account(who["email"])
 
