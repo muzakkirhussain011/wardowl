@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- On Python 3.12 and later, an authorizer that asks a service at an `http://` address through a proxy
+  (`HTTP_PROXY`) read the machine's certificates for every request. That took about 30 ms on Python 3.12 and 3.13,
+  and on a busy machine it could use up a short `timeout` before the request was sent. They are now read once, when
+  the authorizer is made, and so is the proxy's address. Services at `https://` addresses or without a proxy were not
+  affected.
+
 ## [3.8.1] - 2027-01-02
 
 ### Fixed

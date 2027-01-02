@@ -154,7 +154,7 @@ def test_timeouts_client_errors_bad_answers_and_redirects_are_not_retried(server
 
 def _proxy_client(server, timeout=2):
     client = JsonClient(server.url, service="test", timeout=timeout, headers={}, max_response_bytes=1000)
-    client._proxied = True  # as if a proxy applied; without proxy variables urllib connects directly
+    client._opener = client._make_opener()  # as if a proxy applied; without proxy variables urllib connects directly
     return client
 
 
@@ -189,7 +189,7 @@ def test_the_urllib_path_rejects_faults_without_retrying(server, fault, message)
 def test_the_urllib_path_requires_tls_for_https(server):
     payload = {"input": {"subject": {"id": "bob", "groups": ["eng"]}, "resources": []}}
     tls = JsonClient(server.url.replace("http://", "https://"), service="test", timeout=1, headers={}, retries=0)
-    tls._proxied = True
+    tls._opener = tls._make_opener()
     with pytest.raises(AuthorizationError):  # the test server speaks no TLS
         tls.post_json("/x", payload, "test")
 
@@ -199,9 +199,24 @@ def test_proxy_variables_decide_whether_urllib_is_used(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HTTP_PROXY", "http://proxy.internal:3128")
     monkeypatch.setenv("NO_PROXY", "")
-    assert JsonClient("http://opa.internal:8181", service="t", timeout=1, headers={})._proxied
+    assert JsonClient("http://opa.internal:8181", service="t", timeout=1, headers={})._opener
     monkeypatch.setenv("NO_PROXY", "opa.internal")
-    assert not JsonClient("http://opa.internal:8181", service="t", timeout=1, headers={})._proxied
+    assert not JsonClient("http://opa.internal:8181", service="t", timeout=1, headers={})._opener
+
+
+def test_requests_through_a_proxy_do_not_read_the_machines_certificates_again(server, monkeypatch):
+    for name in ("http_proxy", "https_proxy", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HTTP_PROXY", server.url)  # the test server answers as the proxy
+    monkeypatch.setenv("NO_PROXY", "")
+    client = JsonClient("http://opa.internal:8181", service="t", timeout=2, headers={})
+    read = []
+    monkeypatch.setattr(ssl.SSLContext, "load_default_certs", lambda self, *args: read.append(args))
+    payload = {"input": {"subject": {"id": "bob", "groups": ["eng"]}, "resources": []}}
+    for _ in range(3):
+        assert client.post_json("/x", payload, "test") == {"result": []}
+    assert len(server.requests) == 3
+    assert read == []
 
 
 def test_the_circuit_breaker_pauses_requests_then_probes(server):
@@ -271,7 +286,7 @@ def test_a_response_completed_after_the_deadline_is_refused(server, monkeypatch,
     monkeypatch.setattr(_http, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=time.sleep))
     breaker = CircuitBreaker(failures=1)
     client = JsonClient(server.url, service="test", timeout=2, headers={}, breaker=breaker)
-    client._proxied = proxied
+    client._opener = client._make_opener() if proxied else None
     read = client._read
 
     def late_read(response):
@@ -452,7 +467,7 @@ def test_each_address_and_the_tls_handshake_get_only_the_time_left(monkeypatch):
 
 def test_a_connect_or_lookup_that_uses_up_the_timeout_times_out_without_trying_another_address(monkeypatch):
     client = JsonClient("http://authz.internal:8181", service="test", timeout=0.5, headers={}, retries=0)
-    client._proxied = False  # whatever the proxy variables say
+    client._opener = None  # whatever the proxy variables say
     _, made = _fake_network(monkeypatch, (5.0, None), (0.0, None))
     with pytest.raises(AuthorizationError, match=r"timed out after 0.5 s"):
         client.post_json("/x", {}, "test")
