@@ -19,7 +19,7 @@ from typing import Any
 from wardowl._config import ConfigError, Settings, Table
 from wardowl.authz import AuthorizationError
 from wardowl.sync import Access, AccessLevels
-from wardowl.sync._pass import Content, Levels, Report, Source, run
+from wardowl.sync._pass import Content, Levels, Report, Source, Store, run
 from wardowl.sync._sources import ConfluenceSource, JiraSource
 from wardowl.sync._state import StateError, SyncState
 from wardowl.sync.confluence import ConfluenceACL
@@ -89,9 +89,6 @@ class _NoLonger:
     def read(self, items: Sequence[str]) -> dict[str, Content]:
         return {}
 
-    def versions(self, items: Sequence[str]) -> dict[str, str]:
-        return {}
-
 
 # ---- the stores ------------------------------------------------------------------------------------------
 
@@ -101,7 +98,7 @@ class _Kind:
     """What a pass needs of a store besides its backend."""
 
     create: Callable[[Any, int, Sequence[str]], None]  # what the backend writes to, unless it exists
-    holds: Callable[[Any], bool]  # any chunk at all
+    count: Callable[[Any], int]  # its chunks
     place: Callable[[Any], str]  # the same for the same collection, and different for every other one
 
 
@@ -136,12 +133,12 @@ def _create_opensearch(backend: Any, dimensions: int, fields: Sequence[str]) -> 
     create_index(backend.client, backend.index, dimensions)
 
 
-def _rows(backend: Any) -> bool:
+def _rows(backend: Any) -> int:
     from psycopg import sql
 
     with backend.pool.connection() as conn:
-        query = sql.SQL("SELECT EXISTS (SELECT 1 FROM {})").format(sql.Identifier(backend.table))
-        return bool(conn.execute(query).fetchone()[0])
+        query = sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(backend.table))
+        return int(conn.execute(query).fetchone()[0])
 
 
 def _database(backend: Any) -> str:
@@ -153,16 +150,16 @@ def _database(backend: Any) -> str:
 
 KINDS = {
     # Chroma's collection is opened by name, so it is made before there is a backend: see `_open`.
-    "chroma": _Kind(lambda *_: None, lambda b: bool(b.collection.count()), lambda b: str(b.collection.name)),
+    "chroma": _Kind(lambda *_: None, lambda b: int(b.collection.count()), lambda b: str(b.collection.name)),
     "elasticsearch": _Kind(
-        _create_elasticsearch, lambda b: bool(b.client.count(index=b.index)["count"]), lambda b: str(b.index)
+        _create_elasticsearch, lambda b: int(b.client.count(index=b.index)["count"]), lambda b: str(b.index)
     ),
     "opensearch": _Kind(
-        _create_opensearch, lambda b: bool(b.client.count(index=b.index)["count"]), lambda b: str(b.index)
+        _create_opensearch, lambda b: int(b.client.count(index=b.index)["count"]), lambda b: str(b.index)
     ),
     "pgvector": _Kind(_create_pgvector, _rows, _database),
     "qdrant": _Kind(
-        _create_qdrant, lambda b: bool(b.client.scroll(b.collection, limit=1)[0]), lambda b: str(b.collection)
+        _create_qdrant, lambda b: int(b.client.count(b.collection, exact=True).count), lambda b: str(b.collection)
     ),
 }
 
@@ -282,23 +279,30 @@ class Job:
         fields = [name for source in self.sources for name in source.acl.fields]
         backend, kind, place = _open(self.settings, self.embeddings, self.timeout, dimensions, fields)
         with SyncState(self.state, place) as state:
-            holds = kind.holds(backend)
-            if holds and state.new:
-                raise StateError(
-                    "the store holds chunks that this state file does not know: give [store] a new collection, "
-                    "or [sync] state the file that belongs to this one"
-                )
-            if not holds and any(state.items(name) for name in state.sources()):
-                raise StateError(
-                    "the store is empty, but its state file lists chunks: remove that file to fill it again"
-                )
-            store = _Store(backend, self.embeddings.many)
-            sources = {source.name: source for source in self.sources}
-            gone = [_NoLonger(name) for name in state.sources() if name not in sources]
-            return {
-                source.name: run(source, store, state, size=self.size, settings=f"{self.written_with} {dimensions}")
-                for source in [*gone, *self.sources]
-            }
+            return copy(
+                self.sources,
+                _Store(backend, self.embeddings.many),
+                kind.count(backend),
+                state,
+                size=self.size,
+                settings=f"{self.written_with} {dimensions}",
+            )
+
+
+def copy(
+    sources: Sequence[Source], store: Store, count: int, state: SyncState, *, size: int, settings: str
+) -> dict[str, Report]:
+    """One pass over every source and every earlier one. `count` is how many chunks the store holds now."""
+    least, most = state.expected()
+    if not least <= count <= most:
+        raise StateError(
+            f"the store holds {'more' if count > most else 'fewer'} chunks than this state file lists. The file may be "
+            "an older copy, or something else wrote to the store. Start again with a new collection in [store] and "
+            "a new file as [sync] state"
+        )
+    names = {source.name for source in sources}
+    gone = [_NoLonger(name) for name in state.sources() if name not in names]
+    return {source.name: run(source, store, state, size=size, settings=settings) for source in [*gone, *sources]}
 
 
 def _listed(source: Source) -> Mapping[str, str]:

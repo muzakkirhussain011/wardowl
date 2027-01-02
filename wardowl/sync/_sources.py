@@ -60,12 +60,14 @@ class ConfluenceSource:
         spaces = self.reader._results("/spaces", keys=",".join(self.keys))
         self.ids = {_field(space, "id"): _field(space, "key") for space in spaces}
         self.absent = [key for key in self.keys if key not in self.ids.values()]
-        return {
-            f"{kind}/{_field(entry, 'id')}": _field(entry, "version", "number")
-            for space in self.ids
-            for kind, path in _KINDS.items()
-            for entry in self.reader._results(f"/spaces/{space}{path}")
-        }
+        found: dict[str, str] = {}
+        for space in self.ids:
+            for kind, path in _KINDS.items():
+                for entry in self.reader._results(f"/spaces/{space}{path}"):
+                    # Edits of a live doc can share a version: Confluence finishes one only after some minutes.
+                    live = entry.get("subtype") == "live"
+                    found[f"{kind}/{_field(entry, 'id')}"] = "" if live else _field(entry, "version", "number")
+        return found
 
     def levels(self, items: Sequence[str]) -> dict[str, Levels]:
         found: dict[str, Levels] = {}
@@ -75,31 +77,23 @@ class ConfluenceSource:
         return found
 
     def read(self, items: Sequence[str]) -> dict[str, Content]:
+        # Each from its own address. The list of pages by id is faster, and up to a second behind (seen on 2027-01-02).
         found: dict[str, Content] = {}
-        for kind, ids in _by_kind(items).items():
-            asked = {"id": ",".join(ids), "body-format": "atlas_doc_format"}
-            for entry in self.reader._results(_KINDS[kind], **asked):
-                content_id, place = _field(entry, "id"), _field(entry, "spaceId")
-                if content_id not in ids or place not in self.ids:
-                    continue
-                blocks, left_out = read_document(json.loads(_field(entry, "body", "atlas_doc_format", "value")))
-                found[f"{kind}/{content_id}"] = Content(
-                    _field(entry, "version", "number"),
-                    place,
-                    str(entry.get("title") or ""),
-                    f"{self.shown}/pages/viewpage.action?pageId={content_id}",
-                    {"": blocks},
-                    left_out,
-                )
-        return found
-
-    def versions(self, items: Sequence[str]) -> dict[str, str]:
-        found: dict[str, str] = {}
         for item in items:
             kind, content_id = item.split("/")
-            entry = self.reader._find(f"{_KINDS[kind]}/{content_id}")
-            if entry is not None and entry.get("status") in ("current", "archived"):
-                found[item] = _field(entry, "version", "number")
+            entry = self.reader._find(f"{_KINDS[kind]}/{content_id}", {"body-format": "atlas_doc_format"})
+            if entry is None or entry.get("status") not in ("current", "archived"):
+                continue
+            if _field(entry, "spaceId") not in self.ids:
+                continue
+            blocks, left_out = read_document(json.loads(_field(entry, "body", "atlas_doc_format", "value")))
+            found[item] = Content(
+                _field(entry, "version", "number"),
+                str(entry.get("title") or ""),
+                f"{self.shown}/pages/viewpage.action?pageId={content_id}",
+                {"": blocks},
+                left_out,
+            )
         return found
 
 
@@ -171,8 +165,8 @@ class JiraSource:
     def read(self, items: Sequence[str]) -> dict[str, Content]:
         found: dict[str, Content] = {}
         for item, issue in self._fetch(items, ["summary", "description", "updated", "project"]).items():
-            fields, place = issue.get("fields"), _field(issue, "fields", "project", "key")
-            if place not in self.keys or not isinstance(fields, Mapping):
+            fields = issue.get("fields")
+            if _field(issue, "fields", "project", "key") not in self.keys or not isinstance(fields, Mapping):
                 continue
             description = fields.get("description")
             blocks, left_out = ([], 0) if description is None else read_document(description)
@@ -184,7 +178,7 @@ class JiraSource:
             key = _field(issue, "key")
             title = f"{key}: {fields.get('summary') or ''}"
             url = f"{self.shown}/browse/{key}"
-            found[item] = Content(_field(issue, "fields", "updated"), place, title, url, parts, left_out)
+            found[item] = Content(_field(issue, "fields", "updated"), title, url, parts, left_out)
         return found
 
     def _comments(self, item: str) -> list[Mapping[str, Any]]:
@@ -192,9 +186,6 @@ class JiraSource:
             return self.reader._listed(f"/issue/{item}/comment", "comments")
         except _Gone:
             return []
-
-    def versions(self, items: Sequence[str]) -> dict[str, str]:
-        return {i: _field(issue, "fields", "updated") for i, issue in self._fetch(items, ["updated"]).items()}
 
 
 def _by_kind(items: Sequence[str]) -> dict[str, list[str]]:

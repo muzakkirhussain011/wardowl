@@ -32,7 +32,6 @@ class Content:
     """An item's own text, from one answer. A part is the text itself (`""`) or a comment with readers of its own."""
 
     version: str
-    place: str
     title: str
     url: str
     parts: Mapping[str, Sequence[Block]]
@@ -47,16 +46,19 @@ class Source(Protocol):
     absent: list[str]  # the places that the last list did not find, or that these credentials cannot see
 
     def listed(self) -> Mapping[str, str]:
-        """Every item in the places to be read, with its version. An incomplete list must raise."""
+        """Every item in the places to be read, with its version. An incomplete list must raise.
+
+        The version is `""` where the text can change without a new one.
+        """
 
     def levels(self, items: Sequence[str]) -> Mapping[str, Levels]:
         """Who may read each part of each item. An item that is gone is left out, or readable by nobody."""
 
     def read(self, items: Sequence[str]) -> Mapping[str, Content]:
-        """The text of each item, asked of the item itself. One that is gone, or in another place, is left out."""
+        """The text of each item. One that is gone, or in another place, is left out.
 
-    def versions(self, items: Sequence[str]) -> Mapping[str, str]:
-        """Each item's version, asked of the item itself."""
+        It is asked of the item itself. A list can show the text of a moment before, with the permissions of now.
+        """
 
 
 class Store(Protocol):
@@ -113,7 +115,10 @@ class _Pass:
     def text(self, content: Content, levels: Levels) -> str:
         """A digest of everything else in the chunks. A change of the settings changes it too."""
         parts = {part: [[b.text, b.heading] for b in content.parts[part]] for part in content.parts if part in levels}
-        return _digest([self.settings, self.size, content.title, content.url, parts])
+        return self.prefix() + _digest([content.title, content.url, parts])
+
+    def prefix(self) -> str:
+        return _digest([self.settings, self.size])[:16] + ":"
 
     # ---- the steps -----------------------------------------------------------------------------------
 
@@ -169,20 +174,25 @@ class _Pass:
         levels = self.source.levels(items)
         rest: list[str] = []
         quick: list[str] = []
+        unsure: dict[str, Levels] = {}  # the text has to be looked at
         for item in items:
-            before = known.get(item)
-            now = levels.get(item)
-            if before is None or before.version != listed[item] or not before.digest.startswith(self.prefix()):
+            before, now, version = known.get(item), levels.get(item), listed[item]
+            if before is None or version not in ("", before.version) or not before.digest.startswith(self.prefix()):
                 rest.append(item)
-            elif not _nobody(now) and now is not None and before.digest.endswith(":" + self.readers(now)):
+            elif now is None or _nobody(now) or not before.digest.endswith(":" + self.readers(now)):
+                quick.append(item)
+            elif version:
                 self.report.unchanged += 1
             else:
-                quick.append(item)
+                unsure[item] = now
         self.update(quick)
+        there = self.source.read(list(unsure)) if unsure else {}
+        for item, now in unsure.items():
+            if item in there and known[item].digest == f"{self.text(there[item], now)}:{self.readers(now)}":
+                self.report.unchanged += 1
+            else:
+                rest.append(item)
         return rest
-
-    def prefix(self) -> str:
-        return _digest([self.settings, self.size])[:16] + ":"
 
     def remove(self, item: str) -> None:
         ids = self.state.chunks(self.source.name, item)
@@ -200,13 +210,12 @@ class _Pass:
             before = self.source.levels(items)
             contents = self.source.read(items)
             after = self.source.levels(items)
-            versions = self.source.versions(items)
             again: list[str] = []
             for item in items:
                 content, levels = contents.get(item), after.get(item)
-                if content is None and item not in versions:
+                if content is None:
                     self.gone(item)
-                elif content is None or versions.get(item) != content.version or before.get(item) != levels:
+                elif before.get(item) != levels:
                     again.append(item)
                 elif levels is None or _nobody(levels):
                     self.report.unreadable += 1
@@ -237,7 +246,7 @@ class _Pass:
         name, state = self.source.name, self.state
         documents = list(self.chunks(item, content, levels))
         ids = {d.id for d in documents}
-        text = self.prefix() + self.text(content, levels)
+        text = self.text(content, levels)
         digest = f"{text}:{self.readers(levels)}"
         stored = state.item(name, item)
         if stored is not None and stored.digest == digest:  # the version alone is new

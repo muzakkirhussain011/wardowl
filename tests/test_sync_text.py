@@ -78,6 +78,13 @@ def test_code_keeps_its_indentation() -> None:
         node(
             "bodiedExtension", p("inside"), extensionType="com.atlassian.confluence.macro.core", extensionKey="excerpt"
         ),
+        node(
+            "bodiedExtension",
+            p("inside"),
+            extensionType="com.atlassian.confluence.macro.core",
+            extensionKey="excerpt",
+            parameters={"macroParams": {"hidden": {"value": "false"}, "name": {"value": "first"}}},
+        ),
     ],
 )
 def test_the_body_of_what_confluence_itself_wraps_is_read(wrapper: dict[str, Any]) -> None:
@@ -92,6 +99,13 @@ def test_the_body_of_what_confluence_itself_wraps_is_read(wrapper: dict[str, Any
         node("bodiedExtension", p("secret"), extensionType="com.atlassian.ecosystem", extensionKey="excerpt"),
         node(
             "bodiedExtension", p("secret"), extensionType="com.atlassian.confluence.macro.core", extensionKey="show-if"
+        ),
+        node(  # as a live site gave it on 2027-01-02: the page does not show this excerpt
+            "bodiedExtension",
+            p("secret"),
+            extensionType="com.atlassian.confluence.macro.core",
+            extensionKey="excerpt",
+            parameters={"macroParams": {"hidden": {"value": "true"}, "name": {"value": "second"}}},
         ),
         node("multiBodiedExtension", node("extensionFrame", p("secret")), extensionKey="tabs"),
         node("extension", extensionKey="include", text="secret", parameters={"title": "secret"}),

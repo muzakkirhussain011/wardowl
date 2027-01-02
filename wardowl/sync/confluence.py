@@ -235,10 +235,10 @@ class ConfluenceACL:
             raise ValueError(f"Confluence answered {path} with {type(body).__name__}, not a JSON object")
         return body
 
-    def _find(self, path: str) -> Mapping[str, Any] | None:
+    def _find(self, path: str, params: Mapping[str, str | int] | None = None) -> Mapping[str, Any] | None:
         """The JSON object at `path`, or None when these credentials can see nothing there."""
         try:
-            return self._get(path)
+            return self._get(path, params)
         except _Gone:
             return None
 

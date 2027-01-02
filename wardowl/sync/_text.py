@@ -83,7 +83,8 @@ class _Reader:
             self.add(self.inline(content, depth), indent)
         elif kind == "heading":
             level = attrs.get("level")
-            self.add(self.inline(content, depth).replace("\n", " "), "", level if level in range(1, 7) else 6)
+            level = level if isinstance(level, int) and 1 <= level <= 6 else 6
+            self.add(self.inline(content, depth).replace("\n", " "), "", level)
         elif kind == "codeBlock":
             code = self.inline(content, depth).strip("\n")
             if code.strip():
@@ -107,11 +108,7 @@ class _Reader:
         elif kind in ("expand", "nestedExpand"):
             self.add(_string(attrs.get("title")), indent)
             self.read(content, depth, indent)
-        elif kind in _GROUPS or (
-            kind == "bodiedExtension"
-            and attrs.get("extensionType") == _MACROS
-            and attrs.get("extensionKey") in _OWN_TEXT
-        ):
+        elif kind in _GROUPS or (kind == "bodiedExtension" and _shown(attrs)):
             self.read(content, depth, indent)
         elif kind not in _SILENT:
             self.left_out += 1
@@ -154,6 +151,16 @@ def _nodes(nodes: Any, depth: int) -> Iterator[Mapping[str, Any]]:
     if not isinstance(nodes, list) or not all(isinstance(node, Mapping) for node in nodes):
         raise ValueError("the document holds something that is not a list of nodes")
     yield from nodes
+
+
+def _shown(attrs: Mapping[str, Any]) -> bool:
+    """Whether a macro's body is text of this page that the page shows: an excerpt, for one, can be hidden on it."""
+    if attrs.get("extensionType") != _MACROS or attrs.get("extensionKey") not in _OWN_TEXT:
+        return False
+    found: Any = attrs
+    for name in ("parameters", "macroParams", "hidden", "value"):
+        found = found.get(name) if isinstance(found, Mapping) else None
+    return found in (None, "", "false")
 
 
 def _attrs(node: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -206,7 +213,8 @@ def split(title: str, blocks: Sequence[Block], size: int = 1200) -> list[str]:
     title = " ".join(title.split())
     above: list[Block] = []  # the headings over the current place, one for each level
     chunks: list[str] = []
-    top, lines, length = "", [], 0
+    lines: list[str] = []
+    top, length = "", 0
 
     def start() -> str:
         path = [title, *(" ".join(h.text.split()) for h in above)]

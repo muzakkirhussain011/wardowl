@@ -141,6 +141,16 @@ class SyncState:
         )
         return frozenset(chunk_id for (chunk_id,) in rows)
 
+    def expected(self) -> tuple[int, int]:
+        """The fewest and the most chunks that the store can hold between two passes.
+
+        More than that are not from this file, which may be an older copy. With fewer, something else deleted some.
+        """
+        (every, sure), *_ = self._rows(
+            "SELECT count(*), count(version) FROM chunks LEFT JOIN items ON items.key = chunks.item"
+        )
+        return sure, every
+
     def plan(self, source: str, item_id: str, ids: Collection[str]) -> None:
         """List `ids` for the item next to those it has, and count it as unfinished from here on.
 
