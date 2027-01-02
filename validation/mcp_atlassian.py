@@ -116,7 +116,9 @@ class World(v29.World):
             chunk = f"{product}-{i}"
             self.rules[chunk] = product, rules
             metadata = LEVELS[product].with_access({"title": f"Title {i}"}, rules)
-            self.chunks.append(Document(chunk, " ".join(self.rng.choices(v29.WORDS, k=6)) + f" {i}", metadata))
+            # A number no other chunk has: two chunks with the same words would be equally near, and either one right.
+            text = " ".join([*self.rng.choices(v29.WORDS, k=6), str(v29.CHUNKS + i)])
+            self.chunks.append(Document(chunk, text, metadata))
         self.by_id = {c.id: c for c in self.chunks}
 
     def _rule(self, product: str, accounts: list[str]) -> Access:
