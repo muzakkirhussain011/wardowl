@@ -142,3 +142,8 @@ The model of the site agreed in all of 14,400 lookups, and all 80 faults planted
 the same words and the same number, so they were equally near, and only one fitted into ten (`results/mcp_atlassian/first_data_chroma-1.json`). Each chunk then got a number of its own; the criterion stayed. The repeat **passed** for both seeds on
 Chroma and on pgvector without a vector index: 1,660 answers, no difference, and no chunk the person may not read. Each of the three planted faults gave between 27 and 120 forbidden chunks in 96 answers. With pgvector's HNSW index, 9 of 750 answers in the
 first data lacked a nearer chunk the person may read, as V19 had measured for such indexes, and held none they may not. Atlassian is played by the script here.
+
+A review of the code then found that `email_verified` was also believed for an address from another claim than `email`, which it says nothing about, and nine smaller things. All were changed, so both parts ran again.
+**Behind Keycloak that run failed its fifth criterion**: the planted fault "the address's verification is ignored" gave no forbidden chunk, because the stricter check undid it (`after_review_fault_undone_*.json`). All
+other criteria held. The fault was planted one step earlier, where the claims are read, and the criterion stayed. The repeat with the same seeds **passed** on Chroma and pgvector (`after_review_*.json`): 830 answers, no
+difference, no forbidden chunk, and 27 to 120 of them with each planted fault.
