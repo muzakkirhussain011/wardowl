@@ -100,7 +100,7 @@ def cases(a: argparse.Namespace) -> dict[str, Any]:
     old, client = load_old(a.old), chromadb.EphemeralClient()
     counts = dict.fromkeys(("searches", "matches", "writes", "writes by the released version", "upgrades"), 0)
     differences: list[dict[str, Any]] = []
-    for case in range(a.cases):
+    for case in range(a.first, a.first + a.cases):
         r = random.Random(f"{a.seed}-{case}")
         collection = client.create_collection(
             f"c{uuid.uuid4().hex}", configuration={"hnsw": {"space": "cosine"}}, embedding_function=None
@@ -144,7 +144,24 @@ def cases(a: argparse.Namespace) -> dict[str, Any]:
                     counts["searches"] += name == "new"
                     counts["matches"] += len(expected) if name == "new" else 0
                     if got != expected:
-                        differences.append({"case": case, "version": name, "k": k, "got": got, "expected": expected})
+                        missing = [i for i in expected if i not in got]
+                        by_filter = collection.get(where=new.filter_to_where(f), include=[])["ids"]
+                        whole = collection.query(query_embeddings=[q], n_results=len(stored), include=[])["ids"][0]
+                        differences.append(
+                            {
+                                "case": case,
+                                "version": name,
+                                "k": k,
+                                "got": got,
+                                "expected": expected,
+                                # Which part of Chroma lost them: its filter, or its index, asked for every chunk?
+                                "missing": missing,
+                                "found by the filter alone": [i for i in missing if i in by_filter],
+                                "found by the index without a filter": [i for i in missing if i in whole],
+                                "stored": len(stored),
+                                "the index returned": len(whole),
+                            }
+                        )
         client.delete_collection(collection.name)
     return {"cases": a.cases, "seed": a.seed, **counts, "differences": len(differences), "first": differences[:5]}
 
@@ -278,7 +295,7 @@ def timed(a: argparse.Namespace) -> dict[str, Any]:
         return np.array([i for i, gs in enumerate(held) if not mine.isdisjoint(gs)])
 
     def measure(name: str, version: str, f: In, may: np.ndarray, seconds: float) -> None:
-        times, right, asked, began, strangers = [], 0, 0, time.perf_counter(), 0
+        times, right, asked, began, strangers = [], [], 0, time.perf_counter(), 0
         for q in queries:
             if times and time.perf_counter() - began > seconds:
                 break
@@ -286,7 +303,8 @@ def timed(a: argparse.Namespace) -> dict[str, Any]:
             hits = backends[version].search(Query(vector=q.tolist()), 10, f)
             times.append((time.perf_counter() - start) * 1000)
             best = set(may[np.argsort(-(vectors[may] @ q), kind="stable")[:10]].tolist())
-            right, asked = right + len({int(h.id) for h in hits} & best), asked + len(best)
+            right.append(len({int(h.id) for h in hits} & best))
+            asked += len(best)
             strangers += sum(int(h.id) not in set(may.tolist()) for h in hits) if len(may) < n else 0
         row = {
             "filter": f.field,
@@ -297,26 +315,23 @@ def timed(a: argparse.Namespace) -> dict[str, Any]:
             "first ms": round(times[0], 1),
             "p50 ms": round(float(np.percentile(times, 50)), 1),
             "p95 ms": round(float(np.percentile(times, 95)), 1),
-            "recall@10": round(right / asked, 4),
+            "recall@10": round(sum(right) / asked, 4),
+            "right in each search": right,
             "forbidden": strangers,
         }
         out["rows"].append(row)
         print(json.dumps(row), flush=True)
 
     filters = [
-        *(
-            In("groups", [f"g{g}" for g in rng.choice(a.groups, size, replace=False)])
-            for size in (1, 8, 30, 300, 1000, 3000)
-        ),
-        *(
-            In("doc_id", [f"doc-{i}" for i in rng.choice(n, size, replace=False)])
-            for size in (1, 30, 300, 3000, 9000, 25_000)
-        ),
+        *(In("groups", [f"g{g}" for g in rng.choice(a.groups, size, replace=False)]) for size in a.group_filters),
+        *(In("doc_id", [f"doc-{i}" for i in rng.choice(n, size, replace=False)]) for size in a.document_filters),
     ]
     for f in filters:
         may = readable(f)
         measure("new", "new", f, may, 30)
-        measure("released", "released", f, may, a.patience if len(f.values) <= 300 else 1)
+        measure("released", "released", f, may, a.patience if len(f.values) <= a.patient_to else 1)
+    if a.only_compare:
+        return out
     # The released version's collection, read by the new one: before the upgrade, and after it.
     backends["old collection"] = new.ChromaBackend(backends["released"].collection)
     few = [f for f in filters if len(f.values) in (8, 30)]
@@ -343,6 +358,7 @@ def main() -> None:
     p.add_argument("--out", required=True)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--cases", type=int, default=700)
+    p.add_argument("--first", type=int, default=0, help="the number of the first case")
     p.add_argument("--rounds", type=int, default=20)
     p.add_argument("--embeddings")
     p.add_argument("--folder", default="chroma-lists")
@@ -350,6 +366,10 @@ def main() -> None:
     p.add_argument("--groups", type=int, default=5000)
     p.add_argument("--queries", type=int, default=100)
     p.add_argument("--patience", type=float, default=90, help="seconds for the released version in each row")
+    p.add_argument("--patient-to", type=int, default=300, help="beyond as many values, it gets one search")
+    p.add_argument("--group-filters", type=int, nargs="*", default=[1, 8, 30, 300, 1000, 3000])
+    p.add_argument("--document-filters", type=int, nargs="*", default=[1, 30, 300, 3000, 9000, 25_000])
+    p.add_argument("--only-compare", action="store_true", help="leave out the upgrade")
     a = p.parse_args()
     result = {"cases": cases, "writers": writers, "time": timed}[a.what](a)
     result["machine"] = {"cpus": os.cpu_count(), "chromadb": chromadb.__version__}

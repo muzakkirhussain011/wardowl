@@ -280,6 +280,23 @@ def test_a_search_asks_every_five_minutes_whether_an_older_version_wrote(monkeyp
     assert found(backend, 5, In("groups", ["eng"])) == ["new"]
 
 
+def test_a_collection_that_needs_the_upgrade_is_named_in_the_log_once(monkeypatch, caplog):
+    clock = [1000.0]
+    monkeypatch.setattr(chroma.time, "monotonic", lambda: clock[0])
+    collection = SearchableChroma()
+    backend = ChromaBackend(collection, EMBED)
+    backend.add([Document("new", "secret text", {"groups": ["hr"]})])
+    found(backend, 5, In("groups", ["hr"]))
+    assert caplog.records == []
+    write_as_3_10(collection, [Document("old", "secret text", {"groups": ["hr"]})])
+    for _ in range(3):
+        clock[0] += 300
+        found(backend, 5, In("groups", ["hr"]))
+    (record,) = caplog.records
+    assert record.levelname == "WARNING" and record.name == "wardowl.backends.chroma"
+    assert "ChromaBackend.upgrade()" in record.getMessage() and "hr" not in record.getMessage().split()
+
+
 def test_upgrade_changes_only_list_fields_and_marks_foreign_records():
     collection = SearchableChroma()
     backend = ChromaBackend(collection, EMBED, batch_size=2)

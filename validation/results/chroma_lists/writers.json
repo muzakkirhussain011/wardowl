@@ -1,0 +1,14 @@
+{
+ "rounds": 60,
+ "seed": 1,
+ "searches": 3689,
+ "hits": 36886,
+ "changes": 27240,
+ "upgraded meanwhile": 24172,
+ "never allowed": 0,
+ "wrong afterwards": 0,
+ "machine": {
+  "cpus": 4,
+  "chromadb": "1.5.9"
+ }
+}

@@ -70,6 +70,7 @@ exception. So:
 from __future__ import annotations
 
 import json
+import logging
 import math
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -82,6 +83,8 @@ from wardowl.types import Document, Hit, Query
 __all__ = ["JSON_KEY", "ChromaBackend", "FilterTooLarge", "filter_to_where"]
 
 Embed = Callable[[str], Sequence[float]]
+
+_log = logging.getLogger(__name__)
 
 JSON_KEY = "wardowl_metadata"
 """Reserved field holding the exact JSON copy of a chunk's metadata."""
@@ -452,6 +455,7 @@ class ChromaBackend:
         self._longest: dict[str, float] = {}
         self._all_marked = False  # whether every record had the mark when `_lists_have_positions` last asked
         self._ask_again = -math.inf
+        self._warned = False
 
     def _batches(self, count: int) -> range:
         """The start of each batch of `count` records."""
@@ -577,6 +581,12 @@ class ChromaBackend:
         if now >= self._ask_again:
             unmarked = self.collection.get(where={_LAYOUT_KEY: {"$ne": _LAYOUT}}, limit=1, include=[])["ids"]
             self._all_marked = not unmarked
+            if unmarked and not self._warned:
+                self._warned = True
+                _log.warning(
+                    "the Chroma collection holds chunks that wardowl 3.10 or earlier wrote: searches with many values "
+                    "in the filter stay slow until ChromaBackend.upgrade() has run once"
+                )
             self._ask_again = now + _LAYOUT_SECONDS
         return self._all_marked
 
