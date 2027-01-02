@@ -191,9 +191,8 @@ def measure(pem: Path, folder: Path, seed: int, kind: str) -> dict:
     v29.CONTROLS |= {
         "none": here,
         "the address's verification is ignored": here
-        + "import wardowl.server as s\n_was = s.OIDCAuthenticator.__init__\n"
-        "def _init(self, *a, **k): _was(self, *a, **k | {'require_verified_email': False})\n"
-        "s.OIDCAuthenticator.__init__ = _init",
+        + "import wardowl.server as s\n_was = s.OIDCAuthenticator.subject\n"
+        "s.OIDCAuthenticator.subject = lambda self, claims: _was(self, {**claims, 'email_verified': True})",
         "access to the products is ignored": here + "P = a.AtlassianPeople\n_g = a._names\n"
         "P._jira = lambda self, i: a.Subject(i, _g(self._ask(self.base_url + '/rest/api/3/user/groups', 'user/groups', "
         "accountId=i), 'groupId') | {'class:logged-in'})\n"
