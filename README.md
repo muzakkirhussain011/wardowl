@@ -694,7 +694,7 @@ Cassandra, and supports Python 3.15. 3.3 wraps an embedding retriever you alread
 on Qdrant, Redis, LanceDB and Elasticsearch. 3.6 adds permission sync from Confluence, and 3.7
 from Jira. 3.8 adds `wardowl mcp`, which serves the search tool to AI assistants without any code.
 3.9 lets people search Confluence and Jira content under their own Atlassian account. 3.10 adds
-`wardowl sync`, which copies that content into the store with its permissions. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
+`wardowl sync`, which copies that content into the store with its permissions. 3.11 makes Chroma fast for users in many groups. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
 [CONTRIBUTING.md](https://github.com/muzakkirhussain011/wardowl/blob/main/CONTRIBUTING.md).
 
 ## Example deployment

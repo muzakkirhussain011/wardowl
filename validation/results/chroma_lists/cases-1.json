@@ -1,0 +1,15 @@
+{
+ "cases": 700,
+ "seed": 1,
+ "searches": 9202,
+ "matches": 14709,
+ "writes": 4610,
+ "writes by the released version": 1592,
+ "upgrades": 1869,
+ "differences": 0,
+ "first": [],
+ "machine": {
+  "cpus": 4,
+  "chromadb": "1.5.9"
+ }
+}

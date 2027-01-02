@@ -150,7 +150,8 @@ of the approximate indexes, but filtered queries took 200 to 900 ms against abou
 rising with the number of groups the user holds: about 215 to 252 ms with one group, 288 ms with
 two, 402 ms with five and 848 ms with ten. Each group adds clauses to the `where` document (list values
 are stored as one field per value, [for this reason](integrations/chroma.md#how-metadata-is-stored)),
-which is the likely cause.
+which is the likely cause. Since 3.11 the number of values in a filter
+hardly matters: [300 groups took 0.95 seconds on 200,000 chunks, where 3.10 took 54](integrations/chroma.md#performance).
 For users who may read most of a Chroma collection, `strategy="postfilter"` is much faster (19.5 ms
 at 100% readable). For users who may read little of it, pre-filtering is the only strategy that finds
 their documents.
@@ -381,8 +382,8 @@ group in two fields and in one, so 60 cases for each row.
   data, or let wardowl [sample it in production](operations.md).
 - **Naming tenant and group in two fields costs recall on no store but Qdrant**, where
   [the filter decides how the index is searched](integrations/qdrant.md#permission-filters-and-recall).
-- **Chroma finds the right chunks, but slowly.** Depending on the user, the median search took 0.5 to 2 seconds
-  ([what helps](integrations/chroma.md#performance)).
+- **Chroma finds the right chunks, but slowly.** Depending on the user, the median search took 0.5 to 2 seconds.
+  [Since 3.11](integrations/chroma.md#performance) it is faster; this table is from before.
 - **pgvector keeps its defaults.** An iterative scan stops as soon as it has
   as many rows as were asked for, which need not be the nearest. Asking for more repairs every case here
   ([`candidates`](integrations/pgvector.md#search-depth)), but on a million chunks the two settings above each

@@ -32,7 +32,8 @@ what the user may read, found by comparing the question with every passage.
 No store returned a passage that the filter should have kept out. The problem is only what is missing.
 
 Chroma finds the right passages but takes long: 0.83 seconds for the median search, where the others took 3
-to 24 milliseconds, with these settings or the ones below.
+to 24 milliseconds, with these settings or the ones below. wardowl 3.11 sends Chroma
+[fewer conditions](integrations/chroma.md#how-the-filter-becomes-where), which shortens this; the figure is from before.
 
 ## Why it happens
 

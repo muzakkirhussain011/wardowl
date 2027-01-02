@@ -6,6 +6,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.11.0] - 2027-01-02
+
+### Changed
+
+- On Chroma, a filter with many values, such as the groups of a user or the documents that an authorization
+  service names, is now a few clauses instead of one per value. A search for a user in 300 groups took
+  54 seconds on 200,000 chunks, and now takes one. Call `ChromaBackend.upgrade()` once for a collection that an earlier
+  version filled ([how](https://muzakkirhussain011.github.io/wardowl/integrations/chroma.html#collections-filled-by-an-earlier-version)).
+- Chroma is sent filters of up to 30,000 documents whole. Before, beyond about 3,200 a search looked at 1,000
+  candidates only, and could miss chunks.
+
 ## [3.10.0] - 2027-01-02
 
 ### Added
@@ -2416,7 +2427,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.10.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.11.0...HEAD
+[3.11.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.10.0...v3.11.0
 [3.10.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.2...v3.9.0
 [3.8.2]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.1...v3.8.2

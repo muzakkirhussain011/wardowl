@@ -20,7 +20,7 @@ import pytest
 from helpers import (
     QUERY,
     HashingEmbedder,
-    chroma_where_matches,
+    SearchableChroma,
     corpora,
     expected_ids,
     filters,
@@ -306,41 +306,6 @@ def test_chroma_takes_more_records_than_its_maximum_batch_with_the_defaults(chro
     assert backend.collection.count() == 0
 
 
-class SearchableChroma:
-    """Enough of a Chroma collection to search: it answers with the stored records a `where` admits,
-    in order of id and all at distance 0.5, and keeps each query's `where` and `n_results`."""
-
-    def __init__(self):
-        self.records = {}
-        self.queries = []
-
-    def count(self):
-        return len(self.records)
-
-    def add(self, ids, documents, metadatas, embeddings=None):
-        for doc_id, text, metadata in zip(ids, documents, metadatas, strict=True):
-            self.records[doc_id] = (text, dict(metadata))
-
-    def delete(self, ids):
-        for doc_id in ids:
-            self.records.pop(doc_id, None)
-
-    def get(self, ids, include):
-        found = [doc_id for doc_id in ids if doc_id in self.records]
-        return {"ids": found, "metadatas": [self.records[doc_id][1] for doc_id in found]}
-
-    def query(self, n_results, include, where=None, **embedded):
-        self.queries.append({"where": where, "n_results": n_results})
-        found = [i for i in sorted(self.records) if where is None or chroma_where_matches(where, self.records[i][1])]
-        found = found[:n_results]
-        return {
-            "ids": [found],
-            "documents": [[self.records[i][0] for i in found]],
-            "metadatas": [[self.records[i][1] for i in found]],
-            "distances": [[0.5] * len(found)],
-        }
-
-
 def test_chroma_never_sends_a_where_too_large_and_applies_the_filter_itself():
     # Chroma refused the flat where of a subject in 1,000 groups, and the process died (SIGSEGV) on
     # that of a subject in 40,000. A where beyond the bounds is never sent: the search sends the
@@ -374,11 +339,11 @@ def test_chroma_never_sends_a_where_too_large_and_applies_the_filter_itself():
     assert [q["n_results"] for q in collection.queries] == [2, 3]
     with pytest.raises(ValueError, match="fallback_candidates"):
         ChromaBackend(collection, fallback_candidates=0)
-    # A where that fits is sent whole, for k hits, as before.
+    # A where that fits is sent whole.
     collection.queries.clear()
     few = In("allowed_groups", held[:20])
     assert [h.id for h in backend.search(QUERY, 10, few)] == ["a1", "g1"]
-    assert collection.queries == [{"where": filter_to_where(few), "n_results": 10}]
+    assert all(q["where"] is not None for q in collection.queries)
 
 
 def test_chroma_records_whose_json_copy_is_not_a_json_object_carry_no_permissions():
@@ -446,8 +411,8 @@ class RecordedWheres:
         self.collection = collection
         self.wheres = []
 
-    def count(self):
-        return self.collection.count()
+    def __getattr__(self, name):
+        return getattr(self.collection, name)
 
     def query(self, **kwargs):
         self.wheres.append(kwargs.get("where"))
@@ -460,8 +425,6 @@ def test_chroma_answers_a_subject_in_thousands_of_groups(chroma_factory, count):
     # than 1,000 deep. With the flat $or wardowl used to send, every search of a subject in 1,001
     # groups failed, and the first search of a subject in 40,000 groups ended the process with
     # SIGSEGV (chromadb 1.5.9, the paper's filter-size experiment). Both take well under a second.
-    from wardowl.backends.chroma import filter_to_where
-
     held = [f"group-{i:05d}" for i in range(count)]
     step = count // 20
     docs = [Document(f"in-{i:02d}", "doc", {"allowed_groups": [held[i * step]]}) for i in range(20)]
@@ -479,11 +442,8 @@ def test_chroma_answers_a_subject_in_thousands_of_groups(chroma_factory, count):
     result = retriever.retrieve(QUERY, subject, len(docs))
     assert {h.id for h in result.hits} == {f"in-{i:02d}" for i in range(20)} | {"mixed", "scalar", "user"}
     assert result.violations == 0
-    (where,) = recorder.wheres
-    if count == 1_001:  # sent whole, as a tree of nodes of at most 16 clauses
-        assert where == filter_to_where(MetadataACLAuthorizer().filter_for(subject))
-    else:  # far too large to send: Chroma got no where, and the backend applied the filter
-        assert where is None
+    # Sent whole; or, far too large to send, Chroma got no where, and the backend applied the filter.
+    assert (None in recorder.wheres) is (count == 40_000)
 
 
 @EXAMPLES

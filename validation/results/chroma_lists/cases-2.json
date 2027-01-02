@@ -1,0 +1,48 @@
+{
+ "cases": 700,
+ "seed": 2,
+ "searches": 9113,
+ "matches": 14393,
+ "writes": 4606,
+ "writes by the released version": 1547,
+ "upgrades": 1873,
+ "differences": 2,
+ "first": [
+  {
+   "case": 503,
+   "version": "new",
+   "k": 11,
+   "got": [
+    "d31",
+    "d34",
+    "d26"
+   ],
+   "expected": [
+    "d31",
+    "d22",
+    "d34",
+    "d26"
+   ]
+  },
+  {
+   "case": 503,
+   "version": "released",
+   "k": 11,
+   "got": [
+    "d31",
+    "d34",
+    "d26"
+   ],
+   "expected": [
+    "d31",
+    "d22",
+    "d34",
+    "d26"
+   ]
+  }
+ ],
+ "machine": {
+  "cpus": 4,
+  "chromadb": "1.5.9"
+ }
+}
