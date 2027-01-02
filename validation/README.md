@@ -155,3 +155,12 @@ everything without a difference, but its part about access **reported two differ
 (`live_people.json`, `live_seed32.json`). In these runs every reader's account and groups were found by email address only. 768 answers for Confluence, of which 270 were refusals, 1,600 for Jira, of which 391 were
 refusals, and 240 comments agreed with Atlassian's own permission checks; 175 of Jira's answers would have been wrong without the issues' security levels. 97 lookups found the right account or none. Access to a product that was taken away
 or given back counted after at most 31 seconds, which is Atlassian's own delay. Not covered: a second organization, accounts managed by the company, and guests.
+
+V32 was written down on 2027-01-02, before any code. **The first run broke its rules for 219 of 300 seeds**: 180 through a mistake in the model, which compared the title in a comment's chunk with the readers of the
+issue alone, and 39 through changes the sync did not see. **The second run stored a text with readers it never had, for 1 of 400 seeds**: the text came from Confluence's list of pages, which can be older than the permissions read
+after it. The sync now reads a text from the page's own address, between two readings of the permissions that must be equal, and looks at live docs in every pass, because their edits can share a version. A planted
+fault for the check of the version went with that check. The third run, 400 seeds, and 6,000 more **passed**: 70,548 passes and 2.26 million decisions, of which 1.02 million may read.
+
+Ending a pass, or answering with an error, at every single request and write in turn **then failed for 14 of 40 seeds**: after a 404 while comments were read, those comments stayed out of the store, in later passes too. Nobody could
+read more than they should. An item is now stored only when its text and its permissions have the same comments. The repeat with the same seeds **passed**: 59,946 passes, 6.4 million requests and writes, 2.2 million decisions.
+**The live part is still running.**
