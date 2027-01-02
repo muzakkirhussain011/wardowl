@@ -36,21 +36,20 @@ pip install wardowl
 ```
 
 ```python
-from wardowl import (
-    Document, InMemoryBackend, MetadataACLAuthorizer,
-    PermissionedRetriever, Subject,
+from wardowl import Document, InMemoryBackend, MetadataACLAuthorizer
+from wardowl import PermissionedRetriever, Subject
+
+backend = InMemoryBackend(
+    [
+        Document("handbook", "Annual leave is 25 days.", {"allowed_groups": ["*"]}),
+        Document("salaries", "Salary bands for 2026 ...", {"allowed_groups": ["hr"]}),
+    ]
 )
-
-backend = InMemoryBackend([
-    Document("handbook", "Annual leave is 25 days.",
-             {"allowed_groups": ["*"]}),
-    Document("salaries", "Salary bands for 2026 ...",
-             {"allowed_groups": ["hr"]}),
-])
 retriever = PermissionedRetriever(backend, MetadataACLAuthorizer())
+alice = Subject("alice", groups=["hr"])
+bob = Subject("bob", groups=["engineering"])
 
-for user in (Subject("alice", groups=["hr"]),
-             Subject("bob", groups=["engineering"])):
+for user in (alice, bob):
     result = retriever.retrieve("leave salary bands", user, k=3)
     print(user.id, [hit.id for hit in result.hits])
 
