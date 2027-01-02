@@ -330,8 +330,9 @@ class MappedAuthorizer:
         authorizer = AnyOf(MetadataACLAuthorizer(), confluence)
 
     It is called more than once for a search, so it should remember its answers, and `max_staleness`
-    is for how long it does, in seconds. Whatever it raises ends the search. The two identities are
-    never mixed: `authorizer` sees only what `subject_for` returns.
+    is for how long it does, in seconds: 0 when it asks every time. A `CachingAuthorizer` around this
+    one counts on it after an `invalidate`. Whatever `subject_for` raises ends the search. The two
+    identities are never mixed: `authorizer` sees only what `subject_for` returns.
     """
 
     def __init__(
@@ -339,7 +340,7 @@ class MappedAuthorizer:
         subject_for: Callable[[Subject], Subject | None],
         authorizer: Authorizer,
         *,
-        max_staleness: float = 0.0,
+        max_staleness: float,
     ) -> None:
         if not callable(subject_for):
             raise TypeError("subject_for must be a function from a subject to a subject or None")

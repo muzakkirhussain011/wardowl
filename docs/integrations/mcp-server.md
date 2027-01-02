@@ -206,7 +206,9 @@ jira_levels = 2
 
 - **Levels** are the counts you gave `AccessLevels` when you wrote the chunks. Name only the products you
   index. The two counts must differ: the metadata fields are named after the count, so with one count
-  Jira's readers could not be told from Confluence's.
+  Jira's readers could not be told from Confluence's. If you wrote both with one count, sync one of them
+  again with another before you start the command, also when you name only one product here: the command
+  cannot see whose chunks the fields belong to.
 - **`user` and `token`** are an account of the site and its
   [API token](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/).
   The account needs Jira's global permission *Browse users and groups*, and access to each product you
@@ -220,8 +222,12 @@ jira_levels = 2
 - **The token must carry a verified address**: the claim `email`, and `email_verified` with the value
   true. Without them the person still searches everything `[permissions]` allows, and nothing from
   Confluence or Jira. Some providers never send `email_verified`. `require_verified_email = false` then
-  accepts the address as it is. Set it only if nobody but your administrators can change an address at
-  the provider: whoever can enter a colleague's address there would read what that colleague may read.
+  accepts the address as it is, unless the token itself says that it is not verified. Set it only if nobody
+  but your administrators can change an address at the provider: whoever can enter a colleague's address
+  there would read what that colleague may read.
+- **Another claim**, such as `email_claim = "upn"`, needs `require_verified_email = false` as well, since
+  `email_verified` speaks of the claim `email` alone. The same condition holds: people must not be able to
+  choose what that claim says about them.
 - **Who is found.** One active account with exactly that address, which Atlassian has verified or your
   organization manages. If two accounts have it, neither is used. Guests in Confluence, and people
   without access to a product, read nothing from it.
@@ -230,7 +236,8 @@ jira_levels = 2
 
 `[permissions]` and its tenants still hold for everything else. A chunk from Confluence or Jira is found
 when its levels let the account in, or when `[permissions]` allows it. With `tenant = true` it also needs
-the reader's tenant.
+the reader's tenant. With `kind = "openfga"`, no page or issue may therefore share its `doc_id` with one of
+your OpenFGA documents: whoever may read that document would read the page.
 
 ## For one signed-in person, over stdio
 
@@ -303,7 +310,7 @@ embedded with. The text of every question goes there, so there is no default.
 | `groups_claim`, `require_groups` | The claim with the groups (`groups`), and whether a token without it is refused (`false`) |
 | `tenant_claim` | With `tenant = true`: the claim that names the customer |
 | `leeway` | Seconds a token's times may be off, for a clock that is a little behind (0) |
-| `email_claim`, `require_verified_email` | For `oidc`, with `[atlassian]`: the claim with the address (`email`), and whether the token must say that it is verified (`true`) |
+| `email_claim`, `require_verified_email` | For `oidc`, with `[atlassian]`: the claim with the address (`email`), and whether the token must say that it is verified (`true`; for another claim than `email` it must be `false`) |
 | `user`, `groups`, `tenant`, `email` | For `fixed`: the person. `email` only with `[atlassian]` |
 
 `[atlassian]` may be left out. It is for chunks with [Confluence's or Jira's permissions](#confluence-and-jira):

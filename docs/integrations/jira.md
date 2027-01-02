@@ -42,8 +42,10 @@ third, because its author may show it to one group or project role only. Each an
 fields of its own, and a chunk is readable when every one of them allows the reader.
 
 An issue has at most two levels and a comment three, so `AccessLevels(2)` holds every issue exactly,
-and `AccessLevels(3)` every comment too. Use one number for the whole index: it is part of the field
-names, and chunks written with another number are readable by nobody until they are synced again.
+and `AccessLevels(3)` every comment too. Use one number for everything from Jira: it is part of the
+field names, and chunks written with another number are readable by nobody until they are synced again.
+If the same index holds Confluence pages, give those another number, such as 4. With one number for
+both, someone who may use only Confluence could read issues that are open to a group they are in.
 [Confluence](confluence.md#why-several-levels) describes the fields, what the filter costs, and how
 to search these chunks next to documents with one pair of fields.
 

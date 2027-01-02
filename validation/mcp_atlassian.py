@@ -83,6 +83,9 @@ class Atlassian(BaseHTTPRequestHandler):
             return self._send(401, {})
         if parts.path == "/rest/api/3/mypermissions":
             return self._send(200, {"permissions": {"USER_PICKER": {"havePermission": True}}})
+        if parts.path == "/wiki/rest/api/user/current":  # the credentials belong to one of the people who may use it
+            own = next(a for a, who in self.people.items() if who["confluence"])
+            return self._send(200, {"type": "known", "accountId": own, "accountType": "atlassian"})
         account = params.get("accountId") or params["cql"].split('"')[1]
         who = self.people[account]
         user = {"accountId": account, "accountType": "atlassian", "active": True}

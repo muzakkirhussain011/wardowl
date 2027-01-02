@@ -61,13 +61,16 @@ class Site:
             raise instead
         if instead is not None:
             return instead
-        return getattr(self, "get_" + name.replace("/", "_"))(**params)
+        return getattr(self, "get_" + name.replace("/", "_"))(**params or {})
 
     def shown(self, account):
         who = self.people[account]
         # The address is hidden here, as Atlassian does it unless the person chose otherwise.
         kept = {"accountId": account, "displayName": who["name"], "active": who["active"], "accountType": who["type"]}
         return kept | {"emailAddress": None}
+
+    def get_user_current(self):
+        return Response({"type": "known", "accountId": next(iter(self.people)), "accountType": "atlassian"})
 
     def get_mypermissions(self, permissions):
         return Response({"permissions": {permissions: {"key": permissions, "havePermission": self.browses}}})
@@ -232,7 +235,15 @@ def test_what_is_no_account_id_asks_nothing(account):
 def test_the_check_tries_both_credentials():
     site = site_with_ann()
     people_of(site).check()
-    assert site.requests == ["users/search", "mypermissions"]
+    confluence = ["user/current", "search/user", *["user/memberof"] * 3]
+    assert site.requests == ["users/search", *confluence, "mypermissions"]
+    for products, asked in (("jira", ["mypermissions"]), (["confluence"], confluence)):
+        site.requests.clear()
+        people_of(site).check(products)
+        assert site.requests == ["users/search", *asked]
+    for wrong in ([], "", ["jira", "trello"]):
+        with pytest.raises(ValueError, match="products are"):
+            people_of(site).check(wrong)
     site.answers["users/search"] = Response({}, 401)
     with pytest.raises(AuthorizationError, match="users/search answered with HTTP 401, asked with the organization"):
         people_of(site).check()
@@ -244,6 +255,64 @@ def test_the_check_tries_both_credentials():
         site.answers["mypermissions"] = Response(odd)
         with pytest.raises(AuthorizationError, match="mypermissions answered in a form"):
             AtlassianPeople(site, BASE).check()
+
+
+def test_the_check_needs_an_account_that_may_use_confluence():
+    site = site_with_ann()
+    site.people[next(iter(site.people))]["confluence"] = False
+    with pytest.raises(AuthorizationError, match="own account has no licence for Confluence"):
+        AtlassianPeople(site, BASE).check()
+    AtlassianPeople(site, BASE).check("jira")
+    for odd in ([], None, {"type": "anonymous"}):
+        site.answers["user/current"] = Response(odd)
+        with pytest.raises(AuthorizationError, match="user/current answered in a form"):
+            AtlassianPeople(site, BASE).check("confluence")
+
+
+@pytest.mark.parametrize(
+    "told",
+    [
+        [{"isGuest": True}, {}],
+        [{}, {"isExternalCollaborator": True}],
+        [{"active": False}],
+        [{"accountStatus": "inactive"}],
+        [{}, {"accountType": "app"}],
+    ],
+)
+def test_confluence_must_never_say_guest_or_inactive(told):
+    site = site_with_ann()
+    account = next(iter(site.people))
+    plain = {"accountId": account, "accountType": "atlassian"}
+    site.answers["search/user"] = Response({"results": [{"user": plain | more} for more in told]})
+    assert AtlassianPeople(site, BASE).in_confluence(account) is None
+    site.answers["search/user"] = Response({"results": [{"user": plain | {"active": True, "accountStatus": "active"}}]})
+    assert AtlassianPeople(site, BASE).in_confluence(account) is not None
+
+
+def test_a_list_without_an_end_is_an_error():
+    site = site_with_ann()
+    account, who = next(iter(site.people.items()))
+    site.get_user_memberof = lambda accountId, start, limit: Response({"results": [{"id": "g"}]})
+    with pytest.raises(AuthorizationError, match="user/memberof did not come to an end"):
+        AtlassianPeople(site, BASE).in_confluence(account)
+    cursors = iter(range(10**6))
+    site.get_users_search = lambda **asked: Response({"data": [], "links": {"next": f"c{next(cursors)}"}})
+    with pytest.raises(AuthorizationError, match="users/search did not come to an end"):
+        people_of(site).account(who["email"])
+
+
+def test_an_answer_from_another_address_counts_for_nothing():
+    site = site_with_ann()
+    account, who = next(iter(site.people.items()))
+    for name, ask in (
+        ("users/search", lambda: people_of(site).account(who["email"])),
+        ("user", lambda: people_of(site).in_jira(account)),
+    ):
+        moved = Response({"data": [], "links": {}})
+        moved.history = [Response({}, 307)]  # as requests leaves it after following a redirect
+        site.answers[name] = moved
+        with pytest.raises(AuthorizationError, match="sent the request on to another address"):
+            ask()
 
 
 def test_without_an_organization_an_address_is_an_error_and_an_account_is_enough():
@@ -547,7 +616,7 @@ CHUNK = Hit("c", "", 1.0, AccessLevels(1).with_access({}, [Access([ANN])]))
 
 def test_the_second_identity_is_all_the_inner_authorizer_sees():
     inner = MetadataACLAuthorizer()
-    mapped = MappedAuthorizer(lambda s: Subject("account"), inner)
+    mapped = MappedAuthorizer(lambda s: Subject("account"), inner, max_staleness=0)
     asker = Subject("sub", ["hr"])
     hits = [Hit(n, "", 1.0, m) for n, m in (("1", {"allowed_users": ["account"]}), ("2", {"allowed_users": ["sub"]}))]
     hits += [Hit("3", "", 1.0, {"allowed_groups": ["hr"]})]
@@ -556,7 +625,7 @@ def test_the_second_identity_is_all_the_inner_authorizer_sees():
 
 
 def test_an_unknown_reader_reads_nothing_not_even_what_everyone_may():
-    mapped = MappedAuthorizer(lambda s: None, MetadataACLAuthorizer())
+    mapped = MappedAuthorizer(lambda s: None, MetadataACLAuthorizer(), max_staleness=0)
     hit = Hit("1", "", 1.0, {"allowed_users": ["sub"], "allowed_groups": ["*"]})
     assert mapped.check(Subject("sub"), [hit, hit]) == [False, False]
     backend = InMemoryBackend([Document("1", "page", dict(hit.metadata))])
@@ -567,7 +636,7 @@ def test_an_unknown_reader_reads_nothing_not_even_what_everyone_may():
 
 @pytest.mark.parametrize("wrong", [lambda s: "ann", lambda s: 1 / 0, lambda s: s.attributes["email"], lambda s: False])
 def test_a_lookup_that_goes_wrong_ends_the_search(wrong):
-    mapped = MappedAuthorizer(wrong, MetadataACLAuthorizer())
+    mapped = MappedAuthorizer(wrong, MetadataACLAuthorizer(), max_staleness=0)
     for ask in (mapped.filter_for, mapped.scope_for, lambda s: mapped.check(s, [CHUNK])):
         with pytest.raises(AuthorizationError):
             ask(Subject("sub"))
@@ -592,6 +661,6 @@ def test_an_inner_authorizer_without_a_filter_has_none_here_either():
 
 def test_mapped_authorizer_refuses_settings_that_make_no_sense():
     with pytest.raises(TypeError, match="subject_for"):
-        MappedAuthorizer(Subject("account"), MetadataACLAuthorizer())
+        MappedAuthorizer(Subject("account"), MetadataACLAuthorizer(), max_staleness=0)
     with pytest.raises(ValueError, match="staleness"):
         MappedAuthorizer(lambda s: s, MetadataACLAuthorizer(), max_staleness=-1)

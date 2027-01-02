@@ -124,7 +124,9 @@ class OIDCAuthenticator:
     looking the person up in another system. It is left out, and that is logged at INFO, unless the
     token's `email_verified` claim is true: an address that people can type in themselves could be
     somebody else's. `require_verified_email=False` takes it from a provider that never sends that
-    claim. Use it only when people cannot change their address there.
+    claim; an address the token calls unverified is still left out. `email_verified` speaks of the claim
+    `email` only, so any other `email_claim` needs `require_verified_email=False` too. Use it only when
+    people cannot change what that claim holds.
 
     A token that fails any check raises `InvalidToken`, and the check it failed is logged at INFO
     on the `wardowl` logger: PyJWT's exception class, such as `ExpiredSignatureError` or
@@ -163,6 +165,9 @@ class OIDCAuthenticator:
             raise ValueError("jwks_url must be an https:// URL")
         if not algorithms or any(a.upper().startswith(("HS", "NONE")) for a in algorithms):
             raise ValueError("algorithms must be asymmetric, such as RS256 or ES256")
+        if email_claim not in (None, "email") and require_verified_email:
+            # OpenID Connect defines email_verified for the claim email. It says nothing about another one.
+            raise ValueError("only the claim email is ever verified: another one needs require_verified_email=False")
         if not (timeout > 0 and cooldown > 0 and lifespan >= cooldown):
             raise ValueError("timeout and cooldown must be positive, and lifespan at least cooldown")
         if isinstance(leeway, datetime.timedelta):  # PyJWT takes either
@@ -283,9 +288,11 @@ class OIDCAuthenticator:
             attributes["tenant"] = tenant
         if self.email_claim:
             email = claims.get(self.email_claim)
-            # A provider may write the flag as a text. Anything else than these two is no promise.
+            # The flag speaks of the claim email and of no other. A provider may write it as a text, and
+            # anything else than these two is no promise. Without the requirement it may be missing, not false.
             flag = claims.get("email_verified")
-            verified = flag is True or flag == "true" or not self.require_verified_email
+            silent = flag is None or self.email_claim != "email"
+            verified = flag is True or flag == "true" or (silent and not self.require_verified_email)
             if isinstance(email, str) and email and verified:
                 attributes["email"] = email
             else:
