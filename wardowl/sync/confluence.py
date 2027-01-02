@@ -235,10 +235,17 @@ class ConfluenceACL:
             raise ValueError(f"Confluence answered {path} with {type(body).__name__}, not a JSON object")
         return body
 
-    def _results(self, path: str) -> list[Mapping[str, Any]]:
+    def _find(self, path: str) -> Mapping[str, Any] | None:
+        """The JSON object at `path`, or None when these credentials can see nothing there."""
+        try:
+            return self._get(path)
+        except _Gone:
+            return None
+
+    def _results(self, path: str, **asked: str) -> list[Mapping[str, Any]]:
         """Every entry of the list at `path`, across all pages."""
         found: list[Mapping[str, Any]] = []
-        params: dict[str, str | int] = {"limit": 250}
+        params: dict[str, str | int] = {"limit": 250, **asked}
         seen: set[str] = set()
         while True:
             body = self._get(path, params)
