@@ -112,9 +112,9 @@ class _Pass:
         """A digest of the permissions as they are stored."""
         return _digest({part: self.source.acl.with_access({}, own) for part, own in levels.items()})
 
-    def text(self, content: Content, levels: Levels) -> str:
+    def text(self, content: Content) -> str:
         """A digest of everything else in the chunks. A change of the settings changes it too."""
-        parts = {part: [[b.text, b.heading] for b in content.parts[part]] for part in content.parts if part in levels}
+        parts = {part: [[b.text, b.heading] for b in blocks] for part, blocks in content.parts.items()}
         return self.prefix() + _digest([content.title, content.url, parts])
 
     def prefix(self) -> str:
@@ -188,7 +188,7 @@ class _Pass:
         self.update(quick)
         there = self.source.read(list(unsure)) if unsure else {}
         for item, now in unsure.items():
-            if item in there and known[item].digest == f"{self.text(there[item], now)}:{self.readers(now)}":
+            if item in there and known[item].digest == f"{self.text(there[item])}:{self.readers(now)}":
                 self.report.unchanged += 1
             else:
                 rest.append(item)
@@ -215,8 +215,8 @@ class _Pass:
                 content, levels = contents.get(item), after.get(item)
                 if content is None:
                     self.gone(item)
-                elif before.get(item) != levels:
-                    again.append(item)
+                elif before.get(item) != levels or (levels and levels.keys() != content.parts.keys()):
+                    again.append(item)  # the second: a comment that only one of the answers has
                 elif levels is None or _nobody(levels):
                     self.report.unreadable += 1
                     self.gone(item)
@@ -236,8 +236,6 @@ class _Pass:
     def chunks(self, item: str, content: Content, levels: Levels) -> Iterator[Document]:
         fields = {"title": content.title, "url": content.url, "source": self.source.name}
         for part, blocks in content.parts.items():
-            if part not in levels:  # a comment that came between the two answers: its readers are not known
-                continue
             metadata = self.source.acl.with_access(fields, levels[part])
             for n, text in enumerate(split(content.title, blocks, self.size)):
                 yield Document("/".join([self.source.name, item, *([part] if part else []), str(n)]), text, metadata)
@@ -246,7 +244,7 @@ class _Pass:
         name, state = self.source.name, self.state
         documents = list(self.chunks(item, content, levels))
         ids = {d.id for d in documents}
-        text = self.text(content, levels)
+        text = self.text(content)
         digest = f"{text}:{self.readers(levels)}"
         stored = state.item(name, item)
         if stored is not None and stored.digest == digest:  # the version alone is new

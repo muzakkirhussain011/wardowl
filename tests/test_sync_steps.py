@@ -48,7 +48,7 @@ class Kept:
     def add(self, documents):
         for d in documents:
             self.now[d.id] = d
-            (readers,) = [value for key, value in d.metadata.items() if key.startswith("allowed_users")]
+            (readers,) = [value for key, value in d.metadata.items() if key.startswith("allowed_users_")]
             self.ever.add((d.text, tuple(sorted(readers))))
 
     def set_metadata(self, metadata):
@@ -78,6 +78,24 @@ def test_an_item_whose_permissions_change_at_every_reading_is_left_for_later_and
     assert not store.ever
     assert report.later == ["1"]
     assert not report.complete
+
+
+@pytest.mark.parametrize("missing", ["text", "permissions"])
+def test_a_comment_that_one_answer_lacks_is_asked_for_again(tmp_path, missing):
+    """Otherwise it would stay out of the store until the item changes again, as its version is stored."""
+    site, store = Site(["text"], [ANN]), Kept()
+    whole = {"": [Block("text")], "9": [Block("comment")]}
+    told = [{"": whole[""]}, whole] if missing == "text" else [whole]
+    levels = (
+        [{"": (ANN,)}] * 3 + [{"": (ANN,), "9": (BOB,)}] if missing == "permissions" else [{"": (ANN,), "9": (BOB,)}]
+    )
+    site.read = lambda items: {item: Content("1", "", "", site._next(told)) for item in items}
+    site.levels = lambda items: {item: site._next(levels) for item in items}
+    assert one_pass(site, store, tmp_path).complete
+    assert {d.text: d.metadata["allowed_users_1of1"] for d in store.now.values()} == {
+        "text": ["ann"],
+        "comment": ["ann", "bob"],
+    }
 
 
 def test_an_item_that_nobody_may_read_any_more_is_removed(tmp_path):
