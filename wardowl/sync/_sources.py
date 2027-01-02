@@ -47,11 +47,12 @@ def _named(what: str, keys: Iterable[str]) -> list[str]:
 class ConfluenceSource:
     """The pages and blog posts of these spaces. Attachments, whiteboards and databases are left out."""
 
-    def __init__(self, reader: ConfluenceACL, acl: AccessLevels, spaces: Iterable[str], name: str) -> None:
+    def __init__(self, reader: ConfluenceACL, acl: AccessLevels, spaces: Iterable[str], name: str, shown: str) -> None:
         self.reader = reader
         self.acl = acl
         self.keys = _named("spaces", spaces)
         self.name = name
+        self.shown = shown  # where people open it: credentials of an app read from another address
         self.absent: list[str] = []
         self.ids: dict[str, str] = {}
 
@@ -86,7 +87,7 @@ class ConfluenceSource:
                     _field(entry, "version", "number"),
                     place,
                     str(entry.get("title") or ""),
-                    f"{self.reader.base_url}/pages/viewpage.action?pageId={content_id}",
+                    f"{self.shown}/pages/viewpage.action?pageId={content_id}",
                     {"": blocks},
                     left_out,
                 )
@@ -106,12 +107,20 @@ class JiraSource:
     """The issues of these projects: summary and description, and with `comments` each comment in chunks of its own."""
 
     def __init__(
-        self, reader: JiraACL, acl: AccessLevels, projects: Iterable[str], name: str, *, comments: bool = False
+        self,
+        reader: JiraACL,
+        acl: AccessLevels,
+        projects: Iterable[str],
+        name: str,
+        shown: str,
+        *,
+        comments: bool = False,
     ) -> None:
         self.reader = reader
         self.acl = acl
         self.keys = _named("projects", projects)
         self.name = name
+        self.shown = shown
         self.comments = comments
         self.absent: list[str] = []
 
@@ -174,7 +183,7 @@ class JiraSource:
                     left_out += more
             key = _field(issue, "key")
             title = f"{key}: {fields.get('summary') or ''}"
-            url = f"{self.reader.base_url}/browse/{key}"
+            url = f"{self.shown}/browse/{key}"
             found[item] = Content(_field(issue, "fields", "updated"), place, title, url, parts, left_out)
         return found
 

@@ -2,6 +2,7 @@
 
     wardowl mcp --config wardowl.toml           # serve it
     wardowl mcp --config wardowl.toml --check   # read the file, search once, and say what would be served
+    wardowl sync --config wardowl.toml          # fill its store from Confluence and Jira, once
 
 It builds what `wardowl.mcp` and the stores' pages describe, and nothing else. There is no setting that
 searches without permissions, and the file holds no secrets: those come from the environment.
@@ -41,6 +42,8 @@ __all__ = ["main"]
 
 _log = logging.getLogger("wardowl")
 
+Patiently = Callable[[Callable[[], tuple[int, Any]]], tuple[int, Any]]  # how a long pass repeats a request
+
 _NOBODY = Subject("nobody")
 _SCOPE = re.compile(r"[\x21\x23-\x5b\x5d-\x7e]+")  # RFC 6749: they go into a header, between quotes
 _NO_TOKEN = ".".join(  # a token's shape, signed by nobody
@@ -48,7 +51,7 @@ _NO_TOKEN = ".".join(  # a token's shape, signed by nobody
     for part in (b'{"alg":"RS256","kid":"wardowl-start"}', b"{}", b"none")
 )
 
-TABLES = ("store", "embedding", "permissions", "atlassian", "identity", "server")
+TABLES = ("store", "embedding", "permissions", "atlassian", "identity", "server", "sync")
 
 
 @dataclass(frozen=True)
@@ -154,7 +157,50 @@ _STORES = {
 # ---- the question's embedding ----------------------------------------------------------------------
 
 
-def _embedding(table: Table, timeout: float) -> Embed:
+class _Embedding:
+    """An endpoint that answers like OpenAI's `/v1/embeddings`."""
+
+    def __init__(self, client: Any, options: Mapping[str, Any], patiently: Patiently | None) -> None:
+        self._client = client
+        self._options = options
+        self._patiently = patiently
+
+    def __call__(self, text: str) -> list[float]:
+        return self._ask(text, 1)[0]
+
+    def many(self, texts: Sequence[str]) -> list[list[float]]:
+        """One embedding for each text, in their order, from one request."""
+        return self._ask(list(texts), len(texts))
+
+    def _ask(self, given: str | list[str], count: int) -> list[list[float]]:
+        body = {**self._options, "input": given}
+
+        def ask() -> tuple[int, Any]:
+            return self._client.read_json("", "an embedding", body)  # type: ignore[no-any-return]
+
+        try:
+            status, answer = ask() if self._patiently is None else self._patiently(ask)
+        except AuthorizationError as exc:  # the client's word for any failure; permissions have no part in it
+            raise RuntimeError("the embedding service did not answer") from exc
+        if status != 200:
+            raise RuntimeError("the embedding service did not answer") from AuthorizationError(f"HTTP {status}")
+        try:
+            entries = answer["data"]
+            if count > 1:
+                entries = sorted(entries, key=lambda entry: entry["index"])
+                if [entry["index"] for entry in entries] != list(range(count)):
+                    raise RuntimeError("the embedding service left out some of the texts")
+            vectors = [[float(x) for x in entry["embedding"]] for entry in entries[:count]]
+            if len(vectors) != count:
+                raise IndexError
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise RuntimeError("the embedding service gave an answer without an embedding") from None
+        if not all(vector and all(map(math.isfinite, vector)) for vector in vectors):
+            raise RuntimeError("the embedding service gave an unusable embedding")
+        return vectors
+
+
+def _embedding(table: Table, timeout: float, patiently: Patiently | None = None) -> _Embedding:
     """Ask an endpoint that answers like OpenAI's `/v1/embeddings`. There is no default address: a question
     goes only where the file says."""
     from wardowl.authorizers._http import JsonClient
@@ -175,21 +221,7 @@ def _embedding(table: Table, timeout: float) -> Embed:
     except ValueError as exc:
         raise table.error("url", str(exc)) from None
     extra = {} if size is None else {"dimensions": size}
-
-    def embed(text: str) -> list[float]:
-        try:
-            answer = client.post_json("", {"model": model, "input": text, **extra}, "an embedding")
-        except AuthorizationError as exc:  # the client's word for any failure; permissions have no part in it
-            raise RuntimeError("the embedding service did not answer") from exc
-        try:
-            vector = [float(x) for x in answer["data"][0]["embedding"]]
-        except (KeyError, IndexError, TypeError, ValueError):
-            raise RuntimeError("the embedding service gave an answer without an embedding") from None
-        if not vector or not all(map(math.isfinite, vector)):
-            raise RuntimeError("the embedding service gave an unusable embedding")
-        return vector
-
-    return embed
+    return _Embedding(client, {"model": model, **extra}, patiently)
 
 
 # ---- who may read what, and who is asking ------------------------------------------------------------
@@ -233,6 +265,14 @@ def _permissions(table: Table, timeout: float, others: Sequence[Authorizer]) -> 
     return (AllOf(TenantAuthorizer(), authorizer) if tenant else authorizer), tenant
 
 
+class _Refused(Exception):
+    """An answer with an HTTP status that says no."""
+
+    def __init__(self, response: _Answer) -> None:
+        super().__init__(f"HTTP {response.status_code}")
+        self.response = response
+
+
 class _Answer(NamedTuple):
     status_code: int
     body: Any
@@ -240,13 +280,21 @@ class _Answer(NamedTuple):
     def json(self) -> Any:
         return self.body
 
+    def raise_for_status(self) -> None:
+        if self.status_code >= 400:
+            raise _Refused(self)
+
 
 class _Reader:
     """The HTTP client `AtlassianPeople` asks for, over wardowl's own. Others log the address of each request,
     which holds the reader's account. It sends its credentials to these addresses only."""
 
-    def __init__(self, urls: Sequence[str], authorization: str, timeout: float) -> None:
+    def __init__(
+        self, urls: Sequence[str], authorization: str, timeout: float, patiently: Patiently | None = None
+    ) -> None:
         from wardowl.authorizers._http import JsonClient
+
+        self._patiently = patiently
 
         headers = {"Authorization": authorization, "Accept": "application/json"}
         self._clients = {
@@ -260,12 +308,18 @@ class _Reader:
         return f"{parts.scheme}://{parts.netloc}", parts.path
 
     def get(self, url: str, params: Mapping[str, str | int], headers: Mapping[str, str]) -> _Answer:
-        origin, path = self._split(url)
-        return _Answer(*self._clients[origin].read_json(f"{path}?{urlencode(params)}", "Atlassian"))
+        return self._send(url, f"?{urlencode(params)}", None)
 
     def post(self, url: str, json: Mapping[str, Any], headers: Mapping[str, str]) -> _Answer:
+        return self._send(url, "", json)
+
+    def _send(self, url: str, query: str, body: Mapping[str, Any] | None) -> _Answer:
         origin, path = self._split(url)
-        return _Answer(*self._clients[origin].read_json(path, "Atlassian", json))
+
+        def ask() -> tuple[int, Any]:
+            return self._clients[origin].read_json(path + query, "Atlassian", body)
+
+        return _Answer(*(ask() if self._patiently is None else self._patiently(ask)))
 
 
 def _atlassian(table: Table, timeout: float) -> list[Authorizer]:
@@ -459,6 +513,36 @@ def _say(message: str) -> None:
     print(f"wardowl: {message}", file=sys.stderr)  # over stdio, standard output belongs to the protocol
 
 
+def _text(config: Path) -> str:
+    try:
+        return config.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ConfigError(f"{config} cannot be read: {type(exc).__name__}") from None
+
+
+def _sync(config: Path, check: bool) -> int:
+    """One pass: 0 when everything was read and stored, 1 when something is left to do, 2 for the file itself."""
+    from wardowl.sync import _command
+    from wardowl.sync._state import StateError
+
+    try:
+        job = _command.build(_text(config), os.environ)
+        if check:
+            _say(job.check())
+            return 0
+        reports = job.run()
+    except (ConfigError, StateError) as exc:
+        _say(str(exc))
+        return 2
+    except Exception as exc:  # a client's message can name hosts, users and keys
+        _log.debug("wardowl's pass ended early", exc_info=True)
+        _say(f"the pass ended early ({type(exc).__name__}); what it had not reached is as it was")
+        return 1
+    for name, report in reports.items():
+        _say(_command.told(name, report))
+    return 0 if all(report.complete for report in reports.values()) else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="wardowl", description="Permission-aware retrieval.")
     parser.add_argument("--version", action="version", version=f"wardowl {wardowl.__version__}")
@@ -466,15 +550,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     mcp = commands.add_parser("mcp", help="serve a search tool to AI assistants over MCP")
     mcp.add_argument("--config", required=True, type=Path, help="the configuration file (TOML)")
     mcp.add_argument("--check", action="store_true", help="read the file, search once, and stop")
+    sync = commands.add_parser("sync", help="fill the store from Confluence and Jira, with their permissions")
+    sync.add_argument("--config", required=True, type=Path, help="the configuration file (TOML)")
+    sync.add_argument("--check", action="store_true", help="read the file, ask each side once, and store nothing")
     args = parser.parse_args(argv)
     logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s")  # to standard error
+    if args.command == "sync":
+        return _sync(args.config, args.check)
     try:
         mcp_serve = _load("wardowl._mcp_serve", "mcp")
-        try:
-            text = args.config.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            raise ConfigError(f"{args.config} cannot be read: {type(exc).__name__}") from None
-        served = build(text, os.environ)
+        served = build(_text(args.config), os.environ)
         try:
             server = mcp_serve.make_server(served)
         except ConfigError:
