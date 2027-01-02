@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -140,11 +141,12 @@ def long_value_outcomes(make: Callable[[Sequence[Document]], Any], values: Mappi
 
 
 def chroma_where_matches(where: dict[str, Any], stored: dict[str, Any], fanout: int = 16) -> bool:
-    """Chroma's reading of a `where` that `filter_to_where` wrote, against a record's stored metadata.
+    """Chroma's reading of a `where` that wardowl wrote, against a record's stored metadata.
 
-    Written from Chroma's documented operators, not from wardowl's filter code: `$and` and `$or`, and
-    `$in` and `$eq`, which compare values of the same type only. It also checks the shape Chroma
-    needs: every `$and` and `$or` holds 2 to `fanout` clauses.
+    Written from Chroma's documented operators, not from wardowl's filter code: `$and` and `$or`;
+    `$in`, `$eq` and `$gt`, which compare values of the same type only; and `$ne`, which also holds
+    for a record without the field. It also checks the shape Chroma needs: every `$and` and `$or`
+    holds 2 to `fanout` clauses.
     """
     ((key, test),) = where.items()
     if key in ("$and", "$or"):
@@ -152,10 +154,70 @@ def chroma_where_matches(where: dict[str, Any], stored: dict[str, Any], fanout: 
         found = [chroma_where_matches(c, stored, fanout) for c in test]  # every clause, to check every node
         return all(found) if key == "$and" else any(found)
     ((op, operand),) = test.items()
+    if op == "$ne":
+        return key not in stored or stored[key] != operand
     if key not in stored:
         return False
     value = stored[key]
+    if op == "$gt":
+        return type(value) is int and value > operand
     if op == "$in":
         return any(type(value) is type(v) and value == v for v in operand)
     assert op == "$eq" and operand is True
     return value is True
+
+
+def chroma_metadata_of_3_10(metadata: dict[str, Any]) -> dict[str, Any]:
+    """What wardowl 3.10 and before stored in Chroma for a chunk's metadata: a flag for each value
+    of a list, and no positions, lengths or mark."""
+    stored: dict[str, Any] = {"wardowl_metadata": json.dumps(metadata, sort_keys=True)}
+    for field, value in metadata.items():
+        if isinstance(value, list):
+            for item in value:
+                if isinstance(item, (str, int)) and not isinstance(item, bool):
+                    stored[f"{field}::{'i' if isinstance(item, int) else 's'}:{item}"] = True
+        elif isinstance(value, (str, int)) and not isinstance(value, bool):
+            stored[field] = value
+    return stored
+
+
+class SearchableChroma:
+    """Enough of a Chroma collection to search: it answers with the stored records a `where` admits,
+    in order of id and all at distance 0.5, and keeps each query's `where` and `n_results`."""
+
+    def __init__(self):
+        self.records = {}
+        self.queries = []
+
+    def count(self):
+        return len(self.records)
+
+    def add(self, ids, documents, metadatas, embeddings=None):
+        for doc_id, text, metadata in zip(ids, documents, metadatas, strict=True):
+            self.records[doc_id] = (text, dict(metadata))
+
+    def delete(self, ids):
+        for doc_id in ids:
+            self.records.pop(doc_id, None)
+
+    def get(self, include, ids=None, where=None, limit=None):
+        found = [doc_id for doc_id in (self.records if ids is None else ids) if doc_id in self.records]
+        found = [i for i in found if where is None or chroma_where_matches(where, self.records[i][1])][:limit]
+        return {"ids": found, "metadatas": [dict(self.records[doc_id][1]) for doc_id in found]}
+
+    def update(self, ids, metadatas):
+        for doc_id, new in zip(ids, metadatas, strict=True):
+            if doc_id in self.records:
+                text, old = self.records[doc_id]
+                self.records[doc_id] = (text, {k: v for k, v in {**old, **new}.items() if v is not None})
+
+    def query(self, n_results, include, where=None, **embedded):
+        self.queries.append({"where": where, "n_results": n_results})
+        found = [i for i in sorted(self.records) if where is None or chroma_where_matches(where, self.records[i][1])]
+        found = found[:n_results]
+        return {
+            "ids": [found],
+            "documents": [[self.records[i][0] for i in found]],
+            "metadatas": [[self.records[i][1] for i in found]],
+            "distances": [[0.5] * len(found)],
+        }

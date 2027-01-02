@@ -13,6 +13,9 @@ data that is a leak, so:
 * string and integer values are stored as ordinary scalar fields (`team: "eng"`);
 * each string or integer inside a list becomes its own boolean field
   (`allowed_groups: ["hr", "eng"]` becomes `allowed_groups::s:hr` and `allowed_groups::s:eng`);
+* a list of at most 64 such values is also written out by position, `allowed_groups::0: "s:hr"` and
+  `allowed_groups::1: "s:eng"`, and every list's length is kept under `allowed_groups::n` (see "How
+  a list is searched"). `wardowl::layout: 2` marks a record that has these fields;
 * an exact JSON copy of the original metadata is stored under `wardowl_metadata`, and search
   results are rebuilt from that copy, never from what Chroma returns alongside it. The retriever's
   re-check therefore always sees the true permissions.
@@ -29,6 +32,24 @@ without one returns it with empty metadata, and the retriever's re-check denies 
 kept the copy under `needtoknow_metadata`: a search that returns a record holding that key and no
 `wardowl_metadata` raises `ValueError`, naming the upgrade step, instead of reading every such
 record as carrying no permissions.
+
+How a list is searched
+----------------------
+Chroma 1.5.9 tests each clause of a `where` for every record, and has no index on booleans. One
+clause per value of the filter therefore took 21 seconds for a list of 300 documents on 200,000
+chunks, and 82 for a subject in 300 groups. `$in` on a string field uses an index and is one clause
+however many values it lists, so a search asks each position in use instead:
+`allowed_groups::0 $in [...]`, `allowed_groups::1 $in [...]`.
+
+How many positions are in use differs by collection. The backend learns it: every search also lets
+through the chunks whose list is longer than the positions it asked, and applies the filter to
+the hits itself, as always. A filter has no negation, so a condition that is too wide loses
+nothing: when `k` of the hits match, they are the nearest that match. When fewer do, the search
+asks for more hits, then for more positions, and the backend remembers how many it needed.
+
+Records written by wardowl 3.10 and before have no positions. While a collection holds one, its
+lists are searched one clause per value, which finds the records of every version.
+`ChromaBackend.upgrade` gives old records the new fields.
 
 How large a filter Chroma is sent, and why
 ------------------------------------------
@@ -49,6 +70,8 @@ exception. So:
 from __future__ import annotations
 
 import json
+import math
+import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 
@@ -70,6 +93,13 @@ _LISTS = (list, tuple, set, frozenset)
 _DEFAULT_BATCH = 1000  # records per write when the collection's client reports no maximum
 _DEFAULT_FALLBACK = 1000  # candidates of a search whose filter is too large to send whole
 _JOINS = ("$and", "$or")
+_LAYOUT_KEY = "wardowl::layout"  # on each record whose lists are written out by position too
+_LAYOUT = 2
+_SLOTS = 64  # the longest list that is written out by position
+_LAYOUT_SECONDS = 300.0  # how long a search relies on what it last learned about records without the mark
+# One clause on a boolean field reads the whole metadata table, which took as long as this many
+# positions did (200,000 chunks): a filter of few values on long lists is asked value by value.
+_POSITIONS_PER_VALUE = 8
 
 # Chroma 1.5 renders a `where` as SQL in rust/segment/src/sqlite_metadata.rs (chroma-core/chroma,
 # tag 1.5.9). `CompositeExpression::eval` starts from a bound `true` (`$and`) or `false` (`$or`)
@@ -92,6 +122,9 @@ _FANOUT = 16
 # about half or less of the limit it keeps clear of, and a third or less of what failed.
 _MAX_DEPTH = 250
 _MAX_PARAMETERS = 10_000
+# Without a clause per value, a `where` is a few long `$in` lists. It may come closer to SQLite's
+# limit, which counts exactly these values and a few for the statement around them.
+_MAX_IN_PARAMETERS = 30_000
 _MAX_NESTING = 32
 _MAX_CHARACTERS = 500_000
 # The depth of one comparison: Chroma writes it as `id IN (SELECT id FROM embedding_metadata WHERE
@@ -108,8 +141,13 @@ class FilterTooLarge(ValueError):
     """
 
 
+def _entry(value: str | int) -> str:
+    """A list's value as text, with its type: "s:7" for "7" and "i:7" for 7."""
+    return f"{'i' if isinstance(value, int) else 's'}:{value}"
+
+
 def _flat_key(field: str, value: str | int) -> str:
-    return f"{field}{_SEP}{'i' if isinstance(value, int) else 's'}:{value}"
+    return f"{field}{_SEP}{_entry(value)}"
 
 
 def _join(op: str, parts: list[dict[str, Any]]) -> dict[str, Any]:
@@ -134,20 +172,22 @@ class _Cost(NamedTuple):
     nesting: int  # levels of $and and $or
     characters: int  # of the JSON that chromadb's client hands to its Rust core (`json.dumps(where)`)
 
-    def fits(self) -> bool:
+    def fits(self, parameters: int = _MAX_PARAMETERS) -> bool:
         return (
             self.depth <= _MAX_DEPTH
-            and self.parameters <= _MAX_PARAMETERS
+            and self.parameters <= parameters
             and self.nesting <= _MAX_NESTING
             and self.characters <= _MAX_CHARACTERS
         )
 
 
 def _leaf_cost(leaf: dict[str, Any]) -> _Cost:
-    """The cost of one of the two comparisons `_where` writes: `$in` on a field, `$eq: True` on a list key."""
+    """The cost of one comparison: `$in` on a field, `$eq: True` on a list key, `$gt` on a list's length."""
     test = next(iter(leaf.values()))
     values = test.get("$in")
-    if values is None:  # the key, and True
+    if "$gt" in test:  # an integer, as in `$in`
+        depth, parameters = _LEAF_DEPTH + 1, 4
+    elif values is None:  # the key, and True
         depth, parameters = _LEAF_DEPTH, 2
     elif isinstance(values[0], str):  # the key, and each value
         depth, parameters = _LEAF_DEPTH, 1 + len(values)
@@ -230,27 +270,85 @@ def filter_to_where(f: Filter) -> dict[str, Any]:
     return where
 
 
-def _where(f: Filter) -> dict[str, Any] | None:
-    """The Chroma `where` document, or `None` when nothing can match."""
+_Values = Sequence[str | int]
+_Clauses = list[dict[str, Any]]
+
+
+def _by_value(field: str, values: _Values) -> _Clauses:
+    """The clauses that find the lists of `field` holding one of `values`, one per value."""
+    return [{_flat_key(field, v): {"$eq": True}} for v in values]
+
+
+def _scalars_only(field: str, values: _Values) -> _Clauses:
+    return []
+
+
+def _where(f: Filter, lists: Callable[[str, _Values], _Clauses] = _by_value) -> dict[str, Any] | None:
+    """The Chroma `where` document, or `None` when nothing can match. `lists` gives the clauses
+    that search the lists of a field."""
     if isinstance(f, In):
         if _SEP in f.field or f.field == JSON_KEY:
             raise ValueError(f"field {f.field!r} cannot be filtered in Chroma (contains '::', or is {JSON_KEY!r})")
         values = _ordered(f.values)
+        if not values:
+            return None
         clauses: list[dict[str, Any]] = []
         for kind in (int, str):
             same = [v for v in values if isinstance(v, kind)]
             if same:
                 clauses.append({f.field: {"$in": same}})
-        clauses += [{_flat_key(f.field, v): {"$eq": True}} for v in values]
-        return _join("$or", clauses) if clauses else None
+        clauses += lists(f.field, values)
+        return _join("$or", clauses)
     if isinstance(f, And):
-        found = [_where(c) for c in f.clauses]
+        found = [_where(c, lists) for c in f.clauses]
         parts = [p for p in found if p is not None]
         return _join("$and", parts) if len(parts) == len(found) else None
     if isinstance(f, Or):
-        parts = [p for p in (_where(c) for c in f.clauses) if p is not None]
+        parts = [p for p in (_where(c, lists) for c in f.clauses) if p is not None]
         return _join("$or", parts) if parts else None
     raise TypeError(f"not a filter: {f!r}")
+
+
+def _where_by_position(f: Filter, longest: Mapping[str, float]) -> dict[str, Any] | None:
+    """A `where` that searches the first `longest[field]` positions of each list (none for a field
+    not named there), and that also holds for every chunk with a longer list in such a field. `None`
+    when it would be larger than Chroma is sent. Every chunk `f` matches meets it; others may."""
+    limit = _MAX_IN_PARAMETERS
+
+    def lists(field: str, values: _Values) -> _Clauses:
+        nonlocal limit
+        most = longest.get(field, 0)
+        if most > min(_SLOTS, _POSITIONS_PER_VALUE * len(values)):
+            limit = _MAX_PARAMETERS
+            return _by_value(field, values)
+        entries = [_entry(v) for v in values]
+        positions: _Clauses = [{f"{field}{_SEP}{i}": {"$in": entries}} for i in range(int(most))]
+        return [*positions, {f"{field}{_SEP}n": {"$gt": int(most)}}]
+
+    where = _where(f, lists)
+    return where if where is not None and _measure(where).fits(limit) else None
+
+
+def _fields(f: Filter) -> set[str]:
+    return {f.field} if isinstance(f, In) else set().union(*(_fields(c) for c in f.clauses))
+
+
+def _entries(value: Any) -> list[str]:
+    """The values of a list that a filter can match, as text with their type, each once."""
+    return list(dict.fromkeys(_entry(v) for v in value if _is_value(v))) if isinstance(value, _LISTS) else []
+
+
+def _list_keys(metadata: Mapping[str, Any]) -> dict[str, Any]:
+    """Every field wardowl derives from a chunk's lists, and the mark that says they are there."""
+    keys: dict[str, Any] = {_LAYOUT_KEY: _LAYOUT}
+    for field, value in metadata.items():
+        entries = _entries(value)
+        if entries:
+            keys[f"{field}{_SEP}n"] = len(entries)
+        if len(entries) <= _SLOTS:
+            keys.update({f"{field}{_SEP}{i}": entry for i, entry in enumerate(entries)})
+        keys.update({f"{field}{_SEP}{entry}": True for entry in entries})
+    return keys
 
 
 def _encode_metadata(doc_id: str, metadata: Mapping[str, Any]) -> dict[str, Any]:
@@ -261,14 +359,7 @@ def _encode_metadata(doc_id: str, metadata: Mapping[str, Any]) -> dict[str, Any]
         stored: dict[str, Any] = {JSON_KEY: json.dumps(dict(metadata), sort_keys=True)}
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{doc_id}: metadata must be JSON-serialisable: {exc}") from exc
-    for key, value in metadata.items():
-        if isinstance(value, _LISTS):
-            for item in value:
-                if _is_value(item):
-                    stored[_flat_key(key, item)] = True
-        elif _is_value(value):
-            stored[key] = value
-    return stored
+    return {**stored, **{key: value for key, value in metadata.items() if _is_value(value)}, **_list_keys(metadata)}
 
 
 def _decode_metadata(stored: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -289,6 +380,15 @@ def _decode_metadata(stored: Mapping[str, Any] | None) -> dict[str, Any]:
     except ValueError:
         return {}
     return metadata if isinstance(metadata, dict) else {}
+
+
+def _correction(stored: Mapping[str, Any]) -> dict[str, Any]:
+    """What to change in a record's metadata so that its list fields follow from its JSON copy."""
+    metadata = _decode_metadata(stored)
+    wanted = _list_keys(metadata)
+    # A record without a readable copy is not wardowl's: it gets the mark, and keeps what it has.
+    extra = [key for key in stored if _SEP in key and key not in wanted] if metadata else []
+    return {**dict.fromkeys(extra), **{key: value for key, value in wanted.items() if stored.get(key) != value}}
 
 
 def _max_batch_size(collection: Any) -> int:
@@ -316,9 +416,14 @@ class ChromaBackend:
     checked whole before the first batch is sent; a store that fails part way leaves the batches
     before it written.
 
-    A filter whose `where` is beyond the bounds `filter_to_where` names, such as the filter of a
-    subject in more than about 3,200 groups, is never sent whole: Chroma refuses a large one, and a
-    larger one crashed the process. The search then sends only the part of it every match must meet
+    A filter of many values, such as the groups of a subject or the documents an authorization
+    service names, is searched by position (see "How a list is searched" above) when every record
+    was written by wardowl 3.11 or later, or by `upgrade`. Call `upgrade` once on a collection that
+    an earlier version filled; until then, such a search takes as long as it did.
+
+    A filter whose `where` is too large for Chroma, such as that of a subject in tens of thousands
+    of groups, is never sent whole: Chroma refuses a large one, and a larger one crashed the
+    process. The search then sends only the part of it every match must meet
     and that fits (a tenant, say), or no `where` at all, asks for `fallback_candidates` chunks (or
     `k`, if more), and applies the filter to them itself. It never returns a chunk the filter
     excludes, but can return fewer than `k` hits, or none, though more chunks match.
@@ -342,6 +447,11 @@ class ChromaBackend:
         self.embed = embed
         self.batch_size = batch_size if batch_size is not None else _max_batch_size(collection)
         self.fallback_candidates = fallback_candidates
+        # For each field, how many positions of its lists a search asks; infinite when lists longer
+        # than `_SLOTS` are too many to pass over. Learned by `_learn`, never lowered.
+        self._longest: dict[str, float] = {}
+        self._all_marked = False  # whether every record had the mark when `_lists_have_positions` last asked
+        self._ask_again = -math.inf
 
     def _batches(self, count: int) -> range:
         """The start of each batch of `count` records."""
@@ -430,36 +540,113 @@ class ChromaBackend:
             self.collection.delete(ids=batch)
         return frozenset(removed)
 
+    def upgrade(self) -> int:
+        """Give records that wardowl 3.10 or earlier wrote the fields that make filters of many
+        values fast, and return how many were changed.
+
+        Every record's list fields are compared with its JSON copy and corrected where they differ.
+        Text, vectors and the copy itself are left as they are, so what each chunk's permissions
+        allow does not change. Searches may run meanwhile. Other writers may too if they run
+        wardowl 3.11 or later: a chunk whose copy changed while this wrote is done again. Call it
+        again if it was interrupted, or after an earlier version has written to the collection.
+        """
+        names = list(self.collection.get(include=[])["ids"])
+        changed: set[str] = set()
+        for start in self._batches(len(names)):
+            stored = self._metadatas(names[start : start + self.batch_size])
+            while stored:
+                changes = {doc_id: change for doc_id, old in stored.items() if (change := _correction(old))}
+                if not changes:
+                    break
+                self.collection.update(ids=list(changes), metadatas=list(changes.values()))
+                changed.update(changes)
+                # Another writer's list fields, written just before this update, are overwritten with
+                # those of the copy read before: read again, and correct what changed.
+                after = self._metadatas(list(changes))
+                stored = {i: now for i, now in after.items() if now.get(JSON_KEY) != stored[i].get(JSON_KEY)}
+        self._ask_again = -math.inf
+        return len(changed)
+
+    def _metadatas(self, ids: list[str]) -> dict[str, dict[str, Any]]:
+        found = self.collection.get(ids=ids, include=["metadatas"])
+        return {i: dict(m or {}) for i, m in zip(found["ids"], found["metadatas"], strict=True)}
+
+    def _lists_have_positions(self) -> bool:
+        """Whether every record has the mark, as last asked within `_LAYOUT_SECONDS`."""
+        now = time.monotonic()
+        if now >= self._ask_again:
+            unmarked = self.collection.get(where={_LAYOUT_KEY: {"$ne": _LAYOUT}}, limit=1, include=[])["ids"]
+            self._all_marked = not unmarked
+            self._ask_again = now + _LAYOUT_SECONDS
+        return self._all_marked
+
+    def _learn(self, f: Filter, hits: Sequence[Hit]) -> bool:
+        """Raise the positions asked to the longest list among `hits`; whether that changed any."""
+        raised = False
+        for field in _fields(f):
+            known = self._longest.get(field, 0)
+            seen = max((len(_entries(h.metadata.get(field))) for h in hits), default=0)
+            if seen > known:
+                self._longest[field] = seen if seen <= _SLOTS else _SLOTS if known < _SLOTS else math.inf
+                raised = True
+        return raised
+
+    def _by_position(
+        self, ask: Callable[[int, dict[str, Any] | None], list[Hit]], k: int, f: Filter
+    ) -> list[Hit] | None:
+        """The nearest hits that `f` matches, found through the lists' positions (see "How a list is
+        searched" above), or None when that finds too few and cannot tell whether there are more."""
+        fetch = min(4 * k, k + 100)  # some to spare for longer lists that the filter does not match
+        most = max(fetch, self.fallback_candidates)
+        while (where := _where_by_position(f, self._longest)) is not None:
+            hits = ask(fetch, where)
+            found = [h for h in hits if matches(f, h.metadata)]
+            if len(found) >= k or len(hits) < fetch:
+                return found
+            if fetch < most:
+                fetch = most
+            elif not self._learn(f, hits):
+                break
+        return None
+
     def search(self, query: str | Query, k: int, filter: Filter | None = None) -> list[Hit]:
         q = Query.of(query)
-        where = _where(filter) if filter is not None else None
-        if k < 1 or (filter is not None and where is None) or self.collection.count() == 0:
+        # Also refuses the field names that are reserved.
+        possible = filter is None or _where(filter, _scalars_only) is not None
+        if k < 1 or not possible or self.collection.count() == 0:
             return []  # nothing asked for, nothing can match, or nothing stored
-        fetch = k
-        if where is not None:
-            fitted = _within(where)
-            if fitted is None or fitted[0] is not where:
-                # Too large to send whole (see _MAX_PARAMETERS): search under the part every match
-                # must meet that fits, or under none, and apply the filter to the candidates below.
-                fetch = max(k, self.fallback_candidates)
-            where = None if fitted is None else fitted[0]
-        kwargs: dict[str, Any] = {"n_results": fetch, "include": ["documents", "metadatas", "distances"]}
-        if where is not None:
-            kwargs["where"] = where
+        embedded: dict[str, Any]
         if q.vector is not None or self.embed is not None:
-            kwargs["query_embeddings"] = [q.embedded(self.embed)]
+            embedded = {"query_embeddings": [q.embedded(self.embed)]}
         else:
-            kwargs["query_texts"] = [q.keywords()]  # the collection's embedding function embeds it
-        result = self.collection.query(**kwargs)
-        rows = zip(
-            result["ids"][0], result["documents"][0], result["metadatas"][0], result["distances"][0], strict=True
-        )
-        hits = [Hit(i, t or "", 1.0 - float(d), _decode_metadata(m)) for i, t, m, d in rows]
-        if filter is not None:
-            # Chroma matched its own fields, which can disagree with the JSON copy: an `add` landing
-            # between `set_metadata`'s read and update leaves the list keys it wrote, which the
-            # update does not know to remove. Only hits whose true metadata the filter matches count.
-            # This is also where the filter of a search too large to send whole is applied.
-            hits = [h for h in hits if matches(filter, h.metadata)]
+            embedded = {"query_texts": [q.keywords()]}  # the collection's embedding function embeds it
+
+        def ask(count: int, where: dict[str, Any] | None) -> list[Hit]:
+            condition = {} if where is None else {"where": where}
+            include = ["documents", "metadatas", "distances"]
+            result = self.collection.query(n_results=count, include=include, **embedded, **condition)
+            rows = zip(
+                result["ids"][0], result["documents"][0], result["metadatas"][0], result["distances"][0], strict=True
+            )
+            return [Hit(i, t or "", 1.0 - float(d), _decode_metadata(m)) for i, t, m, d in rows]
+
+        if filter is None:
+            hits = ask(k, None)
+        else:
+            positioned = self._by_position(ask, k, filter) if self._lists_have_positions() else None
+            hits = self._by_values(ask, k, filter) if positioned is None else positioned
         hits.sort(key=lambda h: (-h.score, h.id))
         return hits[:k]
+
+    def _by_values(self, ask: Callable[[int, dict[str, Any] | None], list[Hit]], k: int, f: Filter) -> list[Hit]:
+        """The nearest hits that `f` matches, found through one clause per value: the records of every version."""
+        where = required(_where(f))
+        fitted = _within(where)
+        whole = fitted is not None and fitted[0] is where
+        # Too large to send whole (see _MAX_PARAMETERS): search under the part every match must meet
+        # that fits, or under none, and apply the filter to the candidates below.
+        hits = ask(k if whole else max(k, self.fallback_candidates), None if fitted is None else fitted[0])
+        # Chroma matched its own fields, which can disagree with the JSON copy: an `add` landing
+        # between `set_metadata`'s read and update leaves the list keys it wrote, which the update
+        # does not know to remove. Only hits whose true metadata the filter matches count.
+        return [h for h in hits if matches(f, h.metadata)]

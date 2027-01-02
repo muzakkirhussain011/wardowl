@@ -193,7 +193,11 @@ def test_chroma_metadata_never_uses_arrays_and_round_trips_exactly():
     assert {k: v for k, v in stored.items() if k != JSON_KEY} == {
         "groups::s:hr": True,
         "groups::i:7": True,
+        "groups::0": "s:hr",
+        "groups::1": "i:7",
+        "groups::n": 2,
         "team": "eng",
+        "wardowl::layout": 2,
     }
     assert _decode_metadata(stored) == metadata
 
