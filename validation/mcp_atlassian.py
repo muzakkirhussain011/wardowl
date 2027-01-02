@@ -3,7 +3,7 @@
 It needs what mcp_sign_in.py needs. Atlassian is played by this script: a site and the organization's API, over HTTP.
 The right answers are computed without wardowl and without the store: every chunk by its distance from the question,
 the ones the person may not read struck out, the first ten. Chroma's index is approximate, so the store alone can miss a
-chunk; --store pgvector searches exactly.
+chunk. --store pgvector searches exactly, because this script drops the table's vector index.
 """
 
 from __future__ import annotations
@@ -175,6 +175,9 @@ def measure(pem: Path, folder: Path, seed: int, kind: str) -> dict:
     v29.USERS[:] = [p["sub"] for p in people.values()]
     world = World(seed, accounts)
     backend, settings, extra = v29.store(kind, folder, world)
+    if kind == "pgvector":
+        with backend.pool.connection() as connection:
+            connection.execute(f"DROP INDEX {backend.table}_embedding_hnsw")
     vectors = np.array([v29.embed(c.text) for c in world.chunks])
     site = ThreadingHTTPServer(("127.0.0.1", 0), Atlassian)
     threading.Thread(target=site.serve_forever, daemon=True).start()
