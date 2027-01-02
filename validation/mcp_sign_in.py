@@ -431,6 +431,7 @@ def measure(pem: Path, folder: Path, seed: int) -> dict:
 
         # A person leaves a group, and is switched off later.
         gone = max(people, key=lambda n: len(people[n].groups))
+        stays = next(n for n, who in people.items() if n != gone and len(who.groups) > 1)
         who = people[gone]
         tokens = keycloak.tokens(gone, "assistant", "openid knowledge")
         group = sorted(who.groups)[0]
@@ -485,7 +486,7 @@ def measure(pem: Path, folder: Path, seed: int) -> dict:
         client = keycloak.admin("GET", "/acme/clients?clientId=assistant").json()[0]
         client["attributes"]["access.token.lifespan"] = "1800"
         keycloak.admin("PUT", f"/acme/clients/{client['id']}", client)
-        long = keycloak.tokens("person2", "assistant", "openid knowledge")["access_token"]
+        long = keycloak.tokens(stays, "assistant", "openid knowledge")["access_token"]
         kinds = "type=org.keycloak.keys.KeyProvider"
         rsa = [
             c for c in keycloak.admin("GET", f"/acme/components?{kinds}").json() if c["providerId"] == "rsa-generated"
@@ -497,7 +498,7 @@ def measure(pem: Path, folder: Path, seed: int) -> dict:
         for old_key in rsa:
             keycloak.admin("DELETE", f"/acme/components/{old_key['id']}")
         start = time.time()
-        fresh = keycloak.tokens("person2", "assistant", "openid knowledge")["access_token"]
+        fresh = keycloak.tokens(stays, "assistant", "openid knowledge")["access_token"]
         waits = {}
         for name, token, want in (
             ("a token of the new key is taken after", fresh, 200),
@@ -509,9 +510,8 @@ def measure(pem: Path, folder: Path, seed: int) -> dict:
         note("keys", waits)
 
     controls: dict = {}
-    stays = next(n for n, who in people.items() if n != gone and len(who.groups) > 1)
     with Serving(command, oidc + scopes, shop, extra, "the audience is not checked"):
-        token = keycloak.tokens("person2", "wiki", "openid")["access_token"]
+        token = keycloak.tokens(stays, "wiki", "openid")["access_token"]
         controls["another application's token, with no audience check"] = status(token, trust)
     with Serving(command, oidc + scopes + 'groups_claim = "nothing"\n', shop, extra):
         asked = [world.question() for _ in range(QUESTIONS)]
