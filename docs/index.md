@@ -23,6 +23,78 @@ description: wardowl is an open-source Python library for permission-aware retri
 pip install wardowl
 ```
 
+## Your stack, unchanged
+
+:::::{tab-set}
+
+::::{tab-item} Permissions on the chunks
+
+```python
+from wardowl import Document, InMemoryBackend, MetadataACLAuthorizer, PermissionedRetriever, Subject
+
+backend = InMemoryBackend(
+    [
+        Document("handbook", "Annual leave is 25 days.", {"allowed_groups": ["*"]}),
+        Document("salaries", "Salary bands for 2026 ...", {"allowed_groups": ["hr"]}),
+    ]
+)
+retriever = PermissionedRetriever(backend, MetadataACLAuthorizer())
+
+result = retriever.retrieve("leave salary bands", Subject("bob", groups=["engineering"]), k=3)
+print([hit.id for hit in result.hits])  # ['handbook']
+```
+
+::::
+
+::::{tab-item} pgvector + OpenFGA
+
+```python
+from psycopg_pool import ConnectionPool
+
+from wardowl import PermissionedRetriever, Subject
+from wardowl.authorizers.openfga import OpenFGAAuthorizer
+from wardowl.backends.pgvector import PgVectorBackend
+
+backend = PgVectorBackend(ConnectionPool("postgresql://localhost/app"), embed=embed)
+authorizer = OpenFGAAuthorizer("http://localhost:8080", store_id, resource_field="doc_id")
+retriever = PermissionedRetriever(backend, authorizer)
+
+result = retriever.retrieve("What are the salary bands?", Subject("alice"))
+```
+
+::::
+
+::::{tab-item} LangChain
+
+```python
+from wardowl import MetadataACLAuthorizer, PermissionedRetriever, Subject
+from wardowl.langchain import WardowlRetriever
+
+retriever = WardowlRetriever(retriever=PermissionedRetriever(backend, MetadataACLAuthorizer()), k=4)
+
+docs = retriever.invoke("What changed in Q3 pricing?", subject=Subject("bob", ["sales"]))
+```
+
+::::
+
+::::{tab-item} LlamaIndex
+
+```python
+from llama_index.core.query_engine import RetrieverQueryEngine
+
+from wardowl import MetadataACLAuthorizer, PermissionedRetriever, Subject
+from wardowl.llamaindex import WardowlRetriever
+
+permissioned = PermissionedRetriever(backend, MetadataACLAuthorizer())
+retriever = WardowlRetriever(permissioned, Subject("bob", ["engineering"]), k=4)
+
+engine = RetrieverQueryEngine.from_args(retriever)  # uses your configured LLM
+```
+
+::::
+
+:::::
+
 ```{raw} html
 <div class="wo-hero-visual">
   <div class="wo-hero__stage" data-wo-hero tabindex="0" role="img"
@@ -112,78 +184,6 @@ Every hit is checked again before it reaches the prompt. Anything that cannot be
 error instead.
 :::
 ::::
-
-## Your stack, unchanged
-
-:::::{tab-set}
-
-::::{tab-item} Permissions on the chunks
-
-```python
-from wardowl import Document, InMemoryBackend, MetadataACLAuthorizer, PermissionedRetriever, Subject
-
-backend = InMemoryBackend(
-    [
-        Document("handbook", "Annual leave is 25 days.", {"allowed_groups": ["*"]}),
-        Document("salaries", "Salary bands for 2026 ...", {"allowed_groups": ["hr"]}),
-    ]
-)
-retriever = PermissionedRetriever(backend, MetadataACLAuthorizer())
-
-result = retriever.retrieve("leave salary bands", Subject("bob", groups=["engineering"]), k=3)
-print([hit.id for hit in result.hits])  # ['handbook']
-```
-
-::::
-
-::::{tab-item} pgvector + OpenFGA
-
-```python
-from psycopg_pool import ConnectionPool
-
-from wardowl import PermissionedRetriever, Subject
-from wardowl.authorizers.openfga import OpenFGAAuthorizer
-from wardowl.backends.pgvector import PgVectorBackend
-
-backend = PgVectorBackend(ConnectionPool("postgresql://localhost/app"), embed=embed)
-authorizer = OpenFGAAuthorizer("http://localhost:8080", store_id, resource_field="doc_id")
-retriever = PermissionedRetriever(backend, authorizer)
-
-result = retriever.retrieve("What are the salary bands?", Subject("alice"))
-```
-
-::::
-
-::::{tab-item} LangChain
-
-```python
-from wardowl import MetadataACLAuthorizer, PermissionedRetriever, Subject
-from wardowl.langchain import WardowlRetriever
-
-retriever = WardowlRetriever(retriever=PermissionedRetriever(backend, MetadataACLAuthorizer()), k=4)
-
-docs = retriever.invoke("What changed in Q3 pricing?", subject=Subject("bob", ["sales"]))
-```
-
-::::
-
-::::{tab-item} LlamaIndex
-
-```python
-from llama_index.core.query_engine import RetrieverQueryEngine
-
-from wardowl import MetadataACLAuthorizer, PermissionedRetriever, Subject
-from wardowl.llamaindex import WardowlRetriever
-
-permissioned = PermissionedRetriever(backend, MetadataACLAuthorizer())
-retriever = WardowlRetriever(permissioned, Subject("bob", ["engineering"]), k=4)
-
-engine = RetrieverQueryEngine.from_args(retriever)  # uses your configured LLM
-```
-
-::::
-
-:::::
 
 ## Integrations
 
