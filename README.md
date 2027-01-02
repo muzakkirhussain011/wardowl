@@ -690,7 +690,8 @@ gives the HTTP service, writes and finds long permission values on Elasticsearch
 Cassandra, and supports Python 3.15. 3.3 wraps an embedding retriever you already have in Haystack.
 3.4 adds a time limit on searches and a guide for AI coding tools. 3.5 finds more of the right chunks
 on Qdrant, Redis, LanceDB and Elasticsearch. 3.6 adds permission sync from Confluence, and 3.7
-from Jira. 3.8 adds `wardowl mcp`, which serves the search tool to AI assistants without any code. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
+from Jira. 3.8 adds `wardowl mcp`, which serves the search tool to AI assistants without any code.
+3.9 lets people search Confluence and Jira content under their own Atlassian account. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
 [CONTRIBUTING.md](https://github.com/muzakkirhussain011/wardowl/blob/main/CONTRIBUTING.md).
 
 ## Example deployment
