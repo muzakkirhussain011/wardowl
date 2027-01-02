@@ -207,18 +207,48 @@ def test_lists_too_long_for_positions_are_searched_value_by_value():
     assert [q["where"] for q in collection.queries] == [filter_to_where(wanted)]
 
 
+def test_one_very_long_list_does_not_end_the_search_by_position():
+    backend = ChromaBackend(SearchableChroma(), EMBED)
+    backend.add(lists_of([100, *[20] * 1100, *[1] * 20]))
+    wanted = In("groups", [f"own-{i}" for i in range(1101, 1121)])
+    assert found(backend, 5, wanted) == [f"d{i}" for i in range(1101, 1106)]
+    assert backend._longest == {"groups": 64}
+
+
+def test_a_search_goes_on_when_it_is_one_hit_short():
+    backend = ChromaBackend(SearchableChroma(), EMBED)
+    backend.add(lists_of([1, *[2] * 20, 1]))
+    assert found(backend, 2, In("groups", ["own-0", "own-21"])) == ["d0000", "d0021"]
+
+
+def test_a_search_learns_the_lengths_of_every_field_of_its_filter():
+    backend = ChromaBackend(SearchableChroma(), EMBED, fallback_candidates=10)
+    others = [Document(f"d{i:02d}", QUERY, {"groups": ["a", "b"], "users": ["c", "d", "e"]}) for i in range(30)]
+    backend.add([*others, Document("x", QUERY, {"groups": ["f", "g"], "users": ["h", "i", "j"]})])
+    assert found(backend, 1, And(In("groups", ["g", "-"]), In("users", ["j", "-"]))) == ["x"]
+    assert found(backend, 1, Or(In("groups", ["g", "-"]), In("users", ["j", "-"]))) == ["x"]
+    assert backend._longest == {"groups": 2, "users": 3}
+
+
 def test_list_fields_that_another_writer_left_never_make_a_chunk_match_nor_hide_one():
-    # `set_metadata` between another writer's delete and add, say: fields beside the JSON copy that no longer hold.
+    # An `add` between another writer's read and update leaves fields that its JSON copy does not have.
     collection = SearchableChroma()
     backend = ChromaBackend(collection, EMBED, fallback_candidates=3)
     backend.add(lists_of([1] * 12))
-    for doc_id in list(collection.records)[:10]:
-        collection.update(ids=[doc_id], metadatas=[{"groups::1": "s:own-11", "groups::s:own-11": True}])
     backend._longest["groups"] = 2
+    last = In("groups", ["own-11", "-"])
     for doc_id in list(collection.records)[:10]:
-        assert found(backend, 1, In("groups", [f"own-{int(doc_id[1:])}"])) == [doc_id]
-    hits = found(backend, 1, In("groups", ["own-11"]))
-    assert hits in ([], ["d0011"])
+        collection.update(ids=[doc_id], metadatas=[{"groups::1": "s:own-11"}])
+        assert found(backend, 1, In("groups", [f"own-{int(doc_id[1:])}", "-"])) == [doc_id]
+    # More such chunks than candidates, and nothing to learn from them: the search asks value by value.
+    assert found(backend, 1, last) == ["d0011"]
+    assert collection.queries[-1]["where"] == filter_to_where(last)
+    assert backend._longest == {"groups": 2}
+    for doc_id in list(collection.records)[:10]:
+        collection.update(ids=[doc_id], metadatas=[{"groups::s:own-11": True}])
+    assert found(backend, 1, last) == []  # those alone were always passed over, and can hide a chunk
+    assert backend.upgrade() == 10
+    assert found(backend, 1, last) == ["d0011"]
 
 
 # ---- Records of earlier versions -------------------------------------------------------------

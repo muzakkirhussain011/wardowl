@@ -318,7 +318,7 @@ def _where_by_position(f: Filter, longest: Mapping[str, float]) -> dict[str, Any
     def lists(field: str, values: _Values) -> _Clauses:
         nonlocal limit
         most = longest.get(field, 0)
-        if most > min(_SLOTS, _POSITIONS_PER_VALUE * len(values)):
+        if most > _POSITIONS_PER_VALUE * len(values):
             limit = _MAX_PARAMETERS
             return _by_value(field, values)
         entries = [_entry(v) for v in values]
