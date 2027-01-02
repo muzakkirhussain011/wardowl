@@ -78,30 +78,47 @@ class Lookup:
                 f"person {n} in Confluence", people.in_confluence(account), self.expected(account, "confluence")
             )
 
-    def expected(self, account: str, product: str) -> Subject:
+    def gives_jira(self, details: str = "groupDetails") -> list[str]:
+        """The groups whose members may use Jira, or those that new people join ("defaultGroupsDetails")."""
+        return [g["groupId"] for role in self.jira.call("GET", "/applicationrole") for g in role[details]]
+
+    def expected(self, account: str, product: str) -> Subject | None:
         if product == "jira":
-            return Subject(account, {*self.jira.groups_of(account), "class:logged-in"})
+            groups = self.jira.groups_of(account)
+            return Subject(account, {*groups, "class:logged-in"}) if groups & {*self.gives_jira()} else None
         return Subject(account, {*self.confluence.groups_of(account), "class:all-licensed-users"})
 
     def take_away(self, account: str, product: str, seconds: float) -> None:
-        """Access to a product comes from groups. Leave them all, wait, and join them again."""
+        """Access to a product comes from groups. Leave them all, wait, and join them again.
+
+        Someone without access to Jira gets it first, and loses it again at the end.
+        """
         member = self.people().in_jira if product == "jira" else self.people().in_confluence
         groups = self.jira.groups_of(account)
         if product == "jira":
-            giving = {g["groupId"] for r in self.jira.call("GET", "/applicationrole") for g in r["groupDetails"]}
+            giving = {*self.gives_jira()}
         else:
             named = self.jira.call("GET", "/user/groups", params={"accountId": account})
             giving = {g["groupId"] for g in named if g["name"].startswith("confluence-")}
         left = sorted(groups & giving)
         print(product, "access comes from", len(left), "groups", flush=True)
+        lent = self.gives_jira("defaultGroupsDetails")[:1] if product == "jira" and not left else []
         try:
-            for group in left:
-                self.jira.member(group, account, False)
-            self.report[f"{product} taken away after"] = self.wait(lambda: member(account) is None, seconds)
-        finally:
-            for group in left:
+            for group in lent:
                 self.jira.member(group, account, True)
-        self.report[f"{product} given back after"] = self.wait(lambda: member(account) is not None, seconds)
+                self.report["jira lent after"] = self.wait(lambda: member(account) is not None, seconds)
+                self.expect("jira lent", member(account), self.expected(account, product))
+            try:
+                for group in left or lent:
+                    self.jira.member(group, account, False)
+                self.report[f"{product} taken away after"] = self.wait(lambda: member(account) is None, seconds)
+            finally:
+                for group in left or lent:
+                    self.jira.member(group, account, True)
+            self.report[f"{product} given back after"] = self.wait(lambda: member(account) is not None, seconds)
+        finally:
+            for group in lent:
+                self.jira.member(group, account, False)
         for way in ("taken away", "given back"):
             self.expect(f"{product} {way}", self.report[f"{product} {way} after"] is not None, True)
         print(product, {k: v for k, v in self.report.items() if k.startswith(product)}, flush=True)

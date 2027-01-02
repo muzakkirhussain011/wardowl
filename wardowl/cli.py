@@ -299,7 +299,7 @@ def _atlassian(table: Table, timeout: float) -> list[Authorizer]:
     except ValueError:  # the addresses and the seconds have been checked above
         raise table.error("organization", "is not an id as Atlassian shows it with the organization's key") from None
     try:
-        people.check()
+        people.check([product for product, count in levels.items() if count is not None])
     except AuthorizationError as exc:
         raise table.error("site", f"cannot look people up: {exc}") from None
 
@@ -349,6 +349,8 @@ def _identity(table: Table, transport: str, tenant: bool, email: bool) -> Identi
     tenant_claim = table.text("tenant_claim") if tenant else None
     email_claim = table.text("email_claim", "email") if email else None
     verified = table.flag("require_verified_email", True) if email else True
+    if verified and email_claim not in (None, "email"):
+        raise table.error("email_claim", "is never verified by a provider; only email is. See require_verified_email")
     leeway = table.seconds("leeway", 0)
     token = table.secret("token") if transport == "stdio" else None
     scopes = table.texts("scopes", ("openid",)) if transport == "http" else []

@@ -28,7 +28,7 @@ import re
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any, TypeVar
 from urllib.parse import urlsplit
 
@@ -44,6 +44,7 @@ _ORGANIZATION = re.compile(r"[0-9A-Za-z-]{1,64}")
 _PAGE = 50
 _ADMIN = "https://api.atlassian.com/admin"
 _REMEMBERED = 10_000  # people, for each question
+_MOST = 100  # answers to one question: Atlassian's own limits end a list long before
 
 T = TypeVar("T")
 
@@ -105,13 +106,24 @@ class AtlassianPeople:
         self._kept: dict[str, OrderedDict[str, tuple[float, Any]]] = {}
         self._lock = threading.Lock()
 
-    def check(self) -> None:
-        """Raise `AuthorizationError` unless both credentials work and may look people up."""
+    def check(self, products: Iterable[str] = ("confluence", "jira")) -> None:
+        """Raise `AuthorizationError` unless both credentials work and may look people up in `products`."""
+        wanted = frozenset([products] if isinstance(products, str) else products)
+        if not wanted or not wanted <= {"confluence", "jira"}:
+            raise ValueError("products are confluence, jira or both")
         if self.admin_client is not None:
             try:
                 self._search("nobody@wardowl.invalid")
             except AuthorizationError as exc:
                 raise AuthorizationError(f"{exc}, asked with the organization's API key") from None
+        if "confluence" in wanted:
+            own = self._ask(f"{self.confluence_url}/rest/api/user/current", "user/current")
+            if not isinstance(own, Mapping):
+                raise _unexpected("user/current")
+            if self._confluence(_account(own, "user/current")) is None:
+                raise AuthorizationError("the credentials' own account has no licence for Confluence")
+        if "jira" not in wanted:
+            return
         answer = self._ask(f"{self.base_url}/rest/api/3/mypermissions", "mypermissions", permissions="USER_PICKER")
         try:
             allowed = answer["permissions"]["USER_PICKER"]["havePermission"]
@@ -150,7 +162,7 @@ class AtlassianPeople:
         found: set[str] = set()
         cursor: str | None = None
         seen: set[str] = set()
-        while True:
+        while len(seen) < _MOST:
             body = {"emails": [wanted], "limit": _PAGE} | ({} if cursor is None else {"cursor": cursor})
             answer = self._ask(
                 f"{_ADMIN}/v2/orgs/{self.organization_id}/directories/-/users/search", "users/search", json=body
@@ -170,6 +182,7 @@ class AtlassianPeople:
             if not isinstance(cursor, str) or cursor in seen:
                 raise _unexpected("users/search")
             seen.add(cursor)
+        raise AuthorizationError("Atlassian's users/search did not come to an end")
 
     def _jira(self, account_id: str) -> Subject | None:
         try:
@@ -199,18 +212,20 @@ class AtlassianPeople:
             cql=f'user.accountid = "{account_id}"',
             limit=_PAGE,
         )
-        licensed = False
+        allowed: list[bool] = []
         for result in self._entries(answer, "search/user", "results"):
             user = result.get("user")
             if not isinstance(user, Mapping):
                 raise _unexpected("search/user")
-            if _account(user, "search/user") == account_id and user.get("accountType") == "atlassian":
-                licensed = not any(user.get(key) for key in _GUEST)
-        if not licensed:
+            if _account(user, "search/user") == account_id:
+                inactive = user.get("active") is False or user.get("accountStatus") not in (None, "active")
+                person = user.get("accountType") == "atlassian" and not any(user.get(key) for key in _GUEST)
+                allowed.append(person and not inactive)
+        if not allowed or not all(allowed):
             return None
         groups: set[str] = set()
         seen = 0
-        while True:
+        for _ in range(_MOST):
             answer = self._ask(
                 f"{self.confluence_url}/rest/api/user/memberof",
                 "user/memberof",
@@ -223,6 +238,7 @@ class AtlassianPeople:
                 return Subject(account_id, groups | {self.class_prefix + "all-licensed-users"})
             groups |= _names(page, "id")
             seen += len(page)
+        raise AuthorizationError("Atlassian's user/memberof did not come to an end")
 
     # ---- asking and remembering -------------------------------------------------------------------------
 
@@ -256,6 +272,8 @@ class AtlassianPeople:
                 response = self.client.get(url, params=params, headers=headers)
             else:
                 response = self.admin_client.post(url, json=json, headers=headers)
+            if getattr(response, "history", None):
+                raise AuthorizationError("it sent the request on to another address")
             status = response.status_code
             body = response.json() if status == 200 else None
         except Exception as exc:

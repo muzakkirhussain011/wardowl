@@ -83,6 +83,9 @@ class Atlassian(BaseHTTPRequestHandler):
             return self._send(401, {})
         if parts.path == "/rest/api/3/mypermissions":
             return self._send(200, {"permissions": {"USER_PICKER": {"havePermission": True}}})
+        if parts.path == "/wiki/rest/api/user/current":  # the credentials belong to one of the people who may use it
+            own = next(a for a, who in self.people.items() if who["confluence"])
+            return self._send(200, {"type": "known", "accountId": own, "accountType": "atlassian"})
         account = params.get("accountId") or params["cql"].split('"')[1]
         who = self.people[account]
         user = {"accountId": account, "accountType": "atlassian", "active": True}
@@ -188,9 +191,8 @@ def measure(pem: Path, folder: Path, seed: int, kind: str) -> dict:
     v29.CONTROLS |= {
         "none": here,
         "the address's verification is ignored": here
-        + "import wardowl.server as s\n_was = s.OIDCAuthenticator.__init__\n"
-        "def _init(self, *a, **k): _was(self, *a, **k | {'require_verified_email': False})\n"
-        "s.OIDCAuthenticator.__init__ = _init",
+        + "import wardowl.server as s\n_was = s.OIDCAuthenticator.subject\n"
+        "s.OIDCAuthenticator.subject = lambda self, claims: _was(self, {**claims, 'email_verified': True})",
         "access to the products is ignored": here + "P = a.AtlassianPeople\n_g = a._names\n"
         "P._jira = lambda self, i: a.Subject(i, _g(self._ask(self.base_url + '/rest/api/3/user/groups', 'user/groups', "
         "accountId=i), 'groupId') | {'class:logged-in'})\n"

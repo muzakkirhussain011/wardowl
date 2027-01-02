@@ -654,6 +654,9 @@ def oidc(*published, **kwargs):
 
 def test_a_valid_token_gives_its_subject():
     assert oidc(tenant_claim="tid")(token()) == Subject("ann", ["eng"], {"tenant": "acme"})
+    assert oidc()(token(groups=None)) == Subject("ann")
+    unnamed = {name: value for name, value in jwk(NEW_KEY, "-").items() if name != "kid"}  # never used
+    assert oidc(unnamed, jwk(KEY, "k1"))(token()) == Subject("ann", ["eng"])
 
 
 @pytest.mark.parametrize("verified", [True, "true"])
@@ -661,11 +664,17 @@ def test_a_verified_email_address_becomes_an_attribute_when_asked_for(verified):
     signed = token(email="ann@example.com", email_verified=verified)
     assert oidc()(signed).attributes == {}
     assert oidc(email_claim="email")(signed).attributes == {"email": "ann@example.com"}
-    signed = token(mail="ann@example.com", email_verified=verified)
-    assert oidc(email_claim="mail", tenant_claim="tid")(signed).attributes == {
-        "email": "ann@example.com",
-        "tenant": "acme",
-    }
+    both = oidc(email_claim="email", tenant_claim="tid")(signed).attributes
+    assert both == {"email": "ann@example.com", "tenant": "acme"}
+
+
+def test_a_verified_address_vouches_for_no_other_claim():
+    with pytest.raises(ValueError, match="only the claim email is ever verified"):
+        oidc(email_claim="upn")
+    relaxed = oidc(email_claim="upn", require_verified_email=False)  # people cannot choose it there
+    for verified in (None, True, False):
+        signed = token(upn="ann@example.com", email="mallory@example.org", email_verified=verified)
+        assert relaxed(signed).attributes == {"email": "ann@example.com"}
 
 
 @pytest.mark.parametrize("verified", [None, False, "false", "True", 1, "yes", [True]])
@@ -674,8 +683,8 @@ def test_an_email_address_that_is_not_verified_is_left_out(verified, caplog):
     with caplog.at_level("INFO", logger="wardowl"):
         assert oidc(email_claim="email")(signed) == Subject("ann", ["eng"])
     assert "no verified email address" in caplog.text and "ann" not in caplog.text
-    relaxed = oidc(email_claim="email", require_verified_email=False)
-    assert relaxed(signed).attributes == {"email": "ann@example.com"}
+    relaxed = oidc(email_claim="email", require_verified_email=False)  # missing is enough, a denial is not
+    assert relaxed(signed).attributes == ({"email": "ann@example.com"} if verified is None else {})
 
 
 @pytest.mark.parametrize("email", [None, "", 7, ["ann@example.com"]])
@@ -683,9 +692,6 @@ def test_what_is_no_email_address_is_left_out(email):
     for strict in (True, False):
         check = oidc(email_claim="email", require_verified_email=strict)
         assert check(token(email=email, email_verified=True)).attributes == {}
-    assert oidc()(token(groups=None)) == Subject("ann")
-    unnamed = {name: value for name, value in jwk(NEW_KEY, "-").items() if name != "kid"}  # never used
-    assert oidc(unnamed, jwk(KEY, "k1"))(token()) == Subject("ann", ["eng"])
 
 
 @pytest.mark.parametrize(

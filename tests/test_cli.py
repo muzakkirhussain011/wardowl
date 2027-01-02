@@ -259,7 +259,9 @@ PEOPLE = {  # address -> account, groups, and the products they may use
 
 
 def site(path, params):
-    """Atlassian's answers about PEOPLE."""
+    """Atlassian's answers about PEOPLE. The credentials are Ann's."""
+    if path == "/wiki/rest/api/user/current":
+        return {"type": "known", "accountId": "acc-ann", "accountType": "atlassian"}
     if path == "/rest/api/3/mypermissions":
         return {"permissions": {"USER_PICKER": {"havePermission": True}}}
     if path == "/admin/v2/orgs/org-1/directories/-/users/search":
@@ -330,7 +332,8 @@ def test_only_the_products_the_file_names_are_asked(service, atlassian, levels, 
         ({"email": "ann@example.com"}, "", False),
         ({}, "", False),
         ({"email": "ann@example.com"}, "require_verified_email = false", True),
-        ({"upn": "ann@example.com", "email_verified": True}, 'email_claim = "upn"', True),
+        ({"email": "ann@example.com", "email_verified": False}, "require_verified_email = false", False),
+        ({"upn": "ann@example.com"}, 'email_claim = "upn"\nrequire_verified_email = false', True),
         ({"upn": "ann@example.com", "email": "x@example.com", "email_verified": True}, "", False),
     ],
 )
@@ -401,6 +404,23 @@ def test_an_atlassian_table_that_leaves_something_open_is_refused(service, atlas
     assert store == []
 
 
+def test_a_claim_no_provider_verifies_is_refused(service, atlassian):
+    identity = oidc('token = { env = "TOKEN" }\nemail_claim = "upn"\n')
+    with pytest.raises(ConfigError, match=r"\[identity\] email_claim: is never verified by a provider"):
+        cli.build(config(service, atlassian=atlassian, identity=identity), LOOKUP | {"TOKEN": token(sub="ann")})
+
+
+@pytest.mark.parametrize(
+    ("levels", "never"), [("confluence_levels = 3\n", "/rest/api/3/"), ("jira_levels = 2\n", "/wiki/")]
+)
+def test_a_product_the_company_does_not_have_is_not_asked_at_the_start(service, atlassian, levels, never):
+    _Service.seen.clear()
+    ann = 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    cli.build(config(service, atlassian=ATLASSIAN.format(service) + levels, identity=ann), LOOKUP)
+    asked = [path for path, _, _ in _Service.seen]
+    assert any("/rest/api/" in path for path in asked) and not any(path.startswith(never) for path in asked)
+
+
 def test_the_atlassian_token_comes_from_the_environment_only(service, atlassian):
     written = atlassian.replace('{ env = "ATLASSIAN_TOKEN" }', f'"{SECRET}"')
     with pytest.raises(ConfigError, match=r"\[atlassian\] token: holds a secret") as raised:
@@ -421,6 +441,9 @@ def test_an_email_setting_without_an_atlassian_table_is_refused(service):
         ("mypermissions", 401, "mypermissions answered with HTTP 401$"),
         ("mypermissions", 500, "mypermissions answered with HTTP 500$"),
         ("mypermissions", 503, "mypermissions could not be read: .*HTTP 503$"),
+        ("user/current", 403, "user/current answered with HTTP 403$"),
+        ("search/user", 403, "search/user answered with HTTP 403$"),
+        ("search/user", {"results": []}, "own account has no licence for Confluence$"),
         ("users/search", 401, "users/search answered with HTTP 401, asked with the organization's API key$"),
         ("users/search", {"data": None}, "form this version does not know, asked with the organization's API key$"),
     ],
@@ -450,7 +473,7 @@ def test_each_product_may_have_an_address_of_its_own(service, atlassian, monkeyp
     served = cli.build(config(service, atlassian=table, identity=ann), LOOKUP)
     assert ids(found(make_server(served))) >= {"page", "hr-page", "issue"}
     asked = {path for path, _, _ in _Service.seen if "/rest/api/" in path}
-    assert all(path.startswith("/ex/") for path in asked) and len(asked) == 5
+    assert all(path.startswith("/ex/") for path in asked) and len(asked) == 6
 
 
 def test_openfga_is_built_as_the_file_says(service):
