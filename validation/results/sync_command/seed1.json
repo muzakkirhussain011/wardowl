@@ -1,0 +1,102 @@
+{
+ "seed": 1,
+ "confluence": {
+  "seed": 1,
+  "rounds": 4,
+  "compared": {
+   "administrator page reads": 44,
+   "other page reads": 19,
+   "administrator blogpost reads": 20,
+   "other blogpost reads": 11,
+   "other page does not read": 25,
+   "other blogpost does not read": 9
+  },
+  "moves": {
+   "page below page moved": 4
+  },
+  "most levels": 4,
+  "differences": []
+ },
+ "jira": {
+  "seed": 1,
+  "rounds": 4,
+  "issues": 20,
+  "compared": {
+   "administrator reads": 80,
+   "other reads": 55,
+   "other does not read": 25
+  },
+  "comments compared": 48,
+  "rules": {
+   "level applicationRole": 3,
+   "level assignee": 2,
+   "level group": 5,
+   "level groupCustomField": 1,
+   "level projectLead": 2,
+   "level projectRole": 7,
+   "level reporter": 1,
+   "level user": 29,
+   "level userCustomField": 1,
+   "project anyone": 1,
+   "project applicationRole": 10,
+   "project groupCustomField": 1,
+   "project user": 12,
+   "project userCustomField": 1
+  },
+  "answers wrong if security levels were ignored": 25,
+  "seconds until Jira's answers were steady": [
+   428,
+   0,
+   0,
+   0
+  ],
+  "changes Jira refused": {
+   "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+   "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 24,
+   "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 1,
+   "level member projectRole: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type projectrole already exists.\"],\"errors\":{}}": 1
+  },
+  "differences": []
+ },
+ "lookups": 19,
+ "sync": {
+  "passes": [
+   {
+    "exit code": 0,
+    "seconds": 106
+   },
+   {
+    "exit code": 0,
+    "seconds": 116
+   },
+   {
+    "exit code": 0,
+    "seconds": 124
+   },
+   {
+    "exit code": 0,
+    "seconds": 124
+   },
+   {
+    "exit code": 0,
+    "seconds": 40
+   },
+   {
+    "exit code": 0,
+    "seconds": 68
+   },
+   {
+    "exit code": 0,
+    "seconds": 58
+   },
+   {
+    "exit code": 0,
+    "seconds": 49
+   }
+  ],
+  "searches": 288,
+  "texts edited": 63,
+  "wrong": [],
+  "Confluence shows the included text on the other page": true
+ }
+}

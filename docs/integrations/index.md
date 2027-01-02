@@ -37,6 +37,7 @@ client.
 | [Google Drive](google-drive.md) | Permission sync onto the chunks | none (bring Google's client) | Through `MetadataACLAuthorizer` |
 | [Confluence](confluence.md) | Permission sync onto the chunks | none (bring your HTTP client) | Through `AccessLevels` |
 | [Jira](jira.md) | Permission sync onto the chunks | none (bring your HTTP client) | Through `AccessLevels` |
+| [`wardowl sync`](sync-command.md) | A command: texts and permissions of Confluence and Jira into a store | the store's | Through `AccessLevels` |
 | [LangChain](langchain.md) | Framework, and any LangChain vector store as a backend | `wardowl[langchain]` | Wrapped stores post-filter |
 | [LlamaIndex](llamaindex.md) | Framework, and any LlamaIndex index as a backend | `wardowl[llamaindex]` | Wrapped indexes post-filter |
 | [Haystack](haystack.md) | Framework | `wardowl[haystack]` | Through any wardowl backend |

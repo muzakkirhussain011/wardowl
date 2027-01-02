@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.10.0] - 2027-01-02
+
+### Added
+
+- [`wardowl sync`](https://muzakkirhussain011.github.io/wardowl/integrations/sync-command.html) copies the pages,
+  blog posts and issues of the Confluence spaces and Jira projects you name into the store that `wardowl mcp`
+  searches, each with its permissions there. Later passes store what changed and remove what is gone.
+
 ## [3.9.0] - 2027-01-02
 
 ### Added
@@ -2408,7 +2416,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.9.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.10.0...HEAD
+[3.10.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.2...v3.9.0
 [3.8.2]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.1...v3.8.2
 [3.8.1]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.0...v3.8.1

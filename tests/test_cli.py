@@ -242,10 +242,11 @@ def test_over_stdio_a_token_that_runs_out_ends_the_access(service, published, ca
 
 
 def test_a_token_that_expires_while_the_server_runs_searches_nothing(service):
-    environ = ENVIRON | {"TOKEN": token(exp=int(time.time()) + 2)}
+    ends = int(time.time()) + 5
+    environ = ENVIRON | {"TOKEN": token(exp=ends)}
     server = make_server(cli.build(config(service, identity=oidc('token = { env = "TOKEN" }')), environ))
     assert ids(found(server)) == {"handbook", "other"}
-    time.sleep(3)
+    time.sleep(max(0, ends + 1 - time.time()))
     assert found(server) is None
 
 

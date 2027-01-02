@@ -2,7 +2,7 @@
 
 What wardowl is tested with, in CI, on every change. This is library compatibility: it says the
 code passes its tests against these versions, not that a deployment of yours has been verified.
-Versions are as of January 2027 (3.9.0). The [CI workflow](https://github.com/muzakkirhussain011/wardowl/blob/main/.github/workflows/ci.yml)
+Versions are as of January 2027 (3.10.0). The [CI workflow](https://github.com/muzakkirhussain011/wardowl/blob/main/.github/workflows/ci.yml)
 and [`uv.lock`](https://github.com/muzakkirhussain011/wardowl/blob/main/uv.lock) are the current
 record.
 

@@ -19,6 +19,7 @@ import json
 import os
 import time
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import confluence_live
@@ -34,6 +35,8 @@ SHOWN = ("accountType", "status", "accountStatus", "membershipStatus", "emailVer
 
 class Lookup:
     """Two people, known by account id only to this test, and by address only to AtlassianPeople."""
+
+    searched: Callable[..., dict[tuple[str, str], bool]] | None = None  # set by `sync_live.py`
 
     def __init__(self, url: str, site: httpx.Client, admin: httpx.Client, organization: str) -> None:
         self.url, self.site, self.admin, self.organization = url, site, admin, organization
@@ -144,6 +147,8 @@ class Lookup:
         live: Any = jira_live if product == "jira" else confluence_live
         site = live.Site(self.url if product == "jira" else f"{self.url}/wiki", self.site)
         site.groups_of = groups_of
+        if self.searched is not None:
+            site.searched = partial(self.searched, site, product, emails)
         self.expect(f"the comparison of {product}", live.run(site, options), 0)
 
 
@@ -152,8 +157,13 @@ def run(lookup: Lookup, options: list[str] | None = None) -> int:
     p.add_argument("--only", nargs="+", default=["find", "access", "confluence", "jira"], help="parts to run")
     p.add_argument("--wait", type=float, default=900, help="seconds a change of access may take")
     p.add_argument("--seed", type=int, default=31)
+    p.add_argument("--sync", action="store_true", help="judge by searches after `wardowl sync`: see sync_live.py")
     p.add_argument("--out", help="write the counts and every difference here, as JSON")
     a = p.parse_args(options)
+    if a.sync:
+        import sync_live
+
+        return sync_live.run(lookup, a.seed)
     lookup.report["seed"] = a.seed
     lookup.people().check()
     me = lookup.jira.call("GET", "/myself")["accountId"]

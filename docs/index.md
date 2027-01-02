@@ -340,6 +340,7 @@ integrations/keto
 integrations/google-drive
 integrations/confluence
 integrations/jira
+integrations/sync-command
 integrations/langchain
 integrations/llamaindex
 integrations/haystack

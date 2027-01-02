@@ -171,6 +171,7 @@ Each integration is an optional extra, so the core stays dependency-free.
 | [Google Drive](https://muzakkirhussain011.github.io/wardowl/integrations/google-drive.html) | Permission sync | none (bring Google's client) | Copies Drive sharing onto the chunks |
 | [Confluence](https://muzakkirhussain011.github.io/wardowl/integrations/confluence.html) | Permission sync | none (bring your HTTP client) | Copies space access and page restrictions onto the chunks |
 | [Jira](https://muzakkirhussain011.github.io/wardowl/integrations/jira.html) | Permission sync | none (bring your HTTP client) | Copies project permissions and issue security onto the chunks |
+| [`wardowl sync`](https://muzakkirhussain011.github.io/wardowl/integrations/sync-command.html) | Command | the store's | Copies texts and permissions from Confluence and Jira into a store |
 | [LangChain](https://muzakkirhussain011.github.io/wardowl/integrations/langchain.html) | Framework | `wardowl[langchain]` | Retriever and agent tools; any store |
 | [LlamaIndex](https://muzakkirhussain011.github.io/wardowl/integrations/llamaindex.html) | Framework | `wardowl[llamaindex]` | Retriever and postprocessor; any index |
 | [Haystack](https://muzakkirhussain011.github.io/wardowl/integrations/haystack.html) | Framework | `wardowl[haystack]` | Retriever component; any wardowl backend |
@@ -567,7 +568,8 @@ server.run(transport="streamable-http")
 ```
 
 Or write no code: `wardowl mcp --config wardowl.toml` serves the same tool from a
-[configuration file](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html).
+[configuration file](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html), and [`wardowl sync`](https://muzakkirhussain011.github.io/wardowl/integrations/sync-command.html)
+fills its store from Confluence and Jira, each page and issue with its permissions there.
 
 </details>
 
@@ -691,7 +693,8 @@ Cassandra, and supports Python 3.15. 3.3 wraps an embedding retriever you alread
 3.4 adds a time limit on searches and a guide for AI coding tools. 3.5 finds more of the right chunks
 on Qdrant, Redis, LanceDB and Elasticsearch. 3.6 adds permission sync from Confluence, and 3.7
 from Jira. 3.8 adds `wardowl mcp`, which serves the search tool to AI assistants without any code.
-3.9 lets people search Confluence and Jira content under their own Atlassian account. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
+3.9 lets people search Confluence and Jira content under their own Atlassian account. 3.10 adds
+`wardowl sync`, which copies that content into the store with its permissions. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
 [CONTRIBUTING.md](https://github.com/muzakkirhussain011/wardowl/blob/main/CONTRIBUTING.md).
 
 ## Example deployment

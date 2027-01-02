@@ -144,6 +144,10 @@ class Table:
         )
         return list(value)
 
+    def skip(self, *keys: str) -> None:
+        """Settings that another command reads from this table."""
+        self._known += keys
+
     def finish(self) -> None:
         """Refuse a setting that nothing read: it may be a misspelt one that the writer relies on."""
         for key in self._values:

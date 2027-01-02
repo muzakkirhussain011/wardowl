@@ -191,6 +191,10 @@ for batch in batched(issue_ids, 1000):
 Everything in one call is read after the call starts, so a change made before it is always seen.
 Keep the batches small enough to repeat after an error.
 
+The answer takes several requests. If a issue's security level is changed and the project's rules are too while they
+run, the levels can mix old and new and let in somebody whom neither did, until the next call. Where that matters,
+call twice and store the levels only if both answers are equal, as [`wardowl sync`](sync-command.md) does.
+
 Two kinds of change matter, and Jira announces only one of them:
 
 - **A change to the issue**: its security level, project, assignee, reporter, or a field that a rule

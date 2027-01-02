@@ -118,7 +118,7 @@ also stored as a GitHub attestation. With the GitHub CLI, naming the workflow th
 the file and the tag it must have been built from:
 
 ```bash
-gh attestation verify wardowl-3.9.0-py3-none-any.whl --repo muzakkirhussain011/wardowl \
+gh attestation verify wardowl-3.10.0-py3-none-any.whl --repo muzakkirhussain011/wardowl \
   --signer-workflow muzakkirhussain011/wardowl/.github/workflows/release.yml \
-  --source-ref refs/tags/v3.9.0
+  --source-ref refs/tags/v3.10.0
 ```
