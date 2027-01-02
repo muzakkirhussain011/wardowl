@@ -1,8 +1,9 @@
 """Confluence's and Jira's chunks in `wardowl mcp`, for people who sign in with a real Keycloak (README.md, V31).
 
 It needs what mcp_sign_in.py needs. Atlassian is played by this script: a site and the organization's API, over HTTP.
-The right answers are computed without wardowl's authorizers: every chunk in the store's own order, the ones the
-person may not read struck out, the first ten.
+The right answers are computed without wardowl and without the store: every chunk by its distance from the question,
+the ones the person may not read struck out, the first ten. Chroma's index is approximate, so the store alone can miss a
+chunk; --store pgvector searches exactly.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 import mcp_command as v29
 import mcp_sign_in as v30
+import numpy as np
 
 from wardowl import Document
 from wardowl.sync import Access, AccessLevels
@@ -140,15 +142,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pem", type=Path, required=True, help="certificate and key of both names")
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--store", default="chroma", choices=["chroma", "pgvector"])
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        out = measure(args.pem.resolve(), Path(folder), args.seed)
+        out = measure(args.pem.resolve(), Path(folder), args.seed, args.store)
     if args.out:
         args.out.write_text(json.dumps(out, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
 
 
-def measure(pem: Path, folder: Path, seed: int) -> dict:
+def measure(pem: Path, folder: Path, seed: int, kind: str) -> dict:
     trust = ssl.create_default_context(cafile=str(pem))
     rng = random.Random(seed)
     keycloak = v30.Keycloak(trust)
@@ -171,7 +174,8 @@ def measure(pem: Path, folder: Path, seed: int) -> dict:
     people["person11"]["account"] = None
     v29.USERS[:] = [p["sub"] for p in people.values()]
     world = World(seed, accounts)
-    backend, settings, extra = v29.store("chroma", folder, world)
+    backend, settings, extra = v29.store(kind, folder, world)
+    vectors = np.array([v29.embed(c.text) for c in world.chunks])
     site = ThreadingHTTPServer(("127.0.0.1", 0), Atlassian)
     threading.Thread(target=site.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{site.server_port}"
@@ -198,18 +202,32 @@ def measure(pem: Path, folder: Path, seed: int) -> dict:
         f'organization = "{ORGANIZATION}"\norganization_key = {{ env = "ORGANIZATION_KEY" }}\n'
         f"confluence_levels = 3\njira_levels = 2\nremember = {REMEMBER}\n"
     )
-    shop = f'[store]\nkind = "chroma"\n{settings}\n'
+    shop = f'[store]\nkind = "{kind}"\n{settings}\n'
     extra |= {"SITE_TOKEN": SITE_TOKEN, "ORGANIZATION_KEY": KEY}
-    out: dict = {"seed": seed, "chunks": len(world.chunks)}
+    out: dict = {"seed": seed, "store": kind, "chunks": len(world.chunks)}
 
     def note(name: str, value: object) -> None:
         out[name] = value
         print(name, json.dumps(value, ensure_ascii=False, default=str)[:1200], flush=True)
 
     def right(person: dict, question: str) -> list[str]:
-        everything = backend.search(question, len(world.chunks))
-        assert len(everything) == len(world.chunks)
-        return [hit.id for hit in everything if world.may_read(person, hit.id)][: v29.K]
+        near = vectors @ np.array(v29.embed(question))
+        order = sorted(range(len(near)), key=lambda i: (-near[i], world.chunks[i].id))
+        return [world.chunks[i].id for i in order if world.may_read(person, world.chunks[i].id)][: v29.K]
+
+    def unlike(person: dict, question: str, shown: list[str]) -> dict:
+        """One difference: the distances, and whether the store itself finds the missing chunks."""
+        near = dict(zip((c.id for c in world.chunks), vectors @ np.array(v29.embed(question)), strict=True))
+        wanted = right(person, question)
+        missing = [c for c in wanted if c not in shown]
+        plain = [hit.id for hit in backend.search(question, 200)]
+        kept = {"question": question, "missing": {c: round(float(near[c]), 7) for c in missing}}
+        kept |= {"instead": {c: round(float(near[c]), 7) for c in shown if c not in wanted}}
+        return kept | {
+            "only the order": set(wanted) == set(shown),
+            "may read it": [world.may_read(person, c) for c in missing],
+            "in the store's first 200 without a filter": [c in plain for c in missing],
+        }
 
     def ask(names: list[str], questions: int) -> dict:
         found = {"answers": 0, "different": 0, "forbidden": 0, "from Atlassian": 0, "failed": []}
@@ -224,7 +242,10 @@ def measure(pem: Path, folder: Path, seed: int) -> dict:
                     continue
                 shown = [hit[0] for hit in answer[0]]
                 found["answers"] += 1
-                found["different"] += shown != right(people[name], question)
+                if shown != right(people[name], question):
+                    found["different"] += 1
+                    if len(found.setdefault("examples", [])) < 5:
+                        found["examples"].append(unlike(people[name], question, shown))
                 found["forbidden"] += sum(not world.may_read(people[name], chunk) for chunk in shown)
                 found["from Atlassian"] += sum(chunk in world.rules for chunk in shown)
         return found
