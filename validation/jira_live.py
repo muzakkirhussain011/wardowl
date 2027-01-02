@@ -27,6 +27,7 @@ import json
 import os
 import random
 import time
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -50,6 +51,9 @@ OTHER_NAMES = {
 
 
 class Site:
+    searched: Callable[[list[dict], dict[str, str]], dict[tuple[str, str], bool]] | None = None
+    """Set by `sync_live.py`: who finds which issue, judged by searches instead of by the connector's answer."""
+
     def __init__(self, url: str, client: httpx.Client) -> None:
         self.url, self.client = url.rstrip("/"), client
         self.made: list[tuple[str, str]] = []  # what to delete, newest last
@@ -419,13 +423,15 @@ def compare(
             show("permission scheme", site.call("GET", f"{path}/permissionscheme", params={"expand": "permissions"}))
             show("members", site.call("GET", "/issuesecurityschemes/level/member", params={"schemeId": security}))
             show("issue", site.call("GET", f"/issue/{names[0]}", params={"fields": ",".join(facts(False))})["fields"])
+        told = site.searched(issues, users) if site.searched else {}
         found = jira.access_many(names)
         for name, user in users.items():
             subject = Subject(user, {*site.groups_of(user), "class:logged-in"})
             for issue in issues:
                 of_issue = found[issue["id"]]
                 hit = Hit(issue["id"], "", 1.0, acl.with_access({}, of_issue))
-                ours, theirs = acl.authorizer().check(subject, [hit])[0], issue["id"] in allowed[user]
+                ours = told.get((issue["id"], name), acl.authorizer().check(subject, [hit])[0])
+                theirs = issue["id"] in allowed[user]
                 seen[f"{name} {'reads' if theirs else 'does not read'}"] += 1
                 project_only = Hit(issue["id"], "", 1.0, acl.with_access({}, of_issue[:1]))
                 without_levels += acl.authorizer().check(subject, [project_only])[0] != theirs

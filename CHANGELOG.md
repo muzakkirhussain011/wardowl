@@ -13,6 +13,9 @@ All notable changes are recorded here. The format follows
   finds the Atlassian account of a verified email address, its groups, and whether it may use each product.
   `wardowl mcp` does the same with a table
   [`[atlassian]`](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html#confluence-and-jira).
+- [`wardowl sync`](https://muzakkirhussain011.github.io/wardowl/integrations/sync-command.html) copies the pages,
+  blog posts and issues of the Confluence spaces and Jira projects you name into the store that `wardowl mcp`
+  searches, each with its permissions there. Later passes store what changed and remove what is gone.
 - `MappedAuthorizer` asks another authorizer about a second identity of the subject.
 - `OIDCAuthenticator(email_claim=...)` puts the token's email address into the subject's attributes, if the
   token says that it is verified.

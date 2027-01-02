@@ -22,6 +22,7 @@ import json
 import os
 import random
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
@@ -32,6 +33,9 @@ from wardowl.sync.confluence import ConfluenceACL
 
 
 class Site:
+    searched: Callable[[list[dict], dict[str, str]], dict[tuple[str, str], bool]] | None = None
+    """Set by `sync_live.py`: who finds which item, judged by searches instead of by the connector's answer."""
+
     def __init__(self, url: str, client: httpx.Client) -> None:
         self.url, self.client = url.rstrip("/"), client
         self.made: list[tuple[str, str]] = []  # what to delete, newest last
@@ -233,6 +237,7 @@ def run(site: Site, options: list[str] | None = None) -> int:
             for _ in range(4 if round_ else 0):
                 move_page()
             time.sleep(a.settle)
+            told = site.searched(items, users) if site.searched else {}
             found = {}
             for kind in set(kinds) | {"page"}:
                 found |= confluence.access_many([i["id"] for i in items if i["kind"] == kind], kind)
@@ -246,7 +251,7 @@ def run(site: Site, options: list[str] | None = None) -> int:
                 if not acl.fits(levels):
                     raise RuntimeError(f"{len(levels)} levels do not fit in {acl}")
                 hit = Hit(item["id"], "", 1.0, acl.with_access({}, levels))
-                ours = acl.authorizer().check(subjects[name], [hit])[0]
+                ours = told.get((item["id"], name), acl.authorizer().check(subjects[name], [hit])[0])
                 seen[name, item["kind"], "reads" if theirs else "does not read"] += 1
                 if ours != theirs:
                     what = "OVER-GRANT" if ours else "kept out"
