@@ -187,6 +187,51 @@ Others ask for the address and the client id in their own settings.
   its version 2.0 tokens the audience is the API's client id. This follows Microsoft's documentation; we
   have not tested a sign-in with Entra ID.
 
+### Confluence and Jira
+
+The [Confluence](confluence.md) and [Jira](jira.md) syncs name readers by their Atlassian account, which
+no sign-in token contains. With a table `[atlassian]` the command finds the account by the person's email
+address, and searches those chunks with that account's groups:
+
+```toml
+[atlassian]
+site = "https://example.atlassian.net"
+user = "indexer@example.com"
+token = { env = "ATLASSIAN_TOKEN" }
+organization = "3f6b1c2d-example"
+organization_key = { env = "ATLASSIAN_ORGANIZATION_KEY" }
+confluence_levels = 3
+jira_levels = 2
+```
+
+- **Levels** are the counts you gave `AccessLevels` when you wrote the chunks. Name only the products you
+  index. The two counts must differ: the metadata fields are named after the count, so with one count
+  Jira's readers could not be told from Confluence's.
+- **`user` and `token`** are an account of the site and its
+  [API token](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/).
+  The account needs Jira's global permission *Browse users and groups*, and access to each product you
+  name.
+- **`organization` and `organization_key`** are the id and an
+  [API key](https://support.atlassian.com/organization-administration/docs/manage-an-organization-with-the-admin-apis/)
+  of your Atlassian organization, on any plan. An organization admin creates the key, with the scope
+  `read:directories:admin`. It lasts a year at most: when it has expired, searches end with an error.
+  The site itself cannot be asked who has an address: it shows an address only if its owner made it
+  public.
+- **The token must carry a verified address**: the claim `email`, and `email_verified` with the value
+  true. Without them the person still searches everything `[permissions]` allows, and nothing from
+  Confluence or Jira. Some providers never send `email_verified`. `require_verified_email = false` then
+  accepts the address as it is. Set it only if nobody but your administrators can change an address at
+  the provider: whoever can enter a colleague's address there would read what that colleague may read.
+- **Who is found.** One active account with exactly that address, which Atlassian has verified or your
+  organization manages. If two accounts have it, neither is used. Guests in Confluence, and people
+  without access to a product, read nothing from it.
+- **Changes at Atlassian**, such as leaving a group, count after at most `remember` seconds (300).
+- **If Atlassian does not answer**, the search ends with an error, also for other content.
+
+`[permissions]` and its tenants still hold for everything else. A chunk from Confluence or Jira is found
+when its levels let the account in, or when `[permissions]` allows it. With `tenant = true` it also needs
+the reader's tenant.
+
 ## For one signed-in person, over stdio
 
 When a desktop program starts the server for a signed-in user, it can pass the user's token in an
@@ -258,7 +303,19 @@ embedded with. The text of every question goes there, so there is no default.
 | `groups_claim`, `require_groups` | The claim with the groups (`groups`), and whether a token without it is refused (`false`) |
 | `tenant_claim` | With `tenant = true`: the claim that names the customer |
 | `leeway` | Seconds a token's times may be off, for a clock that is a little behind (0) |
-| `user`, `groups`, `tenant` | For `fixed`: the person |
+| `email_claim`, `require_verified_email` | For `oidc`, with `[atlassian]`: the claim with the address (`email`), and whether the token must say that it is verified (`true`) |
+| `user`, `groups`, `tenant`, `email` | For `fixed`: the person. `email` only with `[atlassian]` |
+
+`[atlassian]` may be left out. It is for chunks with [Confluence's or Jira's permissions](#confluence-and-jira):
+
+| Setting | Meaning |
+|---|---|
+| `site` | The site's address, such as `https://example.atlassian.net` |
+| `user`, `token` (secret) | The account that asks, and its API token |
+| `organization`, `organization_key` (secret) | The organization's id, and its API key |
+| `confluence_levels`, `jira_levels` | The count given to `AccessLevels` for each product. At least one, and not the same |
+| `remember` | Seconds an answer about a person is kept (300) |
+| `jira_url`, `confluence_url` | For tokens with scopes: `https://api.atlassian.com/ex/jira/<cloud id>` and `https://api.atlassian.com/ex/confluence/<cloud id>/wiki` |
 
 `[server]` may be left out:
 
@@ -285,14 +342,11 @@ identity is not certain:
 
 The model can choose the question and how many passages it wants, never whose permissions apply. A failure
 ends the search with an error and no passages ([failures](mcp.md#failures)). The log, on standard error,
-says which check a refused token failed, and holds no questions, tokens or groups.
+says which check a refused token failed, and holds no questions, tokens, groups or email addresses.
 
 ## What it does not do
 
 - It does not load documents. Your indexing does that, and the
   [Google Drive](google-drive.md), [Confluence](confluence.md) and [Jira](jira.md) pages show how to copy
   their permissions.
-- It does not read the permission levels that the Confluence and Jira syncs write. Those name people by
-  their Atlassian account, which a sign-in token normally does not contain. Use
-  [`add_search_tool`](mcp.md) with a function that looks the account up.
 - It searches by vector only. For [hybrid search](../hybrid.md), use `add_search_tool` too.

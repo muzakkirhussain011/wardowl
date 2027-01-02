@@ -127,6 +127,33 @@ def confluence_groups(account_id):
 
 Read them when the user signs in. The chunks need no update when someone joins or leaves a group.
 
+**From a sign-in to the account.** `AtlassianPeople` finds the account of a verified email address, and
+its groups, licence and classes of users, and keeps them for five minutes. `MappedAuthorizer` then
+decides under that account:
+
+```python
+import httpx
+from wardowl import AnyOf, MappedAuthorizer, MetadataACLAuthorizer
+from wardowl.sync.atlassian import AtlassianPeople
+
+admin = httpx.Client(headers={"Authorization": f"Bearer {organization_api_key}"})
+people = AtlassianPeople(client, "https://example.atlassian.net", admin, organization_id)
+
+
+def reader(subject):
+    account = people.account(subject.attributes["email"])
+    return None if account is None else people.in_confluence(account)
+
+
+confluence = MappedAuthorizer(reader, AccessLevels(3).authorizer(), max_staleness=people.max_age)
+authorizer = AnyOf(MetadataACLAuthorizer(), confluence)  # your other documents, and Confluence's
+```
+
+Whoever controls the address reads what the account may read, so pass only an address that your identity
+provider has verified. `OIDCAuthenticator(..., email_claim="email")` puts it into the subject only then.
+If you index Jira too, give it another count of levels: the metadata fields are named after the count.
+[`wardowl mcp`](mcp-server.md#confluence-and-jira) does all of this from its configuration file.
+
 **Classes of users.** `"class:all-licensed-users"` is how a space is opened to all Confluence users.
 Your application gives it to the subjects it applies to. Leave it out for
 [guests](https://support.atlassian.com/confluence-cloud/docs/what-can-guests-see-and-do-on-confluence/),

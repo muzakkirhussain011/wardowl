@@ -52,6 +52,7 @@ Any doubt must raise. The retriever turns every exception from an authorizer int
 | `MetadataACLAuthorizer` | `allowed_users` and `allowed_groups` on each chunk (`"*"` for everyone) | Yes |
 | [`TenantAuthorizer`](combining.md#tenant-isolation) | The chunk's `tenant` field against the subject's `tenant` attribute | Yes |
 | `FunctionAuthorizer` | Your function, optionally with your own `filter_for` | If you give one |
+| `MappedAuthorizer` | Another authorizer, asked about the subject's identity in a second system, such as [Confluence](integrations/confluence.md#how-confluence-access-maps-onto-subjects) | When the other one has a filter |
 | [`AllOf`, `AnyOf`](combining.md#allof-and-anyof) | Several authorizers: all of them, or any one | When every part has a filter; otherwise a [scope](combining.md#scoped-post-filtering), where the parts allow one |
 | [`OPAAuthorizer`](integrations/opa.md) | A Rego policy in Open Policy Agent | If the policy returns a filter |
 | [`OpenFGAAuthorizer`](integrations/openfga.md) | Relationship tuples in OpenFGA | Yes, through ListObjects |

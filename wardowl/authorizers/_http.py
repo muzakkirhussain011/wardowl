@@ -270,7 +270,7 @@ def _loopback(host: str) -> bool:
 
 
 class JsonClient:
-    """POSTs JSON to one service and returns the decoded answer of a 200 response."""
+    """Asks one service, and returns the decoded JSON of a 200 response."""
 
     def __init__(
         self,
@@ -335,10 +335,23 @@ class JsonClient:
         value per line of a newline-delimited JSON answer (a streamed response). `deadline`, from
         `deadline()`, ends the call then if `timeout` would end it later; a call made after it has
         passed sends nothing."""
+        return self._decode(*self._answer(path, self._encode(payload, what), what, deadline), what, lines)
+
+    def read_json(self, path: str, what: str, payload: Any = None) -> tuple[int, Any]:
+        """GET `path`, or POST `payload` to it: the status, and the decoded answer when that is 200. Unlike
+        `post_json` it leaves the other statuses to the caller, except those that are retried and then raised."""
+        status, raw = self._answer(path, None if payload is None else self._encode(payload, what), what, None)
+        return status, self._decode(status, raw, what) if status == 200 else None
+
+    @staticmethod
+    def _encode(payload: Any, what: str) -> bytes:
         try:
-            body = json.dumps(payload).encode()
+            return json.dumps(payload).encode()
         except (TypeError, ValueError) as exc:
             raise AuthorizationError(f"{what}: the input is not JSON-serialisable") from exc
+
+    def _answer(self, path: str, body: bytes | None, what: str, deadline: float | None) -> tuple[int, bytes]:
+        """Send one request, with everything the module's notes promise: GET without a body, POST with one."""
         if deadline is not None and deadline <= time.monotonic():
             # Before the breaker: a request never sent says nothing about the service's health.
             late = TimeoutError("total_timeout ran out")
@@ -374,7 +387,7 @@ class JsonClient:
                 else:
                     if status not in _RETRY_STATUS:
                         reachable = status < 500
-                        return self._decode(status, raw, what, lines)
+                        return status, raw
                     failure = f"HTTP {status}"
                 pause = min(0.05 * 2**attempt, 1.0)
                 if attempt >= self.retries or time.monotonic() + pause >= deadline:
@@ -414,7 +427,7 @@ class JsonClient:
 
     # ---- transports ------------------------------------------------------------------------
 
-    def _send(self, path: str, body: bytes, deadline: float) -> tuple[int, bytes]:
+    def _send(self, path: str, body: bytes | None, deadline: float) -> tuple[int, bytes]:
         _deadline.at = deadline
         try:
             if self._opener is not None:
@@ -440,7 +453,9 @@ class JsonClient:
             return _HTTPSConnection(host, port, context=self._ssl)
         return _HTTPConnection(host, port)
 
-    def _exchange(self, conn: http.client.HTTPConnection, path: str, body: bytes, deadline: float) -> tuple[int, bytes]:
+    def _exchange(
+        self, conn: http.client.HTTPConnection, path: str, body: bytes | None, deadline: float
+    ) -> tuple[int, bytes]:
         try:
             sock = conn.sock
             if sock is None:
@@ -448,7 +463,7 @@ class JsonClient:
                 conn.connect()  # TCP and TLS within the deadline, by _create_connection
                 sock = conn.sock
             sock.settimeout(_left(deadline))
-            conn.request("POST", self._prefix + path, body=body, headers=self.headers)
+            conn.request("GET" if body is None else "POST", self._prefix + path, body=body, headers=self.headers)
             response = conn.getresponse()  # read under the deadline, by _Response
             raw = self._read(response)
         except BaseException:
@@ -467,10 +482,11 @@ class JsonClient:
         return urllib.request.build_opener(*handlers)
 
     def _send_urllib(
-        self, opener: urllib.request.OpenerDirector, path: str, body: bytes, deadline: float
+        self, opener: urllib.request.OpenerDirector, path: str, body: bytes | None, deadline: float
     ) -> tuple[int, bytes]:
         # The scheme is restricted to http(s) in __init__, so this cannot open file:// or others.
-        request = urllib.request.Request(self.url + path, data=body, headers=self.headers, method="POST")  # noqa: S310
+        method = "GET" if body is None else "POST"
+        request = urllib.request.Request(self.url + path, data=body, headers=self.headers, method=method)  # noqa: S310
         try:
             with opener.open(request, timeout=_left(deadline)) as response:
                 return response.status, self._read(response)

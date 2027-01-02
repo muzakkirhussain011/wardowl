@@ -18,6 +18,8 @@ from wardowl.sync.atlassian import AtlassianPeople
 
 BASE = "https://example.atlassian.net"
 ANN = "712020:ann-1"
+ORG = "2e9a1c5f-org"
+SEARCH = f"https://api.atlassian.com/admin/v2/orgs/{ORG}/directories/-/users/search"
 
 
 class Response:
@@ -37,17 +39,22 @@ class Site:
         self.page, self.jira, self.confluence = page, jira, confluence
         self.people = {}
         self.browses = True  # the credentials may browse users and groups
+        self.exact = True  # the administration API gives the people asked for, and nobody else
         self.answers = {}  # the request's name -> what to answer or raise instead
         self.requests = []
 
     def person(self, account, email, name="Somebody", groups=(), **facts):
-        kept = {"hidden": False, "active": True, "type": "atlassian", "jira": True, "confluence": True, "guest": False}
+        kept = {"verified": True, "managed": False, "status": "active", "active": True, "type": "atlassian"}
+        kept |= {"jira": True, "confluence": True, "guest": False}
         assert facts.keys() <= kept.keys()
         self.people[account] = kept | facts | {"email": email, "name": name, "groups": list(groups)}
 
     def get(self, url, params=None, headers=None):
         assert headers == {"Accept": "application/json"}
         name = url.removeprefix(f"{self.confluence}/rest/api/").removeprefix(f"{self.jira}/rest/api/3/")
+        return self.answer(name, params)
+
+    def answer(self, name, params):
         self.requests.append(name)
         instead = self.answers.get(name)
         if isinstance(instead, Exception):
@@ -58,20 +65,31 @@ class Site:
 
     def shown(self, account):
         who = self.people[account]
-        email = None if who["hidden"] else who["email"]
+        # The address is hidden here, as Atlassian does it unless the person chose otherwise.
         kept = {"accountId": account, "displayName": who["name"], "active": who["active"], "accountType": who["type"]}
-        return kept | {"emailAddress": email}
+        return kept | {"emailAddress": None}
 
-    def get_user_search(self, query, startAt, maxResults):
-        if not self.browses:
-            return Response([])
-        # As Atlassian documents it: active users whose name or address begins with the text, hidden or not.
+    def get_mypermissions(self, permissions):
+        return Response({"permissions": {permissions: {"key": permissions, "havePermission": self.browses}}})
+
+    def get_users_search(self, emails, limit, cursor="0"):
+        wanted = [email.lower() for email in emails]
         found = [
-            self.shown(account)
+            {
+                "accountId": account,
+                "accountType": who["type"],
+                "status": who["status"] if who["active"] else "deactivated",
+                "name": who["name"],
+                "email": who["email"],
+                "emailVerified": who["verified"],
+                "claimStatus": "managed" if who["managed"] else "unmanaged",
+            }
             for account, who in self.people.items()
-            if who["active"] and any(v.lower().startswith(query.lower()) for v in (who["name"], who["email"]))
+            if not self.exact or who["email"].lower() in wanted
         ]
-        return Response(found[startAt : startAt + min(maxResults, self.page)])
+        start, end = int(cursor), int(cursor) + min(limit, self.page)
+        links = {"self": cursor} | ({"next": str(end)} if end < len(found) else {})
+        return Response({"data": found[start:end], "links": links})
 
     def get_user(self, accountId, expand):
         assert expand == "applicationRoles"
@@ -96,6 +114,21 @@ class Site:
         return Response({"results": groups[start : start + min(limit, self.page)]})
 
 
+class Admin:
+    """The organization's administration API, over the same people."""
+
+    def __init__(self, site):
+        self.site = site
+
+    def post(self, url, json=None, headers=None):
+        assert url == SEARCH and headers == {"Accept": "application/json"}
+        return self.site.answer("users/search", json)
+
+
+def people_of(site, **settings):
+    return AtlassianPeople(site, BASE, Admin(site), ORG, **settings)
+
+
 def site_with_ann(**facts):
     site = Site()
     site.person(ANN, "ann@example.com", "Ann", ["g-1", "g-2", "g-3"], **facts)
@@ -103,7 +136,7 @@ def site_with_ann(**facts):
 
 
 def both(site, email):
-    people = AtlassianPeople(site, BASE)
+    people = people_of(site)
     account = people.account(email)
     return account, account and people.in_jira(account), account and people.in_confluence(account)
 
@@ -124,8 +157,14 @@ def test_the_address_may_be_written_in_other_case():
 @pytest.mark.parametrize(
     "facts",
     [
-        {"hidden": True},
+        {"verified": False},
+        {"verified": None},
+        {"verified": "true"},
         {"active": False},
+        {"status": "suspended"},
+        {"status": "not_invited"},
+        {"status": None},
+        {"managed": True, "status": "for_deletion"},
         {"type": "app"},
         {"type": "customer"},
         {"type": "unknown"},
@@ -135,15 +174,18 @@ def test_an_account_that_proves_nothing_is_not_found(facts):
     assert both(site_with_ann(**facts), "ann@example.com") == (None, None, None)
 
 
-def test_a_display_name_is_no_proof():
-    site = Site()
-    site.person("mallory", "mallory@example.com", "ann@example.com", ["g-hr"])
-    assert both(site, "ann@example.com") == (None, None, None)
-    site.person(ANN, "ann@example.com", "Ann")
-    assert both(site, "ann@example.com")[0] == ANN  # on the second place of the first page
+def test_an_address_of_the_companys_own_domain_needs_no_second_proof():
+    assert both(site_with_ann(verified=False, managed=True), "ann@example.com")[0] == ANN
+
+
+@pytest.mark.parametrize("page", [1, 2, 50])
+def test_people_who_were_not_asked_for_are_passed_over(page):
+    site = Site(page=page)
+    site.exact = False  # as if the API's filter did not work
     for n in range(5):
         site.person(f"mallory-{n}", f"m{n}@example.com", "ann@example.com", ["g-hr"])
-    site.people[ANN] = site.people.pop(ANN)  # now on a later page
+    assert both(site, "ann@example.com") == (None, None, None)
+    site.person(ANN, "ann@example.com", "Ann")  # on the last page
     assert both(site, "ann@example.com")[0] == ANN
 
 
@@ -159,20 +201,25 @@ def test_a_display_name_is_no_proof():
 )
 def test_another_address_is_another_person(asked, shown):
     site = Site()
+    site.exact = False
     site.person(ANN, shown, asked)
     assert both(site, asked)[0] is None
 
 
-def test_two_accounts_with_one_address_are_nobody():
+@pytest.mark.parametrize("page", [1, 50])
+def test_two_accounts_with_one_address_are_nobody(page):
     site = site_with_ann()
+    site.page = page
     site.person("other", "ANN@example.com", "Ann")
     assert both(site, "ann@example.com") == (None, None, None)
+    site.people["other"]["status"] = "suspended"  # one of them may not sign in, so the other is meant
+    assert both(site, "ann@example.com")[0] == ANN
 
 
 @pytest.mark.parametrize("email", ["", "ann", " ", None, 7, "ann @example.com", "ann@example.com\n"])
 def test_what_is_no_address_asks_nothing(email):
     site = site_with_ann()
-    assert AtlassianPeople(site, BASE).account(email) is None and site.requests == []
+    assert people_of(site).account(email) is None and site.requests == []
 
 
 @pytest.mark.parametrize("account", ["", None, 7, 'x" or user != "', "a b", "a/b", "é"])
@@ -182,10 +229,28 @@ def test_what_is_no_account_id_asks_nothing(account):
     assert people.in_jira(account) is None and people.in_confluence(account) is None and site.requests == []
 
 
-def test_credentials_that_may_not_browse_users_find_nobody():
+def test_the_check_tries_both_credentials():
     site = site_with_ann()
+    people_of(site).check()
+    assert site.requests == ["users/search", "mypermissions"]
+    site.answers["users/search"] = Response({}, 401)
+    with pytest.raises(AuthorizationError, match="users/search answered with HTTP 401, asked with the organization"):
+        people_of(site).check()
+    AtlassianPeople(site, BASE).check()  # without an organization only the site is asked
     site.browses = False
-    assert both(site, "ann@example.com")[0] is None
+    with pytest.raises(AuthorizationError, match="lack Jira's global permission Browse users and groups"):
+        AtlassianPeople(site, BASE).check()
+    for odd in ({}, [], None, {"permissions": {"USER_PICKER": {}}}, {"permissions": {"USER_PICKER": True}}):
+        site.answers["mypermissions"] = Response(odd)
+        with pytest.raises(AuthorizationError, match="mypermissions answered in a form"):
+            AtlassianPeople(site, BASE).check()
+
+
+def test_without_an_organization_an_address_is_an_error_and_an_account_is_enough():
+    people = AtlassianPeople(site_with_ann(), BASE)
+    with pytest.raises(AuthorizationError, match="no administration API was given"):
+        people.account("ann@example.com")
+    assert people.in_jira(ANN) is not None and people.in_confluence(ANN) is not None
 
 
 def test_each_product_answers_for_itself():
@@ -236,8 +301,8 @@ def test_a_group_without_an_id_gives_nothing():
     assert AtlassianPeople(site, BASE).in_jira(ANN).groups == {"class:logged-in"}
 
 
-NAMES = ("user/search", "user", "user/groups", "search/user", "user/memberof")
-ADDRESS = "GET https://example.atlassian.net/rest/api/3/user/search?query=ann%40example.com"
+NAMES = ("users/search", "user", "user/groups", "search/user", "user/memberof")
+ADDRESS = "GET https://example.atlassian.net/rest/api/3/user?accountId=712020:ann-1 for ann@example.com"
 FAILURES = {
     "timeout": TimeoutError(ADDRESS),
     "no JSON": Response(ValueError(ADDRESS)),
@@ -253,6 +318,10 @@ FAILURES = {
     "results missing": Response({"size": 0}),
     "no account": Response({"results": [{"user": {}}]}),
     "no user": Response({"results": [{"title": "ann@example.com"}]}),
+    "data of text": Response({"data": ["ann@example.com"], "links": {}}),
+    "links of text": Response({"data": [], "links": "ann@example.com"}),
+    "next is a number": Response({"data": [], "links": {"next": 7}}),
+    "next never ends": Response({"data": [], "links": {"next": "ann@example.com"}}),
 }
 
 
@@ -261,8 +330,8 @@ FAILURES = {
 def test_every_failure_is_an_error_that_names_nobody(name, kind, caplog):
     site = site_with_ann()
     site.answers[name] = FAILURES[kind]
-    people = AtlassianPeople(site, BASE)
-    ask = {"user/search": lambda: people.account("ann@example.com"), "user": lambda: people.in_jira(ANN)}
+    people = people_of(site)
+    ask = {"users/search": lambda: people.account("ann@example.com"), "user": lambda: people.in_jira(ANN)}
     ask |= {"user/groups": ask["user"]}
     ask |= dict.fromkeys(("search/user", "user/memberof"), lambda: people.in_confluence(ANN))
     if (name, kind) in {("user/memberof", "no account"), ("user/memberof", "no user")}:
@@ -275,6 +344,25 @@ def test_every_failure_is_an_error_that_names_nobody(name, kind, caplog):
     assert raised.value.__cause__ is None and (raised.value.__suppress_context__ or raised.value.__context__ is None)
     site.answers.clear()
     assert ask[name]() is not None, "an error was remembered"
+
+
+def test_an_account_that_matches_without_an_id_is_an_error():
+    site = site_with_ann()
+    user = {"email": "ann@example.com", "emailVerified": True, "status": "active", "accountType": "atlassian"}
+    for odd in ({}, {"accountId": None}, {"accountId": 'x" or user != "'}):
+        site.answers["users/search"] = Response({"data": [user | odd]})
+        with pytest.raises(AuthorizationError, match="users/search answered in a form"):
+            people_of(site).account("ann@example.com")
+
+
+def test_a_later_page_of_the_address_search_that_fails_is_an_error():
+    site = site_with_ann()
+    site.page = 1
+    site.person("other", "ann@example.com", "Ann")
+    full = site.get_users_search(["ann@example.com"], 50)
+    site.answers["users/search"] = full  # the first account, and a second page that answers with the first again
+    with pytest.raises(AuthorizationError, match="users/search answered in a form"):
+        people_of(site).account("ann@example.com")
 
 
 def test_a_page_that_is_missing_anywhere_is_an_error():
@@ -295,30 +383,22 @@ def test_a_page_that_is_missing_anywhere_is_an_error():
 def test_a_missing_address_of_the_site_is_an_error_and_not_nobody():
     site = site_with_ann()
     site.answers = dict.fromkeys(NAMES, Response({}, 404))
-    people = AtlassianPeople(site, BASE)
+    people = people_of(site)
     with pytest.raises(AuthorizationError, match="HTTP 404"):
         people.account("ann@example.com")
     with pytest.raises(AuthorizationError, match="HTTP 404"):
         people.in_confluence(ANN)
 
 
-def test_too_many_people_with_one_name_are_an_error():
-    site = Site(page=50)
-    for n in range(1001):
-        site.person(f"m-{n}", f"m{n}@example.com", "ann@example.com")
-    with pytest.raises(AuthorizationError, match="too many people"):
-        AtlassianPeople(site, BASE).account("ann@example.com")
-
-
 def test_answers_are_kept_for_max_age_and_no_longer(monkeypatch):
     now = [1000.0]
     monkeypatch.setattr("wardowl.sync.atlassian.time.monotonic", lambda: now[0])
     site = site_with_ann()
-    people = AtlassianPeople(site, BASE, max_age=60)
+    people = people_of(site, max_age=60)
     assert people.in_jira(ANN).groups >= {"g-1"} and people.account("ann@example.com") == ANN
     asked = len(site.requests)
     site.people[ANN]["groups"] = ["g-9"]
-    site.people[ANN]["hidden"] = True
+    site.people[ANN]["status"] = "suspended"
     now[0] += 59.9
     assert people.in_jira(ANN).groups >= {"g-1"} and people.account("ANN@example.com") == ANN
     assert len(site.requests) == asked
@@ -349,7 +429,7 @@ def test_nothing_is_kept_with_max_age_0_and_the_memory_has_an_end(monkeypatch):
     people = AtlassianPeople(site, BASE, max_age=0)
     assert people.in_jira(ANN) == people.in_jira(ANN) and site.requests.count("user") == 2
     monkeypatch.setattr("wardowl.sync.atlassian._REMEMBERED", 3)
-    people = AtlassianPeople(site, BASE)
+    people = people_of(site)
     for n in range(10):
         people.account(f"p{n}@example.com")
     assert list(people._kept["account"]) == [f"p{n}@example.com" for n in (7, 8, 9)]
@@ -365,7 +445,7 @@ def test_oauth_uses_an_address_for_each_product():
     jira, confluence = "https://api.atlassian.com/ex/jira/c-1", "https://api.atlassian.com/ex/confluence/c-1/wiki"
     site = Site(jira=jira, confluence=confluence)
     site.person(ANN, "ann@example.com", "Ann", ["g-1"])
-    people = AtlassianPeople(site, jira + "/", confluence_url=confluence + "/", class_prefix="class/")
+    people = AtlassianPeople(site, jira + "/", Admin(site), ORG, confluence_url=confluence + "/", class_prefix="class/")
     assert people.account("ann@example.com") == ANN
     assert people.in_jira(ANN).groups == {"g-1", "class/logged-in"}
     assert people.in_confluence(ANN).groups == {"g-1", "class/all-licensed-users"}
@@ -377,6 +457,10 @@ def test_oauth_uses_an_address_for_each_product():
         {"base_url": "example.atlassian.net"},
         {"confluence_url": "example.atlassian.net/wiki"},
         {"class_prefix": ""},
+        {"organization_id": ORG},
+        {"admin_client": Site()},
+        {"admin_client": Site(), "organization_id": ""},
+        {"admin_client": Site(), "organization_id": "org/users"},
         {"max_age": -1},
         {"max_age": float("inf")},
         {"max_age": float("nan")},
@@ -402,15 +486,21 @@ def reader(people, product):
 
 @pytest.mark.parametrize("seed", range(20))
 def test_searches_agree_with_a_model_of_the_site(seed):
-    """Random sites with imitators, hidden addresses, guests and apps: a reader gets what the model allows, no more."""
+    """Random sites with shared and unverified addresses, guests and apps: a reader gets what the model allows, no
+    more, also when the administration API answers with people who were not asked for."""
     rng = random.Random(seed)  # noqa: S311
     site, groups = Site(page=rng.choice([1, 2, 7, 50])), [f"g-{n}" for n in range(6)]
     emails = [f"p{n}@example.com" for n in range(12)]
+    site.exact = rng.random() < 0.5
     for n, email in enumerate(emails):
-        facts = {k: rng.random() < 0.15 for k in ("hidden", "guest")} | {
+        facts = {k: rng.random() < 0.15 for k in ("unverified", "guest", "managed", "suspended")} | {
             "type": rng.choice(["atlassian"] * 8 + ["app"])
         }
         facts |= {k: rng.random() < 0.85 for k in ("active", "jira", "confluence")}
+        facts |= {
+            "verified": not facts.pop("unverified"),
+            "status": "suspended" if facts.pop("suspended") else "active",
+        }
         # Names that imitate another person's address, and now and then an address that two accounts show.
         shown = rng.choice(emails) if rng.random() < 0.1 else email
         name = rng.choice([*emails, "Somebody"])
@@ -428,7 +518,7 @@ def test_searches_agree_with_a_model_of_the_site(seed):
         documents = [Document(c, "page", acl.with_access({}, rules)) for c, rules in levels.items()]
         documents += [Document(f"own-{u}", "page", {"allowed_users": [f"sub-{u}"]}) for u in range(12)]
         documents += [Document("trap", "page", {"allowed_users": names, "allowed_groups": groups})]
-        people = AtlassianPeople(site, BASE)
+        people = people_of(site)
         mapped = MappedAuthorizer(reader(people, f"in_{product}"), acl.authorizer(), max_staleness=people.max_age)
         retriever = PermissionedRetriever(InMemoryBackend(documents), AnyOf(company, mapped))
         for n, email in enumerate(emails):
@@ -436,7 +526,8 @@ def test_searches_agree_with_a_model_of_the_site(seed):
             owners = [
                 a
                 for a, w in site.people.items()
-                if w["email"] == email and w["active"] and w["type"] == "atlassian" and not w["hidden"]
+                if w["email"] == email and w["active"] and w["type"] == "atlassian"
+                if w["status"] == "active" and (w["verified"] or w["managed"])
             ]
             allowed = {f"own-{n}"}
             if len(owners) == 1:

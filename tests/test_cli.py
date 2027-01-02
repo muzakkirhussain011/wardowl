@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import re
 import socket
@@ -10,6 +11,7 @@ import threading
 import time
 import tomllib
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,6 +30,7 @@ import wardowl
 from wardowl import AuthorizationError, Document, InMemoryBackend, Subject, cli
 from wardowl._config import ConfigError
 from wardowl._mcp_serve import _subject, make_server, serve
+from wardowl.sync import Access, AccessLevels
 
 jwt = pytest.importorskip("jwt")
 rsa = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.rsa")
@@ -61,7 +64,19 @@ class _Service(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         type(self).seen.append((self.path, body, self.headers.get("Authorization")))
-        self._send(type(self).answer)
+        self._reply(type(self).site(self.path, body) if "/admin/" in self.path else type(self).answer)
+
+    def do_GET(self):  # Atlassian's site: see the tests of [atlassian]
+        parts = urllib.parse.urlsplit(self.path)
+        params = {k: v[0] for k, v in urllib.parse.parse_qs(parts.query).items()}
+        type(self).seen.append((parts.path, params, self.headers.get("Authorization")))
+        self._reply(type(self).site(parts.path, params))
+
+    def _reply(self, answer):
+        if isinstance(answer, int):  # a status instead of an answer
+            self.send_error(answer)
+        else:
+            self._send(answer)
 
     def log_message(self, *args):
         pass
@@ -232,6 +247,210 @@ def test_a_token_that_expires_while_the_server_runs_searches_nothing(service):
     assert ids(found(server)) == {"handbook", "other"}
     time.sleep(3)
     assert found(server) is None
+
+
+ATLASSIAN = 'site = "{0}"\nuser = "indexer@example.com"\ntoken = {{ env = "ATLASSIAN_TOKEN" }}\n'
+ATLASSIAN += 'organization = "org-1"\norganization_key = {{ env = "ATLASSIAN_KEY" }}\n'
+LOOKUP = ENVIRON | {"ATLASSIAN_TOKEN": "atl-" + SECRET, "ATLASSIAN_KEY": "org-" + SECRET}
+PEOPLE = {  # address -> account, groups, and the products they may use
+    "ann@example.com": ("acc-ann", ["g-hr"], {"jira", "confluence"}),
+    "bob@example.com": ("acc-bob", ["g-eng"], {"jira"}),
+}
+
+
+def site(path, params):
+    """Atlassian's answers about PEOPLE."""
+    if path == "/rest/api/3/mypermissions":
+        return {"permissions": {"USER_PICKER": {"havePermission": True}}}
+    if path == "/admin/v2/orgs/org-1/directories/-/users/search":
+        people = [(a, PEOPLE[a][0]) for a in PEOPLE if a in [wanted.lower() for wanted in params["emails"]]]
+        kept = {"status": "active", "accountType": "atlassian", "emailVerified": True, "claimStatus": "unmanaged"}
+        return {"data": [kept | {"accountId": account, "email": a} for a, account in people], "links": {}}
+    asked = params.get("accountId") or params["cql"].split('"')[1]
+    account, groups, products = next(who for who in PEOPLE.values() if who[0] == asked)
+    user = {"accountId": account, "active": True, "accountType": "atlassian"}
+    return {
+        "/rest/api/3/user": user | {"applicationRoles": {"items": [{}] if "jira" in products else []}},
+        "/rest/api/3/user/groups": [{"groupId": g} for g in groups],
+        "/wiki/rest/api/search/user": {"results": [{"user": user}] if "confluence" in products else []},
+        "/wiki/rest/api/user/memberof": {"results": [{"id": g} for g in groups][int(params.get("start", 0)) :]},
+    }[path]
+
+
+@pytest.fixture
+def atlassian(service, monkeypatch):
+    """The embedding endpoint is also the Atlassian site, and the store holds pages and issues."""
+    page, issue = AccessLevels(3), AccessLevels(2)
+    everybody = Access(groups=["class:all-licensed-users"]), Access(groups=["class:logged-in"])
+    documents = [
+        *DOCUMENTS,
+        Document("page", "leave", page.with_access({"tenant": "acme"}, [everybody[0]])),
+        Document("hr-page", "leave", page.with_access({"tenant": "acme"}, [everybody[0], Access(groups=["g-hr"])])),
+        Document("bobs-page", "leave", page.with_access({"tenant": "other"}, [Access(["acc-bob"])])),
+        Document("issue", "leave", issue.with_access({"tenant": "acme"}, [everybody[1]])),
+        Document("bobs-issue", "leave", issue.with_access({"tenant": "acme"}, [everybody[1], Access(["acc-bob"])])),
+        # Names from the company's sign-in mean nothing here, and accounts mean nothing there.
+        Document("trap-1", "leave", page.with_access({"tenant": "acme"}, [Access(["ann", "bob"], ["hr", "eng"])])),
+        Document("trap-2", "leave", {"allowed_users": ["acc-ann", "acc-bob"], "allowed_groups": ["g-hr", "g-eng"]}),
+    ]
+    monkeypatch.setitem(globals(), "DOCUMENTS", documents)
+    monkeypatch.setattr(_Service, "site", staticmethod(site), raising=False)
+    monkeypatch.setattr("wardowl.sync.atlassian._ADMIN", service + "/admin")
+    return ATLASSIAN.format(service) + "confluence_levels = 3\njira_levels = 2\n"
+
+
+def test_confluence_and_jira_are_read_under_the_persons_own_account(service, atlassian):
+    ann = 'kind = "fixed"\nuser = "ann"\ngroups = ["hr"]\nemail = "Ann@example.com"'
+    served = cli.build(config(service, atlassian=atlassian, identity=ann), LOOKUP)
+    assert ids(found(make_server(served))) == {"handbook", "salaries", "other", "page", "hr-page", "issue"}
+    login = base64.b64encode(f"indexer@example.com:atl-{SECRET}".encode()).decode()
+    assert {key for path, _, key in _Service.seen if "/rest/api/" in path} == {f"Basic {login}"}
+    assert {key for path, _, key in _Service.seen if "/admin/" in path} == {f"Bearer org-{SECRET}"}
+    assert {key for path, _, key in _Service.seen if "embeddings" in path} == {f"Bearer {SECRET}"}
+    bob = 'kind = "fixed"\nuser = "bob"\nemail = "bob@example.com"'
+    served = cli.build(config(service, atlassian=atlassian, identity=bob), LOOKUP)
+    # bobs-page names him, but he may not use Confluence.
+    assert ids(found(make_server(served))) == {"handbook", "other", "issue", "bobs-issue"}
+
+
+@pytest.mark.parametrize(
+    ("levels", "extra"), [("confluence_levels = 3", {"page", "hr-page"}), ("jira_levels = 2", {"issue"})]
+)
+def test_only_the_products_the_file_names_are_asked(service, atlassian, levels, extra):
+    ann = 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    served = cli.build(config(service, atlassian=ATLASSIAN.format(service) + levels, identity=ann), LOOKUP)
+    assert ids(found(make_server(served))) == {"handbook", "other"} | extra
+
+
+@pytest.mark.parametrize(
+    ("claims", "extra", "read"),
+    [
+        ({"email": "ann@example.com", "email_verified": True}, "", True),
+        ({"email": "ann@example.com", "email_verified": False}, "", False),
+        ({"email": "ann@example.com"}, "", False),
+        ({}, "", False),
+        ({"email": "ann@example.com"}, "require_verified_email = false", True),
+        ({"upn": "ann@example.com", "email_verified": True}, 'email_claim = "upn"', True),
+        ({"upn": "ann@example.com", "email": "x@example.com", "email_verified": True}, "", False),
+    ],
+)
+def test_the_account_is_found_by_the_address_the_provider_verified(service, atlassian, claims, extra, read, caplog):
+    identity = oidc('token = { env = "TOKEN" }\n' + extra)
+    environ = LOOKUP | {"TOKEN": token(sub="ann", groups=["hr"], **claims)}
+    with caplog.at_level("DEBUG"):
+        served = cli.build(config(service, atlassian=atlassian, identity=identity), environ)
+        answer = ids(found(make_server(served)))
+    assert answer == {"handbook", "salaries", "other"} | ({"page", "hr-page", "issue"} if read else set())
+    assert "ann@example" not in caplog.text and "acc-ann" not in caplog.text and SECRET not in caplog.text
+
+
+def test_a_tenant_holds_for_atlassian_too(service, atlassian):
+    ann = 'kind = "fixed"\nuser = "bob"\ntenant = "other"\nemail = "bob@example.com"'
+    permissions = 'kind = "chunks"\ntenant = true'
+    served = cli.build(config(service, atlassian=atlassian, identity=ann, permissions=permissions), LOOKUP)
+    assert ids(found(make_server(served))) == {"other"}
+
+
+def test_a_search_ends_with_an_error_when_atlassian_does_not_answer(service, atlassian, monkeypatch, caplog):
+    ann = 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    for silent in ("users/search", "user/groups", "user/memberof", "search/user"):
+        for status in (500, 401, 404):
+            monkeypatch.setattr(_Service, "site", staticmethod(site))
+            server = make_server(cli.build(config(service, atlassian=atlassian, identity=ann), LOOKUP))
+            failing = lambda p, q, silent=silent, status=status: status if p.endswith(silent) else site(p, q)  # noqa: E731
+            monkeypatch.setattr(_Service, "site", staticmethod(failing))
+            assert found(server) is None
+    assert "ann@example" not in caplog.text and "acc-ann" not in caplog.text
+
+
+def test_an_answer_about_a_person_is_remembered_for_as_long_as_the_file_says(service, atlassian, monkeypatch):
+    ann = 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    served = cli.build(config(service, atlassian=atlassian + "remember = 60", identity=ann), LOOKUP)
+    server, now = make_server(served), time.monotonic()
+    found(server)
+    asked = sum("embeddings" not in path for path, _, _ in _Service.seen)
+    found(server)
+    assert sum("embeddings" not in path for path, _, _ in _Service.seen) == asked
+    assert served.retriever.authorizer.max_staleness == 60
+    monkeypatch.setattr("wardowl.sync.atlassian.time.monotonic", lambda: now + 61)
+    found(server)
+    assert sum("embeddings" not in path for path, _, _ in _Service.seen) > asked
+
+
+@pytest.mark.parametrize(
+    ("table", "identity", "message"),
+    [
+        ("", "", r"\[atlassian\] confluence_levels: is missing, and so is jira_levels"),
+        (
+            "confluence_levels = 3\njira_levels = 3",
+            "",
+            r"\[atlassian\] jira_levels: must differ from confluence_levels",
+        ),
+        ("confluence_levels = 0", "", r"confluence_levels: must be a whole number of at least 1"),
+        ("confluence_levels = 3\nremember = 0", "", r"remember: must be a number of seconds above 0"),
+        ("confluence_levels = 3\nlevels = 2", "", r"levels: is not a setting here"),
+        ("confluence_levels = 3", 'kind = "fixed"\nuser = "ann"', r"\[identity\] email: is missing"),
+        ('confluence_levels = 3\njira_url = "http://a.example.com"', "", r"jira_url: must use https"),
+        ('confluence_levels = 3\nconfluence_url = "http://a.example.com"', "", r"confluence_url: must use https"),
+    ],
+)
+def test_an_atlassian_table_that_leaves_something_open_is_refused(service, atlassian, store, table, identity, message):
+    identity = identity or 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    with pytest.raises(ConfigError, match=message):
+        cli.build(config(service, atlassian=ATLASSIAN.format(service) + table, identity=identity), LOOKUP)
+    assert store == []
+
+
+def test_the_atlassian_token_comes_from_the_environment_only(service, atlassian):
+    written = atlassian.replace('{ env = "ATLASSIAN_TOKEN" }', f'"{SECRET}"')
+    with pytest.raises(ConfigError, match=r"\[atlassian\] token: holds a secret") as raised:
+        cli.build(config(service, atlassian=written), LOOKUP)
+    assert SECRET not in str(raised.value)
+
+
+def test_an_email_setting_without_an_atlassian_table_is_refused(service):
+    with pytest.raises(ConfigError, match="email: is not a setting here"):
+        cli.build(config(service, identity='kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'), ENVIRON)
+
+
+@pytest.mark.parametrize(
+    ("request_", "answer", "message"),
+    [
+        ("mypermissions", {"permissions": {"USER_PICKER": {"havePermission": False}}}, "lack Jira's global permission"),
+        ("mypermissions", {"permissions": {}}, "mypermissions answered in a form this version does not know"),
+        ("mypermissions", 401, "mypermissions answered with HTTP 401$"),
+        ("mypermissions", 500, "mypermissions answered with HTTP 500$"),
+        ("mypermissions", 503, "mypermissions could not be read: .*HTTP 503$"),
+        ("users/search", 401, "users/search answered with HTTP 401, asked with the organization's API key$"),
+        ("users/search", {"data": None}, "form this version does not know, asked with the organization's API key$"),
+    ],
+)
+def test_credentials_that_cannot_look_people_up_stop_the_start(
+    service, atlassian, store, monkeypatch, request_, answer, message
+):
+    monkeypatch.setattr(_Service, "site", staticmethod(lambda p, q: answer if p.endswith(request_) else site(p, q)))
+    ann = 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    with pytest.raises(ConfigError, match=r"\[atlassian\] site: cannot look people up: .*" + message) as raised:
+        cli.build(config(service, atlassian=atlassian, identity=ann), LOOKUP)
+    assert SECRET not in str(raised.value) and store == []
+
+
+@pytest.mark.parametrize("wrong", ["a/b", "org-1/users", "é", "x" * 65])
+def test_an_organization_that_is_no_id_is_refused_before_anything_is_asked(service, atlassian, wrong):
+    with pytest.raises(ConfigError, match=r"\[atlassian\] organization: is not an id"):
+        cli.build(config(service, atlassian=atlassian.replace("org-1", wrong)), LOOKUP)
+    assert _Service.seen == []
+
+
+def test_each_product_may_have_an_address_of_its_own(service, atlassian, monkeypatch):
+    prefixed = lambda path, params: site(path.removeprefix("/ex/jira/c1").replace("/ex/confluence/c1", ""), params)  # noqa: E731
+    monkeypatch.setattr(_Service, "site", staticmethod(prefixed))
+    table = f'{atlassian}jira_url = "{service}/ex/jira/c1"\nconfluence_url = "{service}/ex/confluence/c1/wiki"\n'
+    ann = 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    served = cli.build(config(service, atlassian=table, identity=ann), LOOKUP)
+    assert ids(found(make_server(served))) >= {"page", "hr-page", "issue"}
+    asked = {path for path, _, _ in _Service.seen if "/rest/api/" in path}
+    assert all(path.startswith("/ex/") for path in asked) and len(asked) == 5
 
 
 def test_openfga_is_built_as_the_file_says(service):
@@ -653,7 +872,7 @@ def test_the_version(capsys):
     assert capsys.readouterr().out.strip() == f"wardowl {wardowl.__version__}"
 
 
-def test_the_guide_names_every_setting_and_its_examples_are_read(service):
+def test_the_guide_names_every_setting_and_its_examples_are_read(service, atlassian):
     guide = Path(__file__).parents[1] / "docs" / "integrations" / "mcp-server.md"
     text = guide.read_text(encoding="utf-8")
     code = Path(cli.__file__).read_text(encoding="utf-8")
@@ -662,9 +881,14 @@ def test_the_guide_names_every_setting_and_its_examples_are_read(service):
     )
     assert len(settings) > 40
     assert {name for name in settings if f"`{name}`" not in text} == set()
-    local, company, signed_in = re.findall(r"```toml\n(.*?)```", text, re.DOTALL)
+    local, company, products, signed_in = re.findall(r"```toml\n(.*?)```", text, re.DOTALL)
     served = cli.build(local, {})
     assert (served.identity.subject, served.transport) == (Subject("ann", ["engineering"]), "stdio")
     assert tomllib.loads(signed_in)["identity"]["token"] == {"env": "KNOWLEDGE_TOKEN"}
     with pytest.raises(ConfigError, match=r"\[identity\] jwks_url: gave no keys"):  # all before it was accepted
         cli.build(company, {"DATABASE_URL": "postgresql://localhost/db", "OPENAI_API_KEY": SECRET})
+    table = products.removeprefix("[atlassian]\n").replace("https://example.atlassian.net", service)
+    table = table.replace("3f6b1c2d-example", "org-1").replace("ATLASSIAN_ORGANIZATION_KEY", "ATLASSIAN_KEY")
+    ann = 'kind = "fixed"\nuser = "ann"\nemail = "ann@example.com"'
+    served = cli.build(config(service, atlassian=table, identity=ann), LOOKUP)
+    assert ids(found(make_server(served))) >= {"page", "hr-page", "issue"}

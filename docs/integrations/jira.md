@@ -98,6 +98,33 @@ def jira_groups(account_id):
     return {group["groupId"] for group in response.json()}
 ```
 
+**From a sign-in to the account.** `AtlassianPeople` finds the account of a verified email address, and
+its groups, licence and classes of users, and keeps them for five minutes. `MappedAuthorizer` then
+decides under that account:
+
+```python
+import httpx
+from wardowl import AnyOf, MappedAuthorizer, MetadataACLAuthorizer
+from wardowl.sync.atlassian import AtlassianPeople
+
+admin = httpx.Client(headers={"Authorization": f"Bearer {organization_api_key}"})
+people = AtlassianPeople(client, "https://example.atlassian.net", admin, organization_id)
+
+
+def reader(subject):
+    account = people.account(subject.attributes["email"])
+    return None if account is None else people.in_jira(account)
+
+
+jira = MappedAuthorizer(reader, AccessLevels(2).authorizer(), max_staleness=people.max_age)
+authorizer = AnyOf(MetadataACLAuthorizer(), jira)  # your other documents, and Jira's
+```
+
+Whoever controls the address reads what the account may read, so pass only an address that your identity
+provider has verified. `OIDCAuthenticator(..., email_claim="email")` puts it into the subject only then.
+If you index Confluence too, give it another count of levels: the metadata fields are named after the count.
+[`wardowl mcp`](mcp-server.md#confluence-and-jira) does all of this from its configuration file.
+
 **Signed-in users.** `"class:logged-in"` is how a project is opened to everyone with an account on
 the site. Your application gives it to the subjects it applies to.
 `JiraACL(client, url, class_prefix="class/")` changes the prefix, for

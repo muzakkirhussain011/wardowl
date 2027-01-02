@@ -120,6 +120,12 @@ class OIDCAuthenticator:
     passes either way. When `tenant_claim` is set, the subject's `tenant` attribute is the string in
     that claim, which must then be present.
 
+    When `email_claim` is set, the subject's `email` attribute is the address in that claim, for
+    looking the person up in another system. It is left out, and that is logged at INFO, unless the
+    token's `email_verified` claim is true: an address that people can type in themselves could be
+    somebody else's. `require_verified_email=False` takes it from a provider that never sends that
+    claim. Use it only when people cannot change their address there.
+
     A token that fails any check raises `InvalidToken`, and the check it failed is logged at INFO
     on the `wardowl` logger: PyJWT's exception class, such as `ExpiredSignatureError` or
     `ImmatureSignatureError` (with the claim's name for `MissingRequiredClaimError`), or wardowl's
@@ -145,6 +151,8 @@ class OIDCAuthenticator:
         groups_claim: str = "groups",
         require_groups: bool = False,
         tenant_claim: str | None = None,
+        email_claim: str | None = None,
+        require_verified_email: bool = True,
         leeway: float | datetime.timedelta = 0,
         lifespan: float = 300,
         cooldown: float = 30,
@@ -169,6 +177,8 @@ class OIDCAuthenticator:
         self.groups_claim = groups_claim
         self.require_groups = require_groups
         self.tenant_claim = tenant_claim
+        self.email_claim = email_claim
+        self.require_verified_email = require_verified_email
         self.leeway = leeway
         self.lifespan = lifespan
         self.cooldown = cooldown
@@ -271,6 +281,15 @@ class OIDCAuthenticator:
             if not isinstance(tenant, str) or not tenant:
                 raise _refused(f"the token's {self.tenant_claim} claim is not a tenant")
             attributes["tenant"] = tenant
+        if self.email_claim:
+            email = claims.get(self.email_claim)
+            # A provider may write the flag as a text. Anything else than these two is no promise.
+            flag = claims.get("email_verified")
+            verified = flag is True or flag == "true" or not self.require_verified_email
+            if isinstance(email, str) and email and verified:
+                attributes["email"] = email
+            else:
+                _log.info("wardowl found no verified email address in a token; its subject has none")
         return Subject(user, groups, attributes)
 
 

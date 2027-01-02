@@ -92,6 +92,8 @@ modules and need their extra.
 
 .. autoclass:: wardowl.TenantAuthorizer
 
+.. autoclass:: wardowl.MappedAuthorizer
+
 .. autoclass:: wardowl.AllOf
    :members: scope_for
 
@@ -169,6 +171,9 @@ See [Google Drive](integrations/google-drive.md), [Confluence](integrations/conf
    :members: access, access_many, comments
 
 .. autofunction:: wardowl.sync.jira.holder_access
+
+.. autoclass:: wardowl.sync.atlassian.AtlassianPeople
+   :members: account, in_jira, in_confluence, check
 ```
 
 ## Events, audit and tracing
