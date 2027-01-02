@@ -300,8 +300,8 @@ class JsonClient:
             raise ValueError("total_timeout must be None or a positive number of seconds")
         if ssl_context is not None and parts.scheme != "https":
             raise ValueError(f"ssl_context is only used with https://, but the {service} url is {parts.scheme}://")
-        self._proxied = _proxy_applies(parts)
-        cleartext = parts.scheme == "http" and (self._proxied or not _loopback(parts.hostname or ""))
+        proxied = _proxy_applies(parts)
+        cleartext = parts.scheme == "http" and (proxied or not _loopback(parts.hostname or ""))
         if cleartext and not allow_insecure and any(h.lower() == "authorization" for h in headers):
             raise ValueError(
                 f"the {service} url is http://, so the Authorization header would cross the network unencrypted: "
@@ -318,6 +318,8 @@ class JsonClient:
         self._parts = parts
         self._prefix = parts.path.rstrip("/")
         self._ssl = ssl_context or (ssl.create_default_context() if parts.scheme == "https" else None)
+        # Made here and not for each request: for an http:// url, urllib reads the machine's certificates to make one.
+        self._opener = self._make_opener() if proxied else None
         self._local = threading.local()
 
     def deadline(self) -> float | None:
@@ -415,8 +417,8 @@ class JsonClient:
     def _send(self, path: str, body: bytes, deadline: float) -> tuple[int, bytes]:
         _deadline.at = deadline
         try:
-            if self._proxied:
-                return self._send_urllib(path, body, deadline)
+            if self._opener is not None:
+                return self._send_urllib(self._opener, path, body, deadline)
             held: tuple[int, http.client.HTTPConnection] | None = getattr(self._local, "conn", None)
             if held is not None:
                 self._local.conn = None
@@ -458,11 +460,15 @@ class JsonClient:
             self._local.conn = (os.getpid(), conn)
         return response.status, raw
 
-    def _send_urllib(self, path: str, body: bytes, deadline: float) -> tuple[int, bytes]:
+    def _make_opener(self) -> urllib.request.OpenerDirector:
         handlers: list[Any] = [_NoRedirect(), _HTTPHandler()]
         if self._ssl is not None:
             handlers.append(_HTTPSHandler(self._ssl))
-        opener = urllib.request.build_opener(*handlers)
+        return urllib.request.build_opener(*handlers)
+
+    def _send_urllib(
+        self, opener: urllib.request.OpenerDirector, path: str, body: bytes, deadline: float
+    ) -> tuple[int, bytes]:
         # The scheme is restricted to http(s) in __init__, so this cannot open file:// or others.
         request = urllib.request.Request(self.url + path, data=body, headers=self.headers, method="POST")  # noqa: S310
         try:
