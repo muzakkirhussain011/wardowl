@@ -1,0 +1,49 @@
+name: Publish to the MCP directory
+
+# Enters a released version in the official directory of MCP servers
+# (registry.modelcontextprotocol.io), from the server.json of its tag. Only started by hand: an
+# entry can be hidden later, but never changed or removed. There is no token to keep: the directory
+# accepts this repository's own identity from GitHub, and checks on PyPI that the package's README
+# names the entry.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A version released on GitHub and PyPI, for example 3.8.2
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: mcp-directory
+    permissions:
+      contents: read
+      id-token: write # the identity the directory checks
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/tags/v${{ inputs.version }}
+      - name: The entry and PyPI must hold this version
+        run: |
+          jq -e --arg v "$VERSION" '.version == $v and all(.packages[]; .version == $v)' server.json
+          curl -sSf --retry 5 "https://pypi.org/pypi/wardowl/${VERSION}/json" \
+            | jq -e --arg n "$(jq -r .name server.json)" '.info.description | contains("mcp-name: " + $n)'
+      - name: Get the directory's publisher, by hash
+        env:
+          PUBLISHER: v1.8.68
+          SHA256: fa5afe0e023bebf4e009d22a719542de96854914d0337d4e619867196c31f362
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/publisher.tar.gz" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${PUBLISHER}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${SHA256}  ${RUNNER_TEMP}/publisher.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
+      - run: $RUNNER_TEMP/mcp-publisher login github-oidc
+      - run: $RUNNER_TEMP/mcp-publisher publish server.json

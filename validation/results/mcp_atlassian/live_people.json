@@ -1,0 +1,14 @@
+{
+ "when": "2027-01-02",
+ "people and their access": {
+  "lookups": 31,
+  "differences": [],
+  "seed": 31,
+  "confluence taken away after": 23,
+  "confluence given back after": 23,
+  "jira lent after": 1,
+  "jira taken away after": 1,
+  "jira given back after": 1
+ },
+ "ended with": "with no difference"
+}

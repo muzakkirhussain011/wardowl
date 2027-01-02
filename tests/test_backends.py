@@ -762,15 +762,16 @@ def test_pgvector_sets_its_scan_limits_in_each_search_and_reads_every_row_for_an
         "SET LOCAL hnsw.scan_mem_multiplier = 8",
     ]
     assert query.startswith("WITH candidates AS MATERIALIZED") and params[-1] == 5
-    # The same query, with no HNSW index scan to stop early.
+    # The same query, sorted by what an HNSW index, which may stop early, cannot serve.
     pool.statements.clear()
     backend.search("leave", 5, f, exact=True)
-    assert [s for s, _ in pool.statements] == ["SET LOCAL work_mem = '64MB'", "SET LOCAL enable_indexscan = off", query]
+    sorts_all = query.replace("embedding <=> %s::vector AS", "(embedding <=> %s::vector) + 0 AS")
+    assert sorts_all != query
+    assert [s for s, _ in pool.statements] == ["SET LOCAL work_mem = '64MB'", sorts_all]
     pool.statements.clear()
     PgVectorBackend(pool, EMBED).search("leave", 5, f, exact=True)
     PgVectorBackend(pool, EMBED).search("leave", 5, f)
     assert [s for s, _ in pool.statements if s.startswith("SET")] == [
-        "SET LOCAL enable_indexscan = off",
         "SET LOCAL hnsw.iterative_scan = 'relaxed_order'",
     ]
 
@@ -834,7 +835,6 @@ def test_pgvector_sets_a_statement_timeout_in_each_search_and_count():
         "SET LOCAL hnsw.iterative_scan = 'relaxed_order'",
         "SET LOCAL statement_timeout = 1500",
         "SET LOCAL work_mem = '64MB'",
-        "SET LOCAL enable_indexscan = off",
         "SET LOCAL statement_timeout = 250",  # a keyword search is bounded too
     ]
     counted = Recorder([(2,)])
@@ -943,7 +943,9 @@ def test_pgvector_scan_limits_hold_for_the_search_only(pgvector_pool):
         assert conn.execute("SELECT current_setting('work_mem')").fetchone()[0] != "64MB"
 
 
-def test_pgvector_repairs_a_result_its_index_cut_short(pgvector_pool):
+@pytest.fixture
+def cut_short(pgvector_pool):
+    """Makes a pgvector backend whose index stops after one row, over 400 chunks for hr and five for bob."""
     from psycopg import sql
 
     from wardowl.backends.pgvector import PgVectorBackend, create_schema
@@ -963,9 +965,17 @@ def test_pgvector_repairs_a_result_its_index_cut_short(pgvector_pool):
         conn.execute("TRUNCATE wo_short")
     docs = [Document(f"hr-{i:03d}", f"leave policy note {i}", {"allowed_groups": ["hr"]}) for i in range(400)]
     docs += [Document(f"bob-{i}", f"leave policy note bob {i}", {"allowed_users": ["bob"]}) for i in range(5)]
-    # Without iterative scans, the index returns ef_search rows (one, here) before the filter applies.
-    backend = IndexOnly(pgvector_pool, EMBED, table="wo_short", iterative_scan=None, ef_search=1)
-    backend.add(docs)
+
+    def make(pool, **options):
+        # Without iterative scans, the index returns ef_search rows (one, here) before the filter applies.
+        return IndexOnly(pool, EMBED, table="wo_short", iterative_scan=None, ef_search=1, **options)
+
+    make(pgvector_pool).add(docs)
+    return make
+
+
+def test_pgvector_repairs_a_result_its_index_cut_short(pgvector_pool, cut_short):
+    backend = cut_short(pgvector_pool)
     bob = Subject("bob")
     reported = PermissionedRetriever(backend, MetadataACLAuthorizer(), strategy="prefilter")
     first = reported.retrieve("leave policy", bob, 5)
@@ -975,6 +985,32 @@ def test_pgvector_repairs_a_result_its_index_cut_short(pgvector_pool):
     assert sorted(h.id for h in result.hits) == [f"bob-{i}" for i in range(5)]
     assert (result.shortfall, result.fallback, result.complete) == ("missed", "exact", True)
     assert asyncio.run(repaired.aretrieve("leave policy", bob, 5)) == result
+
+
+@pytest.mark.parametrize("plans", ["auto", "force_generic_plan"])
+def test_pgvector_searches_exactly_however_often_the_connection_searched_before(cut_short, plans):
+    """psycopg prepares a query it has run five times. PostgreSQL may then keep the plan with the HNSW index."""
+    psycopg_pool = pytest.importorskip("psycopg_pool")
+    # The connection's own settings keep that index short too, so that an exact search that reads it shows.
+    settings = f"-c plan_cache_mode={plans} -c hnsw.iterative_scan=off -c hnsw.ef_search=1"
+    options = {"min_size": 1, "max_size": 1, "kwargs": {"options": settings}}
+    f, bobs = In("allowed_users", ["bob"]), [f"bob-{i}" for i in range(5)]
+    with psycopg_pool.ConnectionPool(DATABASE_URL, open=True, **options) as pool:
+        backend = cut_short(pool)
+        for exact in (False, True, False):
+            for _ in range(12):
+                hits = backend.search("leave policy", 5, f, exact=exact)
+                assert sorted(h.id for h in hits) == bobs if exact else len(hits) <= 1
+
+    async def searches():
+        async with psycopg_pool.AsyncConnectionPool(DATABASE_URL, open=False, **options) as apool:
+            backend = cut_short(None, async_pool=apool)
+            for exact in (False, True, False):
+                for _ in range(12):
+                    hits = await backend.asearch("leave policy", 5, f, exact=exact)
+                    assert sorted(h.id for h in hits) == bobs if exact else len(hits) <= 1
+
+    asyncio.run(searches())
 
 
 def test_pgvector_native_async_search_matches_sync(pgvector_pool, pgvector_factory):

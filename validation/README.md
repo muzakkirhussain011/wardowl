@@ -138,7 +138,7 @@ keys, which is 5 minutes at most. `mcp_claude_code.py` was added after that, wit
 wardowl 3.8.1 as installed from PyPI. The first try stopped before the signing key was withdrawn: the script signed in `person2`, whom this seed had disabled, and Keycloak refused. The script now uses someone who is
 still enabled, and the repeated run passed: 300 answers, 25 after someone left a group and 26 through Hydra, without a difference or a forbidden chunk. Not covered: other providers, Microsoft Entra ID among them, other assistants' own screens, and sign-in with a second factor.
 
-V31 was written down on 2027-01-02, before any code; its part with Keycloak, in numbers, before that script. **The live part is still to be run**, so nothing here says yet that Atlassian's own answers look as its documentation describes.
+V31 was written down on 2027-01-02, before any code; its part with Keycloak, in numbers, before that script.
 The model of the site agreed in all of 14,400 lookups, and all 80 faults planted in the code fail a test (97 after the review below). **The first run behind Keycloak failed for seed 1**: one of 300 answers was not the ten nearest. Two chunks of the test's data had
 the same words and the same number, so they were equally near, and only one fitted into ten (`results/mcp_atlassian/first_data_chroma-1.json`). Each chunk then got a number of its own; the criterion stayed. The repeat **passed** for both seeds on
 Chroma and on pgvector without a vector index: 1,660 answers, no difference, and no chunk the person may not read. Each of the three planted faults gave between 27 and 120 forbidden chunks in 96 answers. With pgvector's HNSW index, 9 of 750 answers in the
@@ -148,3 +148,10 @@ A review of the code then found that `email_verified` was also believed for an a
 **Behind Keycloak that run failed its fifth criterion**: the planted fault "the address's verification is ignored" gave no forbidden chunk, because the stricter check undid it (`after_review_fault_undone_*.json`). All
 other criteria held. The fault was planted one step earlier, where the claims are read, and the criterion stayed. The repeat with the same seeds **passed** on Chroma and pgvector (`after_review_*.json`): 830 answers, no
 difference, no forbidden chunk, and 27 to 120 of them with each planted fault.
+
+**On a live Atlassian site** (one organization, Confluence Cloud and Jira Cloud, two people) the first try ended at once, because the organization's key had not been pasted. The second (seed 31) compared
+everything without a difference, but its part about access **reported two differences**, both from a wrong expectation in the script: the second person is in no group that gives access to Jira, so finding no Jira account for them is right
+(`results/mcp_atlassian/live_seed31_old_expectation.json`). The script now expects that, and lends and takes back the access itself. The repeat of that part, and a complete run with seed 32 on the code after the review, **passed**
+(`live_people.json`, `live_seed32.json`). In these runs every reader's account and groups were found by email address only. 768 answers for Confluence, of which 270 were refusals, 1,600 for Jira, of which 391 were
+refusals, and 240 comments agreed with Atlassian's own permission checks; 175 of Jira's answers would have been wrong without the issues' security levels. 97 lookups found the right account or none. Access to a product that was taken away
+or given back counted after at most 31 seconds, which is Atlassian's own delay. Not covered: a second organization, accounts managed by the company, and guests.

@@ -32,7 +32,7 @@ from wardowl.retriever import (
 )
 from wardowl.types import Document, Hit, InvalidQuery, Query, Subject
 
-__version__ = "3.8.2"
+__version__ = "3.9.0"
 
 __all__ = [
     "AllOf",

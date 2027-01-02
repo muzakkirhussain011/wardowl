@@ -6,18 +6,13 @@
 
 <p align="center">
   <strong>Permission-aware retrieval for RAG.</strong><br>
-  Every user gets only the chunks they are allowed to read,<br>
-  whatever vector store, permission system or framework you use.
+  Each user gets only the chunks they are allowed to read.
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/wardowl/"><img src="https://img.shields.io/pypi/v/wardowl?color=1e2a5a" alt="PyPI version"></a>
-  <a href="https://pypi.org/project/wardowl/"><img src="https://img.shields.io/pypi/pyversions/wardowl" alt="Python versions"></a>
   <a href="https://github.com/muzakkirhussain011/wardowl/actions/workflows/ci.yml"><img src="https://github.com/muzakkirhussain011/wardowl/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="CI"></a>
-  <a href="https://muzakkirhussain011.github.io/wardowl/"><img src="https://github.com/muzakkirhussain011/wardowl/actions/workflows/docs.yml/badge.svg?branch=main&amp;event=push" alt="Docs"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/muzakkirhussain011/wardowl"><img src="https://api.securityscorecards.dev/projects/github.com/muzakkirhussain011/wardowl/badge" alt="OpenSSF Scorecard"></a>
-  <a href="https://www.bestpractices.dev/projects/15794"><img src="https://www.bestpractices.dev/projects/15794/badge" alt="OpenSSF Best Practices"></a>
-  <a href="https://m8ven.ai/mcp/muzakkirhussain011-wardowl-qghhm7?s=readme"><img src="https://m8ven.ai/badge/mcp/muzakkirhussain011-wardowl-qghhm7?v=f700df08896162db4fdaedf860320b27&amp;variant=verified" alt="M8ven verified MCP server"></a>
   <a href="https://github.com/muzakkirhussain011/wardowl/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
@@ -31,58 +26,64 @@
   <a href="https://github.com/muzakkirhussain011/wardowl/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
-A RAG answer can quote a chunk that the person asking is not allowed to read, because vector search
-ranks chunks by similarity, not by permission. **wardowl stops that:** it puts your permission
-system's filter inside the vector store's search when the system can express one, checks every hit
-before it is returned and fails closed.
+Vector search ranks by similarity, not by permission, so a RAG answer can quote a document that the
+person asking may not open. wardowl puts your permission rules inside the vector store's search when
+they can be written as a filter, checks every hit before you get it, and returns an error instead of
+unfiltered results when a check fails.
 
 ```bash
 pip install wardowl
 ```
 
 ```python
-from wardowl import Document, InMemoryBackend, MetadataACLAuthorizer, PermissionedRetriever, Subject
+from wardowl import Document, InMemoryBackend, MetadataACLAuthorizer
+from wardowl import PermissionedRetriever, Subject
 
 backend = InMemoryBackend(
     [
         Document("handbook", "Annual leave is 25 days.", {"allowed_groups": ["*"]}),
         Document("salaries", "Salary bands for 2026 ...", {"allowed_groups": ["hr"]}),
-        Document("runbook", "Roll back a failed deploy ...", {"allowed_groups": ["engineering"]}),
     ]
 )
 retriever = PermissionedRetriever(backend, MetadataACLAuthorizer())
+alice = Subject("alice", groups=["hr"])
+bob = Subject("bob", groups=["engineering"])
 
-result = retriever.retrieve("leave salary bands", Subject("bob", groups=["engineering"]), k=3)
-print([hit.id for hit in result.hits])  # ['handbook']
-print(result.strategy, result.complete)  # prefilter True
+for user in (alice, bob):
+    result = retriever.retrieve("leave salary bands", user, k=3)
+    print(user.id, [hit.id for hit in result.hits])
+
+# alice ['salaries', 'handbook']
+# bob ['handbook']
 ```
 
-`salaries` matches the query best, but Bob is not in `hr`, so wardowl never returns it. In
-production, `backend` is your vector store and `MetadataACLAuthorizer()` your permission system:
-pgvector, Qdrant, Milvus, OpenFGA, SpiceDB, OPA, Cerbos and
-[more](https://muzakkirhussain011.github.io/wardowl/integrations/index.html). `aretrieve` is the
-async equivalent, with the same arguments and guarantees.
+**Now with your own data:** [LangChain](https://muzakkirhussain011.github.io/wardowl/integrations/langchain.html) ·
+[LlamaIndex](https://muzakkirhussain011.github.io/wardowl/integrations/llamaindex.html) ·
+[Qdrant](https://muzakkirhussain011.github.io/wardowl/integrations/qdrant.html) ·
+[pgvector](https://muzakkirhussain011.github.io/wardowl/integrations/pgvector.html) ·
+[Elasticsearch](https://muzakkirhussain011.github.io/wardowl/integrations/elasticsearch.html) ·
+[OpenFGA](https://muzakkirhussain011.github.io/wardowl/integrations/openfga.html) ·
+[an MCP server, without code](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html) ·
+[all integrations](https://muzakkirhussain011.github.io/wardowl/integrations/index.html)
 
-**Measured** on 57,600 real chunks (BEIR FiQA, run of 2026-11-08,
-[full results](https://github.com/muzakkirhussain011/wardowl/blob/main/benchmarks/results/fiqa-qwen3-embedding-0.6b.md)):
+**Why not just add a metadata filter?** For one store with simple rules, that may be enough. Two things
+go wrong:
 
-- **No forbidden chunk** in 21,000 retrievals through wardowl, on pgvector, Chroma and brute-force
-  search.
-- **Recall kept where filtering afterwards fails:** for users who may read 0.9% of the corpus, far
-  from what they ask about, taking the top 10 and then filtering found almost none of the true top
-  10 (recall@10 0.001); wardowl's pre-filter on pgvector found 99.1% of them (0.991).
+- **A filter can lose the best results without an error.** On ten stores with their default settings,
+  the worst case found 36% of the true top 10. [What we measured, and the settings that repair
+  it](https://muzakkirhussain011.github.io/wardowl/filtered-recall.html), which work without wardowl too.
+- **Permissions often live elsewhere.** wardowl asks OpenFGA, SpiceDB, Cerbos, OPA, Cedar, Casbin or Ory
+  Keto, or reads the access lists on the chunks, and can copy those lists from Google Drive,
+  Confluence and Jira.
+
+**Status:** first released in October 2026, one maintainer, MIT license, semantic versioning since 1.0.
+CI tests the stores and permission systems against real servers, [with a few
+exceptions](https://muzakkirhussain011.github.io/wardowl/support.html). There has been no independent
+security audit yet.
 
 <p align="center">
   <a href="https://muzakkirhussain011.github.io/wardowl/#see-it-in-47-seconds"><img src="https://raw.githubusercontent.com/muzakkirhussain011/wardowl/main/docs/_static/brand/wardowl-film-thumbnail.webp" alt="Watch the 47-second wardowl film: your information stays yours" width="720"></a>
 </p>
-
-**wardowl** is an open-source Python library for permission-aware retrieval in RAG
-(retrieval-augmented generation). When your permission system can express what a user may read as
-a filter (OpenFGA, SpiceDB, Cerbos, access lists on the chunks, and OPA when its policy returns
-one), wardowl puts that filter inside your vector store's search (pgvector, Pinecone, Qdrant,
-Elasticsearch, Milvus and more) and checks every hit again. Cedar, Casbin and Ory Keto check each
-candidate after the search instead. Either way it fails closed, so each user's LLM prompt holds
-only the documents that user is allowed to read. It was called needtoknow before version 2.0.
 
 ## Why
 
@@ -138,7 +139,8 @@ your tool reads skills (`.claude/skills/wardowl` for Claude Code), or give the t
 Every call returns a `RetrievalResult` with the hits plus `strategy`, `examined`, `denied`,
 `violations` (pre-filtered hits the re-check rejected, which should be 0; the
 [runbook](https://muzakkirhussain011.github.io/wardowl/runbook.html#the-violations-count-rose) lists
-what raises it) and `complete`.
+what raises it) and `complete`. `aretrieve` is the async equivalent of `retrieve`, with the same arguments and
+guarantees.
 
 ## Integrations
 
@@ -674,7 +676,7 @@ search tool for AI agents, a Haystack component, and the MongoDB Atlas, Weaviate
 backends. 1.4 added keyword search on every store but Chroma, the Cedar authorizer and permission sync from
 Google Drive. 1.5 added an HTTP service for any language, redaction, the Ory Keto and Casbin
 authorizers and the FAISS backend. 1.6 added the Vespa and Cassandra backends. 2.0, the first release
-named wardowl, added the Pinecone backend and the fixes from the project's own security audit, some
+named wardowl (it was needtoknow before), added the Pinecone backend and the fixes from the project's own security audit, some
 of which change behaviour; [Upgrading](https://muzakkirhussain011.github.io/wardowl/upgrading.html)
 lists them. 2.1 added acceptance scenarios that run the documentation against real servers, with
 the fixes they found. 3.0 reports a short result from an approximate index as possibly incomplete,
@@ -688,7 +690,8 @@ gives the HTTP service, writes and finds long permission values on Elasticsearch
 Cassandra, and supports Python 3.15. 3.3 wraps an embedding retriever you already have in Haystack.
 3.4 adds a time limit on searches and a guide for AI coding tools. 3.5 finds more of the right chunks
 on Qdrant, Redis, LanceDB and Elasticsearch. 3.6 adds permission sync from Confluence, and 3.7
-from Jira. 3.8 adds `wardowl mcp`, which serves the search tool to AI assistants without any code. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
+from Jira. 3.8 adds `wardowl mcp`, which serves the search tool to AI assistants without any code.
+3.9 lets people search Confluence and Jira content under their own Atlassian account. Next, in rough order: permission sync from SharePoint, and an Azure AI Search backend. Contributions are welcome; see
 [CONTRIBUTING.md](https://github.com/muzakkirhussain011/wardowl/blob/main/CONTRIBUTING.md).
 
 ## Example deployment
@@ -699,6 +702,13 @@ pseudonymisation, prompt-injection quarantine and a hash-chained audit log. It i
 this library.
 
 ## Community and support
+
+<p>
+  <a href="https://pypi.org/project/wardowl/"><img src="https://img.shields.io/pypi/pyversions/wardowl" alt="Python versions"></a>
+  <a href="https://muzakkirhussain011.github.io/wardowl/"><img src="https://github.com/muzakkirhussain011/wardowl/actions/workflows/docs.yml/badge.svg?branch=main&amp;event=push" alt="Docs"></a>
+  <a href="https://www.bestpractices.dev/projects/15794"><img src="https://www.bestpractices.dev/projects/15794/badge" alt="OpenSSF Best Practices"></a>
+  <a href="https://m8ven.ai/mcp/muzakkirhussain011-wardowl-qghhm7?s=readme"><img src="https://m8ven.ai/badge/mcp/muzakkirhussain011-wardowl-qghhm7?v=f700df08896162db4fdaedf860320b27&amp;variant=verified" alt="M8ven verified MCP server"></a>
+</p>
 
 - **Questions and bugs:** [GitHub issues](https://github.com/muzakkirhussain011/wardowl/issues).
 - **Security reports:** privately, as [SECURITY.md](https://github.com/muzakkirhussain011/wardowl/blob/main/SECURITY.md)

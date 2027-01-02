@@ -1,0 +1,82 @@
+{
+ "when": "2027-01-02",
+ "comparison in Confluence": {
+  "seed": 32,
+  "rounds": 6,
+  "compared": {
+   "administrator folder reads": 48,
+   "other folder does not read": 37,
+   "administrator page reads": 144,
+   "other page does not read": 111,
+   "other page reads": 33,
+   "other folder reads": 11
+  },
+  "moves": {
+   "page below folder moved": 5,
+   "page below page moved": 10
+  },
+  "most levels": 5,
+  "differences": []
+ },
+ "comparison in Jira": {
+  "seed": 32,
+  "rounds": 10,
+  "issues": 40,
+  "compared": {
+   "administrator reads": 400,
+   "other does not read": 210,
+   "other reads": 190
+  },
+  "comments compared": 120,
+  "rules": {
+   "level applicationRole": 8,
+   "level assignee": 3,
+   "level group": 13,
+   "level groupCustomField": 2,
+   "level projectLead": 3,
+   "level projectRole": 15,
+   "level reporter": 3,
+   "level user": 76,
+   "level userCustomField": 4,
+   "project applicationRole": 15,
+   "project assignee": 1,
+   "project group": 2,
+   "project groupCustomField": 2,
+   "project projectLead": 1,
+   "project projectRole": 4,
+   "project reporter": 1,
+   "project user": 30,
+   "project userCustomField": 1
+  },
+  "answers wrong if security levels were ignored": 93,
+  "seconds until Jira's answers were steady": [
+   433,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "changes Jira refused": {
+   "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+   "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 62,
+   "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 3
+  },
+  "differences": []
+ },
+ "people and their access": {
+  "lookups": 66,
+  "differences": [],
+  "seed": 32,
+  "confluence taken away after": 31,
+  "confluence given back after": 15,
+  "jira lent after": 1,
+  "jira taken away after": 1,
+  "jira given back after": 1
+ },
+ "ended with": "with no difference"
+}
