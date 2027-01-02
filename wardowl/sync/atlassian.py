@@ -9,7 +9,7 @@ the groups it is in, so that searches can use them::
     people = AtlassianPeople(site, "https://example.atlassian.net", admin, organization_id)
 
     def reader(subject):  # the person in Confluence, or None when they may not use it
-        account = people.account(subject.attributes["email"])
+        account = people.account(subject.attributes.get("email", ""))
         return None if account is None else people.in_confluence(account)
 
     authorizer = MappedAuthorizer(reader, AccessLevels(3).authorizer(), max_staleness=people.max_age)

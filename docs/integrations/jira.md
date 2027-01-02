@@ -112,7 +112,7 @@ people = AtlassianPeople(client, "https://example.atlassian.net", admin, organiz
 
 
 def reader(subject):
-    account = people.account(subject.attributes["email"])
+    account = people.account(subject.attributes.get("email", ""))
     return None if account is None else people.in_jira(account)
 
 
@@ -122,6 +122,7 @@ authorizer = AnyOf(MetadataACLAuthorizer(), jira)  # your other documents, and J
 
 Whoever controls the address reads what the account may read, so pass only an address that your identity
 provider has verified. `OIDCAuthenticator(..., email_claim="email")` puts it into the subject only then.
+Without an address nobody is found, and the search covers your other documents.
 If you index Confluence too, give it another count of levels: the metadata fields are named after the count.
 [`wardowl mcp`](mcp-server.md#confluence-and-jira) does all of this from its configuration file.
 
