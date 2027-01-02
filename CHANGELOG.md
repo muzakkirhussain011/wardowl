@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.11.0] - 2027-01-02
+
 ### Changed
 
 - On Chroma, a filter with many values, such as the groups of a user or the documents that an authorization
@@ -2425,7 +2427,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.10.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.11.0...HEAD
+[3.11.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.10.0...v3.11.0
 [3.10.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.2...v3.9.0
 [3.8.2]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.1...v3.8.2

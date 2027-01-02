@@ -1,5 +1,5 @@
 ---
-description: How to upgrade wardowl to 3.8 and migrate from earlier releases, including needtoknow 1.x.
+description: How to upgrade wardowl to 3.11 and migrate from earlier releases, including needtoknow 1.x.
 ---
 
 # Upgrading
