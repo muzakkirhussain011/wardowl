@@ -19,6 +19,13 @@ All notable changes are recorded here. The format follows
 - `OIDCAuthenticator(email_claim=...)` puts the token's email address into the subject's attributes, if the
   token says that it is verified.
 
+### Fixed
+
+- On pgvector, an exact search (`search(..., exact=True)`, which `short_results="exact"` runs) could use the HNSW
+  index and miss chunks the subject may read, and the result was then called complete. psycopg prepares a query after
+  five runs on a connection, and PostgreSQL may keep one plan for it, which the setting for exact searches did not
+  change. An exact search now sorts by an expression that index cannot serve.
+
 ## [3.8.2] - 2027-01-02
 
 ### Fixed

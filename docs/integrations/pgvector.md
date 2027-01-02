@@ -192,8 +192,8 @@ the backend offers what [`short_results`](../concepts.md#short-results) uses, in
 - `count(filter, limit)` counts the rows the filter matches, and stops at `limit`:
   `SELECT count(*) FROM (SELECT 1 FROM <table> WHERE <filter> LIMIT <limit>) AS matching`. The
   metadata index serves the filter, as it does in a search.
-- `search(..., exact=True)` runs the same query with `SET LOCAL enable_indexscan = off`, so the
-  HNSW index, which is what stops early, is not used: PostgreSQL reads every row the filter
+- `search(..., exact=True)` runs the same query, but sorts by `(embedding <=> <vector>) + 0`. An
+  HNSW index, which is what stops early, cannot serve that: PostgreSQL reads every row the filter
   matches, through the metadata index or a scan of the table, and sorts them by distance. It
   returns the true nearest rows the subject may read, at the cost of computing the distance to
   each of them.
