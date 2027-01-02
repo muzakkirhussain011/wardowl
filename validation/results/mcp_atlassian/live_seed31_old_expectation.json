@@ -1,0 +1,82 @@
+{
+ "when": "2027-01-02",
+ "comparison in Confluence": {
+  "seed": 31,
+  "rounds": 6,
+  "compared": {
+   "administrator folder reads": 48,
+   "other folder reads": 22,
+   "administrator page reads": 144,
+   "other page reads": 48,
+   "other page does not read": 96,
+   "other folder does not read": 26
+  },
+  "moves": {
+   "page below page moved": 13,
+   "page below folder moved": 3
+  },
+  "most levels": 4,
+  "differences": []
+ },
+ "comparison in Jira": {
+  "seed": 31,
+  "rounds": 10,
+  "issues": 40,
+  "compared": {
+   "administrator reads": 400,
+   "other does not read": 181,
+   "other reads": 219
+  },
+  "comments compared": 120,
+  "rules": {
+   "level applicationRole": 7,
+   "level assignee": 5,
+   "level group": 12,
+   "level groupCustomField": 5,
+   "level projectLead": 1,
+   "level projectRole": 13,
+   "level reporter": 3,
+   "level user": 79,
+   "level userCustomField": 5,
+   "project applicationRole": 15,
+   "project group": 2,
+   "project projectLead": 3,
+   "project projectRole": 7,
+   "project reporter": 1,
+   "project user": 31
+  },
+  "answers wrong if security levels were ignored": 82,
+  "seconds until Jira's answers were steady": [
+   419,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "changes Jira refused": {
+   "comment shown to a group: HTTP 400: {\"errorMessages\":[\"GROUP_VISIBILITY_SETTING_NOT_ENABLED\"],\"errors\":{\"commentLevel\":\"Group level visibility has been disabled.\"}}": 6,
+   "level member user: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type user already exists.\"],\"errors\":{}}": 60,
+   "level member anyone: HTTP 400: {\"errorMessages\":[\"Type anyone isn't a valid type.\"],\"errors\":{}}": 5,
+   "level member projectRole: HTTP 400: {\"errorMessages\":[\"Issue security scheme level member with the type projectrole already exists.\"],\"errors\":{}}": 2
+  },
+  "differences": []
+ },
+ "people and their access": {
+  "lookups": 65,
+  "differences": [
+   "person 1 in Jira",
+   "jira given back"
+  ],
+  "seed": 31,
+  "confluence taken away after": 23,
+  "confluence given back after": 22,
+  "jira taken away after": 0,
+  "jira given back after": null
+ },
+ "ended with": "with DIFFERENCES"
+}
