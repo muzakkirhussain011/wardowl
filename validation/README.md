@@ -132,4 +132,6 @@ fails in the same way. `mcp-remote` accepts that `/`. With both repaired it **pa
 without a difference or a forbidden chunk. All 44 faults planted in the command's code fail a test. Without `scopes`, a token holds the audience and the groups only if the provider puts them into every token of the application,
 as Keycloak does for a scope added as default. Keycloak refused an application that registered itself. The withdrawn key was tried after a token with the new key had arrived; until then the command may accept it for as long as it keeps the
 keys, which is 5 minutes at most. `mcp_claude_code.py` was added after that, without a criterion of its own: with the two commands from the guide, Claude Code 2.1.358 signed in through Keycloak and showed the server as connected
-(`results/mcp_sign_in/claude-code.json`). No question was asked through it. Not covered: other providers, Microsoft Entra ID among them, other assistants' own screens, and sign-in with a second factor.
+(`results/mcp_sign_in/claude-code.json`). No question was asked through it. Seed 3 was run with
+wardowl 3.8.1 as installed from PyPI. The first try stopped before the signing key was withdrawn: the script signed in `person2`, whom this seed had disabled, and Keycloak refused. The script now uses someone who is
+still enabled, and the repeated run passed: 300 answers, 25 after someone left a group and 26 through Hydra, without a difference or a forbidden chunk. Not covered: other providers, Microsoft Entra ID among them, other assistants' own screens, and sign-in with a second factor.

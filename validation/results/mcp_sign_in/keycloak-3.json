@@ -1,0 +1,103 @@
+{
+ "keycloak": 200,
+ "seed": 3,
+ "no scopes named: scope attached to the application as optional": {
+  "asked for": "openid offline_access",
+  "token": {
+   "aud": "account",
+   "scope": "openid email offline_access profile",
+   "groups": 0
+  },
+  "answered": 0,
+  "failed": "MCPError: Server returned an error response"
+ },
+ "no scopes named: scope attached as default": {
+  "asked for": "openid offline_access",
+  "token": {
+   "aud": [
+    "knowledge",
+    "account"
+   ],
+   "scope": "openid knowledge email offline_access profile",
+   "groups": 2
+  },
+  "answered": 1,
+  "failed": null
+ },
+ "scopes named: optional": {
+  "asked for": "knowledge offline_access",
+  "token": {
+   "aud": [
+    "knowledge",
+    "account"
+   ],
+   "scope": "knowledge email offline_access profile",
+   "groups": 2
+  },
+  "answered": 1,
+  "failed": null
+ },
+ "scopes named: an application that registers itself": {
+  "asked for": null,
+  "token": {
+   "aud": null,
+   "scope": null,
+   "groups": 0
+  },
+  "answered": 0,
+  "failed": "OAuthRegistrationError: Registration failed: 403 {\"error\":\"insufficient_scope\",\"error_description\":\"Policy 'Trusted Hosts' rejected request to client-registration service. Details: Host not trusted.\"}"
+ },
+ "answers": {
+  "cases": 300,
+  "signed_in": 12,
+  "hits": 3000,
+  "differences": 0,
+  "scores_apart": 0.0,
+  "leaks": 0,
+  "failed": 0,
+  "forbidden_nearer": 300
+ },
+ "mcp-remote": {
+  "same": true
+ },
+ "refused": {
+  "codes": {
+   "no token": 401,
+   "another application's": 401,
+   "the ID token": 401,
+   "another realm's": 401,
+   "groups added": 401
+  },
+  "embedded": 0,
+  "good": 200
+ },
+ "left": {
+  "differences": 0,
+  "leaks": 0,
+  "against_old_groups": 18,
+  "new token once disabled": 400,
+  "before expiry": [
+   200,
+   1
+  ],
+  "after expiry": [
+   401,
+   0
+  ]
+ },
+ "keys": {
+  "a token of the new key is taken after": [
+   200,
+   0
+  ],
+  "one of the withdrawn key refused after": [
+   401,
+   0
+  ]
+ },
+ "controls": {
+  "another application's token, with no audience check": 200,
+  "groups are not read": 25
+ },
+ "said": []
+}
