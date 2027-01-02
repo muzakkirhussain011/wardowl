@@ -387,7 +387,8 @@ def test_only_the_owner_can_read_the_files(path: Path) -> None:
 # ---- other processes -----------------------------------------------------------------------------
 
 # Loads the module alone: importing all of wardowl takes longer than everything else here. Reads one line, and
-# answers each finished call with a line. Dies before the statement with the number `last`, if there is one.
+# answers each finished call with a line. Dies before the statement with the number `last`, if there is one. In a
+# hurry, it waits before its last call until it is killed: otherwise a fast machine has made them all by then.
 CHILD = """
 import importlib.util, json, os, signal, sqlite3, sys
 module, path, target, last, hurried, calls = json.loads(sys.stdin.readline())
@@ -413,7 +414,9 @@ except _state.StateError as error:
 if hurried:
     state._db.execute("PRAGMA synchronous = OFF")
 print("open", flush=True)
-for name, args in calls:
+for left, (name, args) in zip(reversed(range(len(calls))), calls):
+    if hurried and not left:
+        sys.stdin.readline()
     getattr(state, name)(*args)
     print("done", flush=True)
 print("end", flush=True)
