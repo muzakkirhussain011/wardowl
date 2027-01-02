@@ -42,8 +42,10 @@ third, because its author may show it to one group or project role only. Each an
 fields of its own, and a chunk is readable when every one of them allows the reader.
 
 An issue has at most two levels and a comment three, so `AccessLevels(2)` holds every issue exactly,
-and `AccessLevels(3)` every comment too. Use one number for the whole index: it is part of the field
-names, and chunks written with another number are readable by nobody until they are synced again.
+and `AccessLevels(3)` every comment too. Use one number for everything from Jira: it is part of the
+field names, and chunks written with another number are readable by nobody until they are synced again.
+If the same index holds Confluence pages, give those another number, such as 4. With one number for
+both, someone who may use only Confluence could read issues that are open to a group they are in.
 [Confluence](confluence.md#why-several-levels) describes the fields, what the filter costs, and how
 to search these chunks next to documents with one pair of fields.
 
@@ -97,6 +99,34 @@ def jira_groups(account_id):
     response.raise_for_status()
     return {group["groupId"] for group in response.json()}
 ```
+
+**From a sign-in to the account.** `AtlassianPeople` finds the account of a verified email address, and
+its groups, licence and classes of users, and keeps them for five minutes. `MappedAuthorizer` then
+decides under that account:
+
+```python
+import httpx
+from wardowl import AnyOf, MappedAuthorizer, MetadataACLAuthorizer
+from wardowl.sync.atlassian import AtlassianPeople
+
+admin = httpx.Client(headers={"Authorization": f"Bearer {organization_api_key}"})
+people = AtlassianPeople(client, "https://example.atlassian.net", admin, organization_id)
+
+
+def reader(subject):
+    account = people.account(subject.attributes.get("email", ""))
+    return None if account is None else people.in_jira(account)
+
+
+jira = MappedAuthorizer(reader, AccessLevels(2).authorizer(), max_staleness=people.max_age)
+authorizer = AnyOf(MetadataACLAuthorizer(), jira)  # your other documents, and Jira's
+```
+
+Whoever controls the address reads what the account may read, so pass only an address that your identity
+provider has verified. `OIDCAuthenticator(..., email_claim="email")` puts it into the subject only then.
+Without an address nobody is found, and the search covers your other documents.
+If you index Confluence too, give it another count of levels: the metadata fields are named after the count.
+[`wardowl mcp`](mcp-server.md#confluence-and-jira) does all of this from its configuration file.
 
 **Signed-in users.** `"class:logged-in"` is how a project is opened to everyone with an account on
 the site. Your application gives it to the subjects it applies to.

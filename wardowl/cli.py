@@ -20,11 +20,20 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
+from urllib.parse import urlencode, urlsplit
 
 import wardowl
 from wardowl._config import ConfigError, Settings, Table
-from wardowl.authz import AllOf, AuthorizationError, Authorizer, MetadataACLAuthorizer, TenantAuthorizer
+from wardowl.authz import (
+    AllOf,
+    AnyOf,
+    AuthorizationError,
+    Authorizer,
+    MappedAuthorizer,
+    MetadataACLAuthorizer,
+    TenantAuthorizer,
+)
 from wardowl.retriever import PermissionedRetriever, SearchBackend
 from wardowl.types import Embed, Subject
 
@@ -39,7 +48,7 @@ _NO_TOKEN = ".".join(  # a token's shape, signed by nobody
     for part in (b'{"alg":"RS256","kid":"wardowl-start"}', b"{}", b"none")
 )
 
-TABLES = ("store", "embedding", "permissions", "identity", "server")
+TABLES = ("store", "embedding", "permissions", "atlassian", "identity", "server")
 
 
 @dataclass(frozen=True)
@@ -186,8 +195,8 @@ def _embedding(table: Table, timeout: float) -> Embed:
 # ---- who may read what, and who is asking ------------------------------------------------------------
 
 
-def _permissions(table: Table, timeout: float) -> tuple[Authorizer, bool]:
-    """The authorizer, and whether each subject needs a tenant."""
+def _permissions(table: Table, timeout: float, others: Sequence[Authorizer]) -> tuple[Authorizer, bool]:
+    """The authorizer, and whether each subject needs a tenant. What one of `others` allows may be read too."""
     kind = table.choice("kind", ("chunks", "openfga"))
     tenant = table.flag("tenant", False)
     authorizer: Authorizer
@@ -219,7 +228,94 @@ def _permissions(table: Table, timeout: float) -> tuple[Authorizer, bool]:
             authorizer = OpenFGAAuthorizer(url, store, **options)
         except ValueError as exc:
             raise table.error("consistency" if "consistency" in str(exc) else "url", str(exc)) from None
+    if others:
+        authorizer = AnyOf(authorizer, *others)
     return (AllOf(TenantAuthorizer(), authorizer) if tenant else authorizer), tenant
+
+
+class _Answer(NamedTuple):
+    status_code: int
+    body: Any
+
+    def json(self) -> Any:
+        return self.body
+
+
+class _Reader:
+    """The HTTP client `AtlassianPeople` asks for, over wardowl's own. Others log the address of each request,
+    which holds the reader's account. It sends its credentials to these addresses only."""
+
+    def __init__(self, urls: Sequence[str], authorization: str, timeout: float) -> None:
+        from wardowl.authorizers._http import JsonClient
+
+        headers = {"Authorization": authorization, "Accept": "application/json"}
+        self._clients = {
+            origin: JsonClient(origin, service="Atlassian", timeout=timeout, headers=headers)
+            for origin in {self._split(url)[0] for url in urls}
+        }
+
+    @staticmethod
+    def _split(url: str) -> tuple[str, str]:
+        parts = urlsplit(url)
+        return f"{parts.scheme}://{parts.netloc}", parts.path
+
+    def get(self, url: str, params: Mapping[str, str | int], headers: Mapping[str, str]) -> _Answer:
+        origin, path = self._split(url)
+        return _Answer(*self._clients[origin].read_json(f"{path}?{urlencode(params)}", "Atlassian"))
+
+    def post(self, url: str, json: Mapping[str, Any], headers: Mapping[str, str]) -> _Answer:
+        origin, path = self._split(url)
+        return _Answer(*self._clients[origin].read_json(path, "Atlassian", json))
+
+
+def _atlassian(table: Table, timeout: float) -> list[Authorizer]:
+    """One authorizer for each product. Each asks whether the reader may use that product at all."""
+    from wardowl.sync import AccessLevels, atlassian
+
+    site = table.url("site")
+    jira_url = table.url("jira_url", None) or site
+    confluence_url = table.url("confluence_url", None) or site.rstrip("/") + "/wiki"
+    login = f"{table.text('user')}:{table.secret('token')}".encode()
+    organization = table.text("organization")
+    key = table.secret("organization_key")
+    levels = {"confluence": table.integer("confluence_levels", None), "jira": table.integer("jira_levels", None)}
+    max_age = table.seconds("remember", 300.0)
+    table.finish()
+    used = [count for count in levels.values() if count is not None]
+    if not used:
+        raise table.error("confluence_levels", "is missing, and so is jira_levels; give the one you index, or both")
+    if len(used) != len(set(used)):
+        # The fields are named after the count: with one count, each product's readers would be let into the other.
+        raise table.error("jira_levels", "must differ from confluence_levels, or nothing tells their chunks apart")
+    try:
+        people = atlassian.AtlassianPeople(
+            _Reader((jira_url, confluence_url), f"Basic {base64.b64encode(login).decode()}", timeout),
+            jira_url,
+            _Reader((atlassian._ADMIN,), f"Bearer {key}", timeout),
+            organization,
+            confluence_url=confluence_url,
+            max_age=max_age,
+        )
+    except ValueError:  # the addresses and the seconds have been checked above
+        raise table.error("organization", "is not an id as Atlassian shows it with the organization's key") from None
+    try:
+        people.check([product for product, count in levels.items() if count is not None])
+    except AuthorizationError as exc:
+        raise table.error("site", f"cannot look people up: {exc}") from None
+
+    def found(member: Callable[[str], Subject | None]) -> Callable[[Subject], Subject | None]:
+        def reader(subject: Subject) -> Subject | None:
+            account = people.account(subject.attributes.get("email", ""))
+            return None if account is None else member(account)
+
+        return reader
+
+    members = {"confluence": people.in_confluence, "jira": people.in_jira}
+    return [
+        MappedAuthorizer(found(members[product]), AccessLevels(count).authorizer(), max_staleness=max_age)
+        for product, count in levels.items()
+        if count is not None
+    ]
 
 
 @dataclass(frozen=True)
@@ -233,7 +329,7 @@ class Identity:
     scopes: tuple[str, ...] = ()  # over HTTP, what clients are told to ask the provider for
 
 
-def _identity(table: Table, transport: str, tenant: bool) -> Identity:
+def _identity(table: Table, transport: str, tenant: bool, email: bool) -> Identity:
     kind = table.choice("kind", ("oidc", "fixed"))
     if kind == "fixed":
         if transport != "stdio":
@@ -241,6 +337,8 @@ def _identity(table: Table, transport: str, tenant: bool) -> Identity:
         user = table.text("user")
         groups = table.texts("groups", ())
         attributes = {"tenant": table.text("tenant")} if tenant else {}
+        if email:
+            attributes["email"] = table.text("email")
         table.finish()
         return Identity(Subject(user, groups, attributes))
     issuer = table.url("issuer")
@@ -249,6 +347,10 @@ def _identity(table: Table, transport: str, tenant: bool) -> Identity:
     groups_claim = table.text("groups_claim", "groups")
     require_groups = table.flag("require_groups", False)
     tenant_claim = table.text("tenant_claim") if tenant else None
+    email_claim = table.text("email_claim", "email") if email else None
+    verified = table.flag("require_verified_email", True) if email else True
+    if verified and email_claim not in (None, "email"):
+        raise table.error("email_claim", "is never verified by a provider; only email is. See require_verified_email")
     leeway = table.seconds("leeway", 0)
     token = table.secret("token") if transport == "stdio" else None
     scopes = table.texts("scopes", ("openid",)) if transport == "http" else []
@@ -263,6 +365,8 @@ def _identity(table: Table, transport: str, tenant: bool) -> Identity:
         groups_claim=groups_claim,
         require_groups=require_groups,
         tenant_claim=tenant_claim,
+        email_claim=email_claim,
+        require_verified_email=verified,
         leeway=leeway,
     )
     try:
@@ -306,8 +410,9 @@ def build(text: str, environ: Mapping[str, str]) -> Served:
     server.finish()
 
     # Permissions and identity first: nothing connects to a store until both are settled.
-    authorizer, tenant = _permissions(settings.table("permissions"), timeout)
-    identity = _identity(settings.table("identity"), transport, tenant)
+    atlassian = _atlassian(settings.table("atlassian"), timeout) if settings.has("atlassian") else []
+    authorizer, tenant = _permissions(settings.table("permissions"), timeout, atlassian)
+    identity = _identity(settings.table("identity"), transport, tenant, bool(atlassian))
     embed = _embedding(settings.table("embedding"), timeout)
     store = settings.table("store")
     kind = store.choice("kind", tuple(_STORES))

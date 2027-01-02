@@ -8,18 +8,18 @@
     "url": "https://github.com/muzakkirhussain011/wardowl",
     "source": "github"
   },
-  "version": "3.8.2",
+  "version": "3.9.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "wardowl",
-      "version": "3.8.2",
+      "version": "3.9.0",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
           "type": "named",
           "name": "--with",
-          "value": "wardowl[mcp,server,qdrant,pgvector,elasticsearch,opensearch,chroma]==3.8.2",
+          "value": "wardowl[mcp,server,qdrant,pgvector,elasticsearch,opensearch,chroma]==3.9.0",
           "description": "The MCP server and the stores' clients, which a plain installation leaves out"
         }
       ],

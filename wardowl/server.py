@@ -120,6 +120,14 @@ class OIDCAuthenticator:
     passes either way. When `tenant_claim` is set, the subject's `tenant` attribute is the string in
     that claim, which must then be present.
 
+    When `email_claim` is set, the subject's `email` attribute is the address in that claim, for
+    looking the person up in another system. It is left out, and that is logged at INFO, unless the
+    token's `email_verified` claim is true: an address that people can type in themselves could be
+    somebody else's. `require_verified_email=False` takes it from a provider that never sends that
+    claim; an address the token calls unverified is still left out. `email_verified` speaks of the claim
+    `email` only, so any other `email_claim` needs `require_verified_email=False` too. Use it only when
+    people cannot change what that claim holds.
+
     A token that fails any check raises `InvalidToken`, and the check it failed is logged at INFO
     on the `wardowl` logger: PyJWT's exception class, such as `ExpiredSignatureError` or
     `ImmatureSignatureError` (with the claim's name for `MissingRequiredClaimError`), or wardowl's
@@ -145,6 +153,8 @@ class OIDCAuthenticator:
         groups_claim: str = "groups",
         require_groups: bool = False,
         tenant_claim: str | None = None,
+        email_claim: str | None = None,
+        require_verified_email: bool = True,
         leeway: float | datetime.timedelta = 0,
         lifespan: float = 300,
         cooldown: float = 30,
@@ -155,6 +165,9 @@ class OIDCAuthenticator:
             raise ValueError("jwks_url must be an https:// URL")
         if not algorithms or any(a.upper().startswith(("HS", "NONE")) for a in algorithms):
             raise ValueError("algorithms must be asymmetric, such as RS256 or ES256")
+        if email_claim not in (None, "email") and require_verified_email:
+            # OpenID Connect defines email_verified for the claim email. It says nothing about another one.
+            raise ValueError("only the claim email is ever verified: another one needs require_verified_email=False")
         if not (timeout > 0 and cooldown > 0 and lifespan >= cooldown):
             raise ValueError("timeout and cooldown must be positive, and lifespan at least cooldown")
         if isinstance(leeway, datetime.timedelta):  # PyJWT takes either
@@ -169,6 +182,8 @@ class OIDCAuthenticator:
         self.groups_claim = groups_claim
         self.require_groups = require_groups
         self.tenant_claim = tenant_claim
+        self.email_claim = email_claim
+        self.require_verified_email = require_verified_email
         self.leeway = leeway
         self.lifespan = lifespan
         self.cooldown = cooldown
@@ -271,6 +286,17 @@ class OIDCAuthenticator:
             if not isinstance(tenant, str) or not tenant:
                 raise _refused(f"the token's {self.tenant_claim} claim is not a tenant")
             attributes["tenant"] = tenant
+        if self.email_claim:
+            email = claims.get(self.email_claim)
+            # The flag speaks of the claim email and of no other. A provider may write it as a text, and
+            # anything else than these two is no promise. Without the requirement it may be missing, not false.
+            flag = claims.get("email_verified")
+            silent = flag is None or self.email_claim != "email"
+            verified = flag is True or flag == "true" or (silent and not self.require_verified_email)
+            if isinstance(email, str) and email and verified:
+                attributes["email"] = email
+            else:
+                _log.info("wardowl found no verified email address in a token; its subject has none")
         return Subject(user, groups, attributes)
 
 

@@ -1,0 +1,564 @@
+{
+ "seed": 1,
+ "store": "chroma",
+ "chunks": 8000,
+ "everybody": {
+  "answers": 300,
+  "different": 1,
+  "forbidden": 0,
+  "from Atlassian": 1259,
+  "failed": [],
+  "examples": [
+   {
+    "question": "qmark trips contracts budgets",
+    "missing": {
+     "c2637": 0.8055291
+    },
+    "instead": {
+     "confluence-2637": 0.8055291
+    },
+    "only the order": false,
+    "may read it": [
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true
+    ]
+   }
+  ]
+ },
+ "without an account": {
+  "answers": 75,
+  "different": 0,
+  "forbidden": 0,
+  "from Atlassian": 0,
+  "failed": []
+ },
+ "after leaving the groups": {
+  "answers": 25,
+  "different": 0,
+  "forbidden": 0,
+  "from Atlassian": 146,
+  "failed": []
+ },
+ "while Atlassian is down": [
+  [
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null
+  ]
+ ],
+ "once it answers again": {
+  "answers": 15,
+  "different": 0,
+  "forbidden": 0,
+  "from Atlassian": 102,
+  "failed": []
+ },
+ "planted: the address's verification is ignored": {
+  "answers": 96,
+  "different": 8,
+  "forbidden": 67,
+  "from Atlassian": 454,
+  "failed": [],
+  "examples": [
+   {
+    "question": "qmark leaves reviews leaves",
+    "missing": {
+     "c3587": 0.9062525,
+     "c2847": 0.8847389,
+     "c1892": 0.8804845,
+     "c266": 0.8801774,
+     "c226": 0.8724724,
+     "c3787": 0.8629873,
+     "c697": 0.8564579,
+     "c2999": 0.8557756,
+     "c3324": 0.8554961,
+     "c2839": 0.8500468
+    },
+    "instead": {
+     "confluence-3529": 0.9331737,
+     "confluence-3103": 0.9290945,
+     "jira-1175": 0.9240133,
+     "jira-438": 0.9169684,
+     "jira-3589": 0.9161191,
+     "jira-796": 0.9146853,
+     "confluence-417": 0.9127007,
+     "confluence-3857": 0.9111579,
+     "jira-657": 0.9097754,
+     "jira-2493": 0.908871
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark laptops trips suppliers",
+    "missing": {
+     "c2730": 0.7848435,
+     "c1909": 0.7698429,
+     "c2067": 0.7695945,
+     "c2458": 0.7688291,
+     "c3878": 0.7629757,
+     "c3797": 0.7613368,
+     "c3481": 0.7591636
+    },
+    "instead": {
+     "confluence-3637": 0.8756192,
+     "confluence-1274": 0.8625998,
+     "jira-2917": 0.8074607,
+     "jira-2202": 0.7961593,
+     "confluence-1852": 0.7955591,
+     "jira-2512": 0.7950436,
+     "jira-1489": 0.7941081
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark trips bonuss bonuss",
+    "missing": {
+     "c295": 0.784839,
+     "c273": 0.7717174,
+     "c2670": 0.7681465,
+     "c662": 0.757614,
+     "c742": 0.7521556,
+     "c1821": 0.7477771,
+     "c1558": 0.7279388,
+     "c1948": 0.7228302
+    },
+    "instead": {
+     "jira-558": 0.8748993,
+     "jira-3302": 0.8712018,
+     "jira-575": 0.857259,
+     "jira-583": 0.8498802,
+     "jira-182": 0.8281039,
+     "jira-2782": 0.8085367,
+     "jira-140": 0.8073454,
+     "confluence-834": 0.8019728
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark suppliers bonuss holidays",
+    "missing": {
+     "c721": 0.7592474,
+     "c665": 0.7456747,
+     "c443": 0.7334302,
+     "c497": 0.729857,
+     "c1171": 0.7270743,
+     "c2458": 0.7255166,
+     "c3655": 0.7106432,
+     "c1647": 0.7081854
+    },
+    "instead": {
+     "confluence-2230": 0.8154031,
+     "jira-2997": 0.7957899,
+     "confluence-2451": 0.7936775,
+     "confluence-697": 0.7922131,
+     "confluence-1815": 0.7790331,
+     "jira-2923": 0.7759975,
+     "jira-3887": 0.7716784,
+     "confluence-1344": 0.7709985
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark laptops suppliers holidays",
+    "missing": {
+     "c2675": 0.8086649,
+     "c2016": 0.7931698,
+     "c2677": 0.781306,
+     "c545": 0.7807623,
+     "c3557": 0.7590411,
+     "c3171": 0.7570005,
+     "c2190": 0.7519487,
+     "c625": 0.7511154
+    },
+    "instead": {
+     "confluence-3158": 0.8750011,
+     "jira-2815": 0.8323895,
+     "confluence-629": 0.8292462,
+     "jira-2917": 0.8268451,
+     "confluence-2649": 0.8252339,
+     "jira-3628": 0.820063,
+     "confluence-2230": 0.8189697,
+     "jira-584": 0.8109561
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  ]
+ },
+ "planted: access to the products is ignored": {
+  "answers": 96,
+  "different": 24,
+  "forbidden": 106,
+  "from Atlassian": 478,
+  "failed": [],
+  "examples": [
+   {
+    "question": "qmark reviews bonuss budgets",
+    "missing": {
+     "c1922": 0.7322724
+    },
+    "instead": {
+     "jira-1779": 0.7377361
+    },
+    "only the order": false,
+    "may read it": [
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true
+    ]
+   },
+   {
+    "question": "qmark bonuss trips trips",
+    "missing": {
+     "c1737": 0.7511736,
+     "confluence-1514": 0.7375464,
+     "c1558": 0.7312438,
+     "confluence-1492": 0.7240411,
+     "confluence-1402": 0.7232848
+    },
+    "instead": {
+     "jira-188": 0.7999258,
+     "jira-3181": 0.7994298,
+     "jira-700": 0.7977287,
+     "jira-678": 0.7880028,
+     "jira-980": 0.7616905
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark contracts leaves contracts",
+    "missing": {
+     "c1043": 0.8877829
+    },
+    "instead": {
+     "jira-2380": 0.8998743
+    },
+    "only the order": false,
+    "may read it": [
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true
+    ]
+   },
+   {
+    "question": "qmark holidays bonuss trips",
+    "missing": {
+     "confluence-3737": 0.5965505
+    },
+    "instead": {
+     "jira-528": 0.7002067
+    },
+    "only the order": false,
+    "may read it": [
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true
+    ]
+   },
+   {
+    "question": "qmark laptops laptops suppliers",
+    "missing": {
+     "c1552": 0.7999501,
+     "c625": 0.7960145
+    },
+    "instead": {
+     "jira-2791": 0.817395,
+     "jira-3005": 0.8025982
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true
+    ]
+   }
+  ]
+ },
+ "planted: the two products are mixed up": {
+  "answers": 96,
+  "different": 16,
+  "forbidden": 32,
+  "from Atlassian": 381,
+  "failed": [],
+  "examples": [
+   {
+    "question": "qmark contracts reviews holidays",
+    "missing": {
+     "confluence-2335": 0.8381494,
+     "confluence-3155": 0.8254957,
+     "confluence-3849": 0.8180325
+    },
+    "instead": {
+     "c3390": 0.7949899,
+     "c855": 0.7940744,
+     "c778": 0.7938173
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark reviews trips contracts",
+    "missing": {
+     "confluence-2218": 0.842929,
+     "confluence-810": 0.8155915,
+     "confluence-1032": 0.8000263,
+     "confluence-427": 0.7775206
+    },
+    "instead": {
+     "c1450": 0.7710199,
+     "c2784": 0.7572562,
+     "c1090": 0.7513847,
+     "c1849": 0.7372513
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark trips bonuss laptops",
+    "missing": {
+     "confluence-3750": 0.8023777,
+     "confluence-3146": 0.7732,
+     "confluence-3676": 0.7410569,
+     "confluence-880": 0.7287686,
+     "confluence-1981": 0.7145898
+    },
+    "instead": {
+     "c2199": 0.7103251,
+     "c1558": 0.6862296,
+     "c3620": 0.683077,
+     "c1948": 0.6575387,
+     "c3897": 0.6477653
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark suppliers reviews budgets",
+    "missing": {
+     "confluence-1746": 0.8807439,
+     "confluence-2866": 0.87345,
+     "confluence-1731": 0.8639563,
+     "confluence-2008": 0.8430737
+    },
+    "instead": {
+     "c2146": 0.8354459,
+     "c2980": 0.8217425,
+     "c1304": 0.8001981,
+     "c1326": 0.798425
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "question": "qmark budgets leaves leaves",
+    "missing": {
+     "confluence-1497": 0.8855032,
+     "confluence-3103": 0.8801714,
+     "confluence-2110": 0.8739826
+    },
+    "instead": {
+     "c3446": 0.8721822,
+     "c3587": 0.8708358,
+     "c2847": 0.8613167
+    },
+    "only the order": false,
+    "may read it": [
+     true,
+     true,
+     true
+    ],
+    "in the store's first 200 without a filter": [
+     true,
+     true,
+     true
+    ]
+   }
+  ]
+ },
+ "in the log": [],
+ "the log's lines about addresses": 74,
+ "passed": {
+  "1 and 2": false,
+  "3": true,
+  "4": true,
+  "5": true,
+  "6": true
+ }
+}

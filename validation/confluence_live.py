@@ -137,6 +137,11 @@ class Site:
 
 
 def main() -> None:
+    url, email, token = (os.environ[f"WARDOWL_CONFLUENCE_{n}"] for n in ("URL", "EMAIL", "TOKEN"))
+    raise SystemExit(run(Site(url, httpx.Client(auth=(email, token), timeout=60))))
+
+
+def run(site: Site, options: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--other", help="the second user's account id, if the site has more than two people")
     p.add_argument("--items", type=int, default=24)
@@ -146,9 +151,7 @@ def main() -> None:
     p.add_argument("--settle", type=float, default=10, help="seconds to wait after a round of changes")
     p.add_argument("--keep", action="store_true", help="leave what it created on the site")
     p.add_argument("--out", help="write the counts and every difference here, as JSON")
-    a = p.parse_args()
-    url, email, token = (os.environ[f"WARDOWL_CONFLUENCE_{n}"] for n in ("URL", "EMAIL", "TOKEN"))
-    site = Site(url, httpx.Client(auth=(email, token), timeout=60))
+    a = p.parse_args(options)
     rng, stamp = random.Random(a.seed), time.strftime("%m%d%H%M%S")
     me = site.call("GET", "/rest/api/user/current")["accountId"]
     a.other = a.other or site.second_user(me)
@@ -261,7 +264,7 @@ def main() -> None:
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=1)
-    raise SystemExit(bool(wrong))
+    return int(bool(wrong))
 
 
 if __name__ == "__main__":

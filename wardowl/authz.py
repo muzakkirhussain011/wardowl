@@ -37,10 +37,13 @@ __all__ = [
     "AuthorizationError",
     "Authorizer",
     "FunctionAuthorizer",
+    "MappedAuthorizer",
     "MetadataACLAuthorizer",
     "TenantAuthorizer",
     "UnsupportedSubject",
 ]
+
+_NEVER = In("wardowl:nobody", [])  # an In without values matches no chunk
 
 
 class AuthorizationError(RuntimeError):
@@ -314,6 +317,66 @@ class AnyOf:
         filters = [await _acall(a, "filter_for", subject, action) for a in self.authorizers]
         exact = [f for f in filters if f is not None]
         return _join(Or, exact) if len(exact) == len(filters) else None
+
+
+class MappedAuthorizer:
+    """Asks another authorizer about the reader under a second identity.
+
+    For chunks that name their readers as another system knows them. `subject_for` gets the subject
+    of the search and returns the one `authorizer` is asked about, or None when the reader is unknown
+    there, which lets them read nothing::
+
+        confluence = MappedAuthorizer(reader, AccessLevels(3).authorizer(), max_staleness=300)
+        authorizer = AnyOf(MetadataACLAuthorizer(), confluence)
+
+    It is called more than once for a search, so it should remember its answers, and `max_staleness`
+    is for how long it does, in seconds: 0 when it asks every time. A `CachingAuthorizer` around this
+    one counts on it after an `invalidate`. Whatever `subject_for` raises ends the search. The two
+    identities are never mixed: `authorizer` sees only what `subject_for` returns.
+    """
+
+    def __init__(
+        self,
+        subject_for: Callable[[Subject], Subject | None],
+        authorizer: Authorizer,
+        *,
+        max_staleness: float,
+    ) -> None:
+        if not callable(subject_for):
+            raise TypeError("subject_for must be a function from a subject to a subject or None")
+        self.subject_for = subject_for
+        self.authorizer = authorizer
+        self._max_age = _staleness(max_staleness)
+
+    @property
+    def max_staleness(self) -> float:
+        """How old an answer can be: the reader's second identity, and then the authorizer's own."""
+        return self._max_age + _stalest([self.authorizer])
+
+    def _mapped(self, subject: Subject) -> Subject | None:
+        try:
+            found = self.subject_for(subject)
+        except AuthorizationError:
+            raise
+        except Exception as exc:
+            raise AuthorizationError("the reader's second identity could not be found out") from exc
+        if found is not None and not isinstance(found, Subject):
+            raise AuthorizationError(f"subject_for returned {type(found).__name__}, not a subject or None")
+        return found
+
+    def check(self, subject: Subject, hits: Sequence[Hit], action: str = "read") -> list[bool]:
+        found = self._mapped(subject)
+        if found is None:
+            return [False] * len(hits)
+        return _answer(self.authorizer, self.authorizer.check(found, hits, action), len(hits))
+
+    def filter_for(self, subject: Subject, action: str = "read") -> Filter | None:
+        found = self._mapped(subject)
+        return _NEVER if found is None else self.authorizer.filter_for(found, action)
+
+    def scope_for(self, subject: Subject, action: str = "read") -> Filter | None:
+        found = self._mapped(subject)
+        return _NEVER if found is None else _exact_or_scope(self.authorizer, found, action)
 
 
 class TenantAuthorizer:

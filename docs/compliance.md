@@ -61,6 +61,9 @@ wardowl stores no documents and keeps no history of its own:
   issue names. They stay
   there until the document is synced again or its chunks' metadata is replaced with
   `set_metadata`.
+- **Email addresses of readers**, when searches use [`AtlassianPeople`](integrations/confluence.md#how-confluence-access-maps-onto-subjects).
+  Each is sent to Atlassian, over TLS and in the request's body, and kept in the process with the
+  account id and groups found, until 10,000 later readers push it out. Errors never name it.
 - **Audit events** contain the subject id, chunk ids, counts and outcome, and the query only as an
   HMAC when you supply a key. Where they are kept and for how long is set by your observer and your
   log storage, so your retention policy applies to them.

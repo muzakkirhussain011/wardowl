@@ -48,9 +48,16 @@ def _decisions(payload):
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"  # keep connections alive, like OPA and OpenFGA
 
+    def do_GET(self):
+        assert self.headers["Content-Length"] is None  # a GET carries no body
+        self._answer({"input": {"subject": {"id": "bob", "groups": []}, "resources": []}})
+
     def do_POST(self):
-        payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self._answer(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+
+    def _answer(self, payload):
         srv = self.server
+        srv.asked.append((self.command, self.path))
         with srv.lock:
             srv.requests.append(self.client_address[1])  # the client port identifies the connection
             action = srv.script.pop(0) if srv.script else "ok"
@@ -103,7 +110,7 @@ def server():
     srv = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
     srv.daemon_threads = True
     srv.lock = threading.Lock()
-    srv.requests, srv.script = [], []
+    srv.requests, srv.script, srv.asked = [], [], []
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     srv.url = f"http://127.0.0.1:{srv.server_address[1]}"
     yield srv
@@ -150,6 +157,32 @@ def test_timeouts_client_errors_bad_answers_and_redirects_are_not_retried(server
     with pytest.raises(AuthorizationError):
         OPAAuthorizer(server.url, timeout=0.2).check(BOB, HITS)
     assert len(server.requests) == 1
+
+
+@pytest.mark.parametrize("proxied", [False, True])
+@pytest.mark.parametrize("payload", [None, {"input": {"subject": {"id": "bob", "groups": []}, "resources": []}}])
+def test_it_reads_json_and_leaves_most_statuses_to_the_caller(server, proxied, payload):
+    client = JsonClient(server.url + "/wiki", service="test", timeout=2, headers={}, max_response_bytes=1000)
+    client._opener = client._make_opener() if proxied else None
+    assert client.read_json("/user?id=a%40b", "a user", payload) == (200, {"result": []})
+    method = "GET" if payload is None else "POST"
+    assert server.asked == [(method, "/wiki/user?id=a%40b")]
+    server.script = ["503", "ok", "400"]
+    assert client.read_json("/user", "a user", payload)[0] == 200  # asked twice
+    assert client.read_json("/user", "a user", payload) == (400, None)
+    if not proxied:
+        server.script = ["302"]
+        assert client.read_json("/user", "a user", payload) == (302, None)
+    for fault, message in (
+        (["503", "503"], "a user failed: HTTP 503"),
+        (["badjson"], "a user returned invalid JSON"),
+        (["big"], "a user answered with more than 1000 bytes"),
+        (["reset", "reset"], "a user failed"),
+    ):
+        server.script = list(fault)
+        with pytest.raises(AuthorizationError, match=message):
+            client.read_json("/user?id=a%40b", "a user", payload)
+    assert {used for used, _ in server.asked} == {method}
 
 
 def _proxy_client(server, timeout=2):
