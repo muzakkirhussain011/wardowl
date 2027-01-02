@@ -107,13 +107,14 @@ fails. Each item links to the page with the details.
   December 22, 2026, the test locks use pymilvus 3.0.5 and langsmith 0.18.0 to keep
   orjson out of the Milvus and LangChain integrations.
 - [ ] If you require a deployment free of known unpatched dependencies, omit Chroma
-  and LlamaIndex for now. Chroma still requires orjson. The test locks use 3.11.9 to
+  for now. It still requires orjson. The test locks use 3.11.9 to
   avoid [CVE-2026-111186](https://github.com/advisories/GHSA-gxwc-9pfr-x84p).
   That version still has [serialization](https://github.com/advisories/GHSA-x24x-6cph-g679)
   and decoding advisories ([object keys](https://github.com/advisories/GHSA-8w9h-qcf8-jg86),
   [memoryviews](https://github.com/advisories/GHSA-xx49-6mph-j9xm)). LlamaIndex pulls in
-  [Pillow](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). Check the resolved packages
-  again after every update, including packages introduced by other parts of your application.
+  Pillow: take 13.1.0 or later, which
+  [fixes its known advisories](https://pillow.readthedocs.io/en/stable/releasenotes/13.1.0.html#security).
+  Check the resolved packages again after every update, including packages introduced by other parts of your application.
 - [ ] Capacity is measured on your own data with the load harness in `benchmarks/`
   ([Benchmarks](benchmarks.md#reproduce-it)). In ours, over a million chunks, one 4-CPU machine
   shared by PostgreSQL and the load generator peaked at 131 requests a second.
