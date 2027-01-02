@@ -1,0 +1,2 @@
+no scopes named: scope attached to the application as optional {"asked for": " offline_access", "token": {"aud": null, "scope": null, "groups": 0}, "answered": 0, "failed": "RuntimeError: no sign-in: {'error': 'invalid_scope', 'error_description': 'Invalid scopes:  offline_access'
+no scopes named: scope attached as default {"asked for": " offline_access", "token": {"aud": null, "scope": null, "groups": 0}, "answered": 0, "failed": "RuntimeError: no sign-in: {'error': 'invalid_scope', 'error_description': 'Invalid scopes:  offline_access'

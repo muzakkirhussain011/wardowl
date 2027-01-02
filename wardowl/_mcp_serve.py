@@ -11,8 +11,8 @@ from mcp.server import MCPServer
 from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import AnyHttpUrl
 
+from wardowl._config import ConfigError
 from wardowl.authz import AuthorizationError
 from wardowl.mcp import add_search_tool
 from wardowl.types import Subject
@@ -88,14 +88,23 @@ def make_server(served: Served) -> MCPServer[Any]:
         return server
     if identity.verify is None or identity.issuer is None or served.public_url is None:
         raise ValueError("a server for several users needs a check of their tokens")
+    if "scopes_supported" not in AuthSettings.model_fields:  # it would be ignored, and nobody could sign in
+        raise ConfigError('[server] transport: http needs version 2.4 or later of mcp; run: pip install "mcp>=2.4"')
     server = MCPServer(
         served.name,
         token_verifier=_Verifier(identity.verify),
-        auth=AuthSettings(
-            issuer_url=AnyHttpUrl(identity.issuer),
-            resource_server_url=AnyHttpUrl(served.public_url),
-            required_scopes=[],
-            validate_token_resource=False,  # the verifier has checked whom the token is for: its audience
+        auth=AuthSettings.model_validate(
+            {
+                # As text: an AnyHttpUrl puts a "/" after an address without a path. Some clients compare the issuer
+                # with the provider's own, character by character, and would not sign in.
+                "issuer_url": identity.issuer,
+                "resource_server_url": served.public_url,
+                "required_scopes": [],
+                # What clients ask the provider for; no token is checked for it. With an empty list some clients send
+                # a request that Keycloak refuses.
+                "scopes_supported": list(identity.scopes),
+                "validate_token_resource": False,  # the verifier has checked whom the token is for: its audience
+            }
         ),
     )
     add_search_tool(server, served.retriever, _subject, **served.tool)

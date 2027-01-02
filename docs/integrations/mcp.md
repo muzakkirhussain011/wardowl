@@ -14,7 +14,6 @@ version 2.3 or later.
 ```python
 from mcp.server import MCPServer
 from mcp.server.auth.settings import AuthSettings
-from pydantic import AnyHttpUrl
 
 from wardowl import PermissionedRetriever, Subject
 from wardowl.mcp import add_search_tool
@@ -22,11 +21,13 @@ from wardowl.mcp import add_search_tool
 server = MCPServer(
     "Company knowledge",
     token_verifier=verifier,  # checks the bearer token on every request
-    auth=AuthSettings(
-        issuer_url=AnyHttpUrl("https://login.example.com"),
-        resource_server_url=AnyHttpUrl("https://knowledge.example.com/mcp"),
-        required_scopes=["knowledge:search"],
-        validate_token_resource=True,
+    auth=AuthSettings.model_validate(
+        {
+            "issuer_url": "https://login.example.com",  # exactly as your provider writes it
+            "resource_server_url": "https://knowledge.example.com/mcp",
+            "required_scopes": ["knowledge:search"],
+            "validate_token_resource": True,
+        }
     ),
 )
 
@@ -41,7 +42,9 @@ server.run(transport="streamable-http")
 ```
 
 `verifier` is your `TokenVerifier`: it checks a JWT's signature or asks your identity provider's
-introspection endpoint, and returns the token's details. The SDK's
+introspection endpoint, and returns the token's details. Pass the addresses as text, as here: an
+`AnyHttpUrl` adds a `/` to one without a path, and clients that compare the issuer with your
+provider's own, as the SDK's does, then refuse to sign in. The SDK's
 [authorization guide](https://py.sdk.modelcontextprotocol.io/run/authorization/) shows how to write
 one; `directory` stands for wherever your groups live.
 

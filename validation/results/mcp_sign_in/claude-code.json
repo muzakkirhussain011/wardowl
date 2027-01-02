@@ -1,0 +1,20 @@
+{
+ "version": "2.1.358 (Claude Code)",
+ "before": "knowledge: https://knowledge.test:8443/mcp (HTTP) - ! Needs authentication",
+ "sign-in": {
+  "asked for": {
+   "client_id": "assistant",
+   "scope": "knowledge offline_access",
+   "redirect_uri": "http://localhost:8080/callback",
+   "resource": "https://knowledge.test:8443/mcp",
+   "code_challenge_method": "S256"
+  },
+  "exit": 0,
+  "said": [
+   "Authenticated with \"knowledge\". Its tools are now available in Claude Code."
+  ]
+ },
+ "after": "knowledge: https://knowledge.test:8443/mcp (HTTP) - ✔ Connected",
+ "its token names the audience": true,
+ "its token names ann's groups": true
+}

@@ -15,6 +15,7 @@ import importlib
 import logging
 import math
 import os
+import re
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -32,6 +33,7 @@ __all__ = ["main"]
 _log = logging.getLogger("wardowl")
 
 _NOBODY = Subject("nobody")
+_SCOPE = re.compile(r"[\x21\x23-\x5b\x5d-\x7e]+")  # RFC 6749: they go into a header, between quotes
 _NO_TOKEN = ".".join(  # a token's shape, signed by nobody
     base64.urlsafe_b64encode(part).rstrip(b"=").decode()
     for part in (b'{"alg":"RS256","kid":"wardowl-start"}', b"{}", b"none")
@@ -228,6 +230,7 @@ class Identity:
     verify: Callable[[str], Subject] | None = None
     issuer: str | None = None
     token: str | None = None  # over stdio, the one token, checked again for every search
+    scopes: tuple[str, ...] = ()  # over HTTP, what clients are told to ask the provider for
 
 
 def _identity(table: Table, transport: str, tenant: bool) -> Identity:
@@ -248,6 +251,9 @@ def _identity(table: Table, transport: str, tenant: bool) -> Identity:
     tenant_claim = table.text("tenant_claim") if tenant else None
     leeway = table.seconds("leeway", 0)
     token = table.secret("token") if transport == "stdio" else None
+    scopes = table.texts("scopes", ("openid",)) if transport == "http" else []
+    if not all(_SCOPE.fullmatch(s) for s in scopes):
+        raise table.error("scopes", "holds a name with a space, a quote or another sign that no scope may have")
     table.finish()
     server: Any = _load("wardowl.server", "server")
     verify = server.OIDCAuthenticator(
@@ -264,7 +270,7 @@ def _identity(table: Table, transport: str, tenant: bool) -> Identity:
         return Identity(verify(token or _NO_TOKEN), verify, issuer, token)
     except server.InvalidToken as exc:
         if token is None:
-            return Identity(_NOBODY, verify, issuer)
+            return Identity(_NOBODY, verify, issuer, scopes=tuple(scopes))
         # PyJWT's own text may quote the token's claims, so only the name of the check is given.
         reason = str(exc) if exc.__cause__ is None else server._failed_check(exc.__cause__)
         raise table.error("token", f"was refused ({reason})") from None
@@ -366,6 +372,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         served = build(text, os.environ)
         try:
             server = mcp_serve.make_server(served)
+        except ConfigError:
+            raise
         except ValueError:
             raise ConfigError("[server] public_url or [identity] issuer is not a complete web address") from None
         if args.check:

@@ -103,11 +103,11 @@ def listen(certificate: Path | None = None) -> int:
     return server.server_port
 
 
-def certificate(folder: Path) -> Path:
+def certificate(folder: Path, hosts: tuple[str, ...] = ("localhost",)) -> Path:
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])
     today = datetime.datetime.now(datetime.UTC)
-    names = [x509.DNSName("localhost"), x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
+    names = [*map(x509.DNSName, hosts), x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
     made = (
         x509.CertificateBuilder()
         .subject_name(name)

@@ -6,6 +6,30 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [3.8.1] - 2027-01-02
+
+### Fixed
+
+- `wardowl mcp` over HTTP told assistants to ask the identity provider for an empty list of scopes. Clients
+  built on the MCP Python SDK then sent a request that Keycloak refuses, so nobody could sign in with
+  them. It now names `openid`, or the new `scopes` setting in `[identity]`.
+- `wardowl mcp` over HTTP told assistants the identity provider's address with a `/` added when that address
+  has no path, such as `https://login.example.com`. The SDK's client compares it with the provider's own and
+  then refused to sign in. The example for `add_search_tool` had the same fault: pass both addresses as text,
+  not as `AnyHttpUrl`.
+
+Which tokens are accepted has not changed, in either case.
+
+### Changed
+
+- `wardowl mcp` over HTTP needs version 2.4 or later of the `mcp` package, and says so if it finds an older
+  one. Over stdio, and for `add_search_tool`, 2.3 is still enough.
+
+### Documentation
+
+- The guide to `wardowl mcp` says [how people sign in](https://muzakkirhussain011.github.io/wardowl/integrations/mcp-server.html#let-people-sign-in)
+  from an assistant, with the steps for Keycloak.
+
 ## [3.8.0] - 2027-01-02
 
 ### Added
@@ -2354,7 +2378,8 @@ needed, in which case it will be announced in a second release candidate. Instal
 - The project is now `wardowl`, a permission-aware retrieval library (ADR 0005). The earlier
   Rampart gateway lives on as an example deployment in `examples/gateway`.
 
-[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.0...HEAD
+[Unreleased]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.1...HEAD
+[3.8.1]: https://github.com/muzakkirhussain011/wardowl/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.7.0...v3.8.0
 [3.7.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/muzakkirhussain011/wardowl/compare/v3.5.0...v3.6.0

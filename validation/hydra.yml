@@ -1,0 +1,12 @@
+# Ory Hydra for mcp_sign_in.py --hydra: hydra serve all --dev -c hydra.yml (the sqlite build; everything stays in memory)
+dsn: memory
+urls:
+  self: {issuer: "https://login.test:9443", public: "https://login.test:9443"}
+  login: https://login.test:9443/the-companys-login
+  consent: https://login.test:9443/the-companys-consent
+strategies: {access_token: jwt}
+oauth2: {allowed_top_level_claims: [groups]}
+secrets: {system: [only-for-this-test-on-one-machine]}
+serve:
+  public: {port: 4444, host: 127.0.0.1}
+  admin: {port: 4445, host: 127.0.0.1}
