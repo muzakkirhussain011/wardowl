@@ -227,6 +227,10 @@ for batch in batched(page_ids, 200):
 Everything in one call is read after the call starts, so a change made before it is always seen.
 Keep the batches small enough to repeat after an error.
 
+The answer takes several requests. If a page is closed and the page above it is opened while they
+run, the levels can mix old and new and let in somebody whom neither did, until the next call. Where that matters,
+call twice and store the levels only if both answers are equal, as [`wardowl sync`](sync-command.md) does.
+
 Confluence has no changes feed like Drive's, and Atlassian does not document that a change of access
 alters a page's version, so a sync that looks only for edited pages can miss one. Sync every page on
 a schedule. For faster updates, a Forge app can also listen to

@@ -44,12 +44,13 @@ A second pass that starts while one is running ends at once with an error and ch
 ## What you can rely on
 
 - **A text is stored only with permissions it had.** The permissions of a page take several requests to read, and
-  the page can change in between. So they are read before the text and again after it. Unless both readings and the
-  page's version agree, the page is read again, at most three times, and then left for the next pass with what was
-  stored before.
+  the page can change in between. So they are read before the text and again after it. Unless both readings are the
+  same, the page is read again, at most three times, and then left for the next pass with what was stored before.
 - **Between two passes the store is as old as the last one.** Somebody who loses access to a page in Confluence still
   finds it until the next pass has run. Leaving a group counts sooner, after `remember` seconds, because groups are
   looked up during the search.
+- **An edit made seconds before a pass can wait for the next one.** Confluence's list of pages was up to three seconds
+  behind when we measured it. The text itself is read from the page, never from the list.
 - **After an error nothing is removed.** A list that could not be read to its end ends the pass. An error about one
   page leaves that page as it was, and the next pass tries again.
 - **After a crash the next pass finishes the work.** The state file lists every chunk before it is stored.
@@ -73,7 +74,8 @@ program wrote to the collection, the command refuses to run. Then start again wi
 | `timeout` | Seconds for one request (30) |
 
 Taking a space or project out of the list removes its chunks in the next pass. Another embedding model or another
-`chunk_size` writes everything again.
+`chunk_size` writes everything again. A model whose vectors have another length needs a new collection and a new state
+file, because a collection holds vectors of one length.
 
 ## The exit code
 
